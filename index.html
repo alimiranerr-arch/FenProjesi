@@ -71,6 +71,42 @@ main{height:calc(100dvh - 82px);grid-template-columns:minmax(0,1fr) 350px;gap:18
 .info-title{color:#26382d}.info-copy{color:#5e6b62}
 @media(max-width:850px){body{overflow:auto}header{height:72px;padding:0 16px}main{height:auto;min-height:calc(100dvh - 72px);grid-template-columns:1fr;padding:12px}.side{padding:0}.stage{height:65vh;min-height:460px}}
 
+
+/* YENI SAYFA MIMARISI: tam genislikte 3D sahne + asagida kontrol masasi */
+html,body{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto}
+body{background:#f2f0e9;color:#202a25}
+.site-content{min-height:100vh}
+header{height:76px;position:sticky;top:0;z-index:20;background:#fffefa;border-bottom:1px solid #d8ded6;padding:0 clamp(16px,3vw,42px)}
+.brand-mark{background:#e0e9df;color:#3c654e;border:1px solid #cbd9ca;border-radius:9px}
+.brand h1{color:#25372c;letter-spacing:.08em}.brand p{color:#758078}
+.top-tag{color:#4e6857;border:1px solid #d3ded2;background:#f5f7f1;border-radius:5px}
+main{height:auto;min-height:0;display:flex;flex-direction:column;gap:18px;padding:18px clamp(14px,2.5vw,36px) 36px}
+.stage{height:min(70vh,760px);min-height:480px;width:100%;flex:none;border-radius:7px;background:#142526;border:1px solid #263d3c;box-shadow:0 10px 28px #1a2b241a}
+.stage-title{left:30px;bottom:28px}.stage-title h2{font-size:clamp(25px,3vw,38px);font-weight:600;letter-spacing:-.035em}.stage-title p{max-width:520px}
+.hint{left:30px;top:25px}.legend{right:26px;top:25px;border-radius:5px}
+.side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:12px;overflow:visible;min-height:0;padding:0}
+.card{min-width:0;background:#fffefa;border:1px solid #dce1d9;border-radius:6px;padding:17px;box-shadow:0 2px 7px #26392b0a}
+.card h3{color:#536b59;font-size:10px;letter-spacing:.14em;border-bottom:1px solid #e8ece5;padding-bottom:11px;margin-bottom:13px}
+.muted{color:#6d796f}.tab,.action{background:#f4f6f1;color:#34483a;border:1px solid #d9e0d6;border-radius:4px;box-shadow:none}
+.tab.active,.action.primary{background:#456b55;color:#fff;border-color:#456b55;box-shadow:none}
+.tab:hover,.action:hover{transform:none;background:#e7eee6;border-color:#9eafa0;color:#294333}
+.tab.active:hover,.action.primary:hover{background:#385c48;color:white}
+.organ{background:#f7f8f4;border:1px solid #e5e9e2;border-radius:4px;color:#35453a}
+.organ small{color:#748176}.organ b{color:#52785d}
+.neuro-status,.neuron-panel{background:#f4f7f1;border:1px solid #dfe7dc;border-radius:4px;color:#4a5c4d}
+.neuro-status strong{color:#456b55}
+.run-meter{background:#e5ebe3}.run-panel input[type=range]{accent-color:#527d5e}
+.run-speed{color:#46564a}.run-speed output{color:#456b55}
+.run-stats{color:#6c796e}
+.fact{background:#f1f5ef;border-left:3px solid #6f9476;color:#435348;border-radius:0 4px 4px 0}
+.info-title{color:#293b30}.info-copy{color:#5e6b62}
+.footer-note{color:#78837a;grid-column:1/-1;text-align:left}
+#anatomyLayers{grid-template-columns:repeat(3,minmax(0,1fr))}
+#anatomyLayers .action{padding:9px 5px}
+@media(min-width:1500px){.side{grid-template-columns:repeat(4,minmax(0,1fr))}.stage{height:72vh}}
+@media(max-width:900px){.side{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{height:62vh;min-height:420px}}
+@media(max-width:560px){header{height:68px}.top-tag{display:none}main{padding:10px;gap:12px}.stage{height:58vh;min-height:360px}.side{grid-template-columns:1fr}.stage-title{left:16px;bottom:18px}.hint{left:16px;top:15px}.legend{right:12px;top:12px}.card{padding:14px}}
+
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
