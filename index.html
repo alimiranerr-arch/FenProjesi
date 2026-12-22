@@ -381,6 +381,12 @@ html[data-theme="mono"] .stage-title h2,
 html[data-theme="mono"] .stage-title p,
 html[data-theme="mono"] .hint strong{color:#fff!important}
 
+.lung-structure-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.lung-facts{display:grid;gap:9px;margin-top:13px}
+.lung-facts article{padding:10px 12px;border-left:3px solid #65cbd9;background:#0a1b28;border-radius:0 10px 10px 0}
+.lung-facts b{font-size:12px}.lung-facts p{font-size:11px;line-height:1.55;color:var(--muted);margin:5px 0 0}
+html[data-theme="mono"] .lung-facts article{background:#fff!important;border-color:#222!important;color:#222!important}
+html[data-theme="mono"] .lung-facts p{color:#555!important}
 /* Deney laboratuvarı */
 .lab-scenarios,.lab-quiz{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lab-metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
@@ -464,6 +470,27 @@ window.addEventListener('unhandledrejection',function(event){
 <label class="lab-label" for="labIntensity">Egzersiz yoğunluğu</label><input id="labIntensity" type="range" min="0" max="10" step="1" value="0"><div class="lab-scale"><span>Dinlenme</span><output id="labIntensityText">0 / 10</output><span>Yüksek</span></div>
 <div class="lab-chart-wrap"><div class="lab-chart-head"><strong>Solunum hızı değişimi</strong><span>örnek veri</span></div><svg id="labChart" viewBox="0 0 320 120" role="img" aria-label="Solunum hızının zamana göre örnek değişim grafiği"><path d="M28 10V96H308" fill="none" stroke="currentColor" opacity=".35"/><path d="M28 20H308M28 58H308M28 96H308" fill="none" stroke="currentColor" opacity=".13" stroke-dasharray="3 4"/><polyline id="labChartLine" points="28,76 68,76 108,76 148,76 188,76 228,76 268,76 308,76" fill="none" stroke="#55c9da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="3" y="23" font-size="9" fill="currentColor">30</text><text x="3" y="61" font-size="9" fill="currentColor">20</text><text x="3" y="99" font-size="9" fill="currentColor">10</text></svg><div class="lab-chart-foot"><span>Başlangıç</span><span>Simülasyon ilerleyişi</span></div></div>
 <div class="neuro-status" id="labExplanation" aria-live="polite">Dinlenme durumunda vücudun oksijen ihtiyacı görece düşüktür. Egzersiz yoğunluğunu artırarak değişimi gözlemle.</div></section>
+<section class="card"><h3>AKCİĞERLERİ 3D İNCELE</h3>
+<p class="muted">Bu bölümde yalnızca damarları değil, hava yolunun tamamını ve mevcut 3D modelde bulunan solunum organlarını inceleyebilirsin.</p>
+<div class="lung-structure-list">
+ <button class="action" type="button" data-lung-focus="nose">Burun ve yutak</button>
+ <button class="action" type="button" data-lung-focus="larynx">Gırtlak</button>
+ <button class="action" type="button" data-lung-focus="trachea">Soluk borusu</button>
+ <button class="action" type="button" data-lung-focus="lungs">İki akciğer</button>
+ <button class="action" type="button" data-lung-focus="left">Sol akciğer</button>
+ <button class="action" type="button" data-lung-focus="right">Sağ akciğer</button>
+ <button class="action primary" type="button" data-lung-focus="respiratory" style="grid-column:1/-1">Tüm solunum yolunu göster</button>
+</div>
+<div class="neuro-status" id="lungFocusStatus" aria-live="polite">Bir yapı seçtiğinde 3D modelde yakınlaştırılır. Akciğerlerin ritmik hareketi animasyon ayarına bağlıdır.</div>
+<div class="lung-facts">
+ <article><b>1 · Havanın girişi</b><p>Hava burun veya ağızdan girer. Burun, havayı filtrelemeye, ısıtmaya ve nemlendirmeye yardımcı olur.</p></article>
+ <article><b>2 · Hava yolu</b><p>Hava yutak ve gırtlaktan geçerek soluk borusuna ulaşır. Soluk borusu havayı göğüs boşluğuna taşır.</p></article>
+ <article><b>3 · Bronşlar ve bronşçuklar</b><p>Soluk borusu iki ana bronşa ayrılır. Bronşlar akciğerlerin içinde daha küçük hava yollarına dallanır. Bu dallar bronşçuklardır.</p></article>
+ <article><b>4 · Alveoller</b><p>Bronşçukların ucundaki çok küçük hava kesecikleri alveollerdir. Oksijen buradan kana geçer; karbondioksit alveollere geçerek dışarı verilir.</p></article>
+ <article><b>5 · Diyafram ve nefes</b><p>Nefes alırken diyafram kasılıp aşağı iner, göğüs boşluğunun hacmi artar ve hava akciğerlere dolar. Nefes verirken diyafram gevşer ve hava dışarı çıkar.</p></article>
+</div>
+<div class="actions" style="margin-top:10px"><button class="action primary" type="button" id="lungMotionToggle">⏸ Akciğer hareketini durdur</button></div>
+</section>
 <section class="card"><h3>ALVEOLLERDE GAZ ALIŞVERİŞİ</h3><p class="muted">Akciğerlerdeki alveoller ile çevresindeki kılcal damarlar arasında gaz alışverişi gerçekleşir.</p><div class="gas-exchange"><div class="gas-side"><b>ALVEOL</b><span>Oksijen (O₂)</span><strong class="gas-o2">O₂ →</strong><small>Havadan kana geçer</small></div><div class="gas-divider"><span>İnce duvar</span><span>⇄</span></div><div class="gas-side"><b>KILCAL DAMAR</b><span>Karbondioksit (CO₂)</span><strong class="gas-co2">← CO₂</strong><small>Kandan alveole geçer</small></div></div><div class="fact">Oksijen kana geçerek dokulara taşınır. Karbondioksit ise kandan alveollere geçer ve nefes verme sırasında dışarı atılır.</div></section>
 <section class="card"><h3>TAHMİN ET · SONRA DENE</h3><p class="muted">Egzersiz başladığında solunum hızı nasıl değişir?</p><div class="lab-quiz"><button class="action" type="button" data-lab-answer="up">Artar</button><button class="action" type="button" data-lab-answer="down">Azalır</button></div><div class="neuro-status" id="labQuizFeedback" aria-live="polite">Önce tahminini seç. Ardından egzersiz deneyini başlat.</div><button class="action primary" id="labRunExperiment" type="button" style="width:100%;margin-top:10px">Deneyi çalıştır</button></section>
 <div class="footer-note">Bu laboratuvar, solunum sistemini öğretmek için hazırlanmış basitleştirilmiş bir modeldir. Gerçek kişiye ait ölçüm veya tıbbi değerlendirme sunmaz.</div>
@@ -1149,5 +1176,28 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  update();
 });
+
+ document.querySelectorAll('[data-lung-focus]').forEach(btn=>btn.addEventListener('click',()=>{
+  const key=btn.dataset.lungFocus;
+  const choices={
+   nose:{keys:['pharynx'],label:'Yutak (modeldeki mevcut yapı)',note:'Burun boşluğu kaynak modelde ayrı adla bulunmadığı için yutak gösteriliyor.'},
+   larynx:{keys:['larynx'],label:'Gırtlak'},
+   trachea:{keys:['trachea'],label:'Soluk borusu'},
+   lungs:{keys:['lung_l','lung_r'],label:'İki akciğer'},
+   left:{keys:['lung_l'],label:'Sol akciğer'},
+   right:{keys:['lung_r'],label:'Sağ akciğer'},
+   respiratory:{keys:['pharynx','larynx','trachea','lung_l','lung_r'],label:'Solunum yolunun kaynak modelde bulunan yapıları'}
+  };
+  const item=choices[key];if(!item)return;
+  document.querySelectorAll('[data-lung-focus]').forEach(b=>b.classList.toggle('primary',b===btn));
+  focusStructures(item.keys,item.label);
+  const status=document.getElementById('lungFocusStatus');
+  status.textContent=item.note||item.label+' 3D modelde gösteriliyor. Bronşlar, bronşçuklar, alveoller ve diyafram bu modelde ayrı adlandırılmış 3D parçalar olarak doğrulanmadı; bunlar aşağıda bilimsel açıklamayla anlatılıyor.';
+ }));
+ const lungMotionButton=document.getElementById('lungMotionToggle');
+ if(lungMotionButton)lungMotionButton.addEventListener('click',()=>{
+  setMotion(!motionEnabled);
+  lungMotionButton.textContent=motionEnabled?'⏸ Akciğer hareketini durdur':'▶ Akciğer hareketini başlat';
+ });
 </script>
 </body></html>
