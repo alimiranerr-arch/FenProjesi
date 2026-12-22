@@ -315,7 +315,7 @@ function updateCensorPosition(){
  const points=[];
  for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
   const p=new THREE.Vector3(x?reproductiveBounds.max.x:reproductiveBounds.min.x,y?reproductiveBounds.max.y:reproductiveBounds.min.y,z?reproductiveBounds.max.z:reproductiveBounds.min.z);
-  p.applyMatrix4(modelStage.matrixWorld).project(camera);points.push(p);
+  p.project(camera);points.push(p);
  }
  const visible=points.filter(p=>p.z>-1&&p.z<1);
  if(!visible.length){censorOverlay.classList.remove('visible');return;}
