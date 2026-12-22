@@ -319,7 +319,28 @@ function showWholeBody(){
  setStatus('Hazır anatomi modeli yüklendi · 140 adlandırılmış erkek anatomi yapısı.');
 }
 
-loader.load(modelUrl,gltf=>{
+async function loadAnatomyModel(){
+ const sources=[
+  modelUrl,
+  'https://unpkg.com/open-anatomy-3d@0.1.0/models/anatomy-male.glb',
+  'https://fastly.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb',
+  'https://gcore.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb'
+ ];
+ let lastError=null;
+ for(let i=0;i<sources.length;i++){
+  try{
+   setStatus(i===0?'Gerçek anatomi modeli yükleniyor…':`Alternatif model kaynağı deneniyor (${i+1}/${sources.length})…`);
+   const gltf=await loader.loadAsync(sources[i]);
+   console.info('Anatomy model loaded from:',sources[i]);
+   return gltf;
+  }catch(error){
+   lastError=error;
+   console.warn('Anatomy source failed:',sources[i],error);
+  }
+ }
+ throw lastError||new Error('Tüm model kaynakları başarısız oldu.');
+}
+loadAnatomyModel().then(gltf=>{
  anatomyModel=gltf.scene;
  modelStage=new THREE.Group();
  scene.add(modelStage);
@@ -396,9 +417,10 @@ loader.load(modelUrl,gltf=>{
    btn.classList.toggle('primary',group.visible);
   });
  });
-},undefined,error=>{
- console.error('Repository anatomy model failed to load',error);
- setStatus('Gerçek anatomi modeli yüklenemedi. İnternet bağlantısını kontrol et; sahte/yer tutucu model gösterilmeyecek.');
+}).catch(error=>{
+ console.error('Repository anatomy model failed on all sources',error);
+ const detail=error?.message||error?.type||'Ağ veya dosya erişim hatası';
+ setStatus('Gerçek anatomi modeli yüklenemedi: '+detail+'. Model kaynaklarına erişim başarısız.');
 });
 
 
