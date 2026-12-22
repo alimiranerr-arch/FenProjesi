@@ -309,43 +309,37 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- if(!censorEnabled||!reproductiveGroup||!modelStage){censorOverlay.classList.remove('visible');return;}
+ if(!censorEnabled||!anatomyModel||!modelStage){censorOverlay.classList.remove('visible');return;}
  const stage=document.querySelector('.stage');
  const stageRect=stage.getBoundingClientRect();
  const canvasRect=canvas.getBoundingClientRect();
- // Recalculate from the live imported anatomy group each frame; never use a stale
- // startup bounding box. This keeps the censor aligned while the model is rotated,
- // zoomed, resized, or moved by OrbitControls.
+
+ // The source reproductive node's own bounds are unreliable for screen placement.
+ // Anchor the censor to the pelvis position estimated from the full imported body's
+ // live world-space bounds instead. This anchor follows camera rotation/zoom/pan.
  modelStage.updateMatrixWorld(true);
- reproductiveGroup.updateWorldMatrix(true,true);
- const bounds=new THREE.Box3().setFromObject(reproductiveGroup);
- if(bounds.isEmpty()){censorOverlay.classList.remove('visible');return;}
+ anatomyModel.updateWorldMatrix(true,true);
+ const bodyBounds=new THREE.Box3().setFromObject(anatomyModel);
+ if(bodyBounds.isEmpty()){censorOverlay.classList.remove('visible');return;}
+ const bodySize=bodyBounds.getSize(new THREE.Vector3());
+ const pelvisAnchor=new THREE.Vector3(
+  (bodyBounds.min.x+bodyBounds.max.x)*.5,
+  bodyBounds.min.y+bodySize.y*.515,
+  (bodyBounds.min.z+bodyBounds.max.z)*.5
+ );
  camera.updateMatrixWorld(true);
- const center=bounds.getCenter(new THREE.Vector3());
- const projectedCenter=center.clone().project(camera);
- if(projectedCenter.z<=-1||projectedCenter.z>=1){censorOverlay.classList.remove('visible');return;}
- const points=[];
- for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
-  const p=new THREE.Vector3(
-   x?bounds.max.x:bounds.min.x,
-   y?bounds.max.y:bounds.min.y,
-   z?bounds.max.z:bounds.min.z
-  ).project(camera);
-  if(p.z>-1&&p.z<1)points.push(p);
- }
+ const projected=pelvisAnchor.project(camera);
+ if(projected.z<=-1||projected.z>=1){censorOverlay.classList.remove('visible');return;}
+
  const originX=canvasRect.left-stageRect.left-stage.clientLeft;
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
- const cx=originX+(projectedCenter.x*.5+.5)*canvas.clientWidth;
- const cy=originY+(-projectedCenter.y*.5+.5)*canvas.clientHeight;
- let width=88,height=62;
- if(points.length){
-  const xs=points.map(p=>originX+(p.x*.5+.5)*canvas.clientWidth);
-  const ys=points.map(p=>originY+(-p.y*.5+.5)*canvas.clientHeight);
-  width=Math.max(64,Math.min(126,(Math.max(...xs)-Math.min(...xs))*.82));
-  height=Math.max(48,Math.min(82,(Math.max(...ys)-Math.min(...ys))*.82));
- }
- const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,cx));
- const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,cy));
+ const leftOnStage=originX+(projected.x*.5+.5)*canvas.clientWidth;
+ const topOnStage=originY+(-projected.y*.5+.5)*canvas.clientHeight;
+
+ // A compact fixed panel avoids the oversized/offset bounds of the hidden node.
+ const width=112,height=68;
+ const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
+ const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage));
  censorOverlay.style.left=left+'px';
  censorOverlay.style.top=top+'px';
  censorOverlay.style.width=width+'px';
