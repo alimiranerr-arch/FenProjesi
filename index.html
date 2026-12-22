@@ -235,54 +235,121 @@ for(let i=0;i<5;i++){
 }
 
 
-// --- Dolaşım sistemi: ana atardamarlar, toplardamarlar ve kılcal damar ağları ---
+// --- Ayrıntılı dolaşım sistemi: ana damarlar, organ dalları ve mikrodamar ağları ---
 const circulation=new THREE.Group();root.add(circulation);
-const artery=(pts,r=.027)=>tube(circulation,pts,r,vesselRed);
-const vein=(pts,r=.03)=>tube(circulation,pts,r,vesselBlue);
-// Aorta: ascending aorta, arch and descending aorta.
-artery([[.06,.02,.66],[.08,.28,.62],[.08,.58,.58],[.02,.76,.52],[-.2,.82,.48],[-.34,.68,.46]],.055);
-artery([[-.02,.73,.52],[-.02,.35,.48],[-.02,-.05,.46],[-.02,-.48,.44],[-.02,-.9,.42],[-.02,-1.35,.4]],.047);
-// Superior and inferior vena cava.
-vein([[.2,.68,.43],[.2,.32,.46],[.18,-.02,.48],[.18,-.34,.45]],.052);
-vein([[.18,-.34,.45],[.18,-.72,.43],[.12,-1.08,.42],[.02,-1.4,.4]],.048);
-// Neck vessels and branches to the head.
-for(const side of [-1,1]){
- artery([[side*.13,.62,.5],[side*.17,.98,.42],[side*.2,1.35,.35],[side*.19,1.82,.3],[side*.16,2.15,.28]],.025);
- vein([[side*.22,.55,.43],[side*.24,.95,.4],[side*.26,1.35,.34],[side*.23,1.82,.29],[side*.2,2.12,.27]],.027);
- artery([[side*.12,.78,.5],[side*.38,.98,.39],[side*.68,1.28,.27],[side*.94,1.48,.18]],.025);
- vein([[side*.22,.56,.44],[side*.46,.82,.36],[side*.76,1.18,.24],[side*1.0,1.43,.16]],.027);
- // Arm arteries and veins down toward the forearm.
- artery([[side*.94,1.48,.18],[side*1.18,1.12,.17],[side*1.36,.72,.16],[side*1.52,.28,.14],[side*1.57,-.08,.12]],.022);
- vein([[side*1.0,1.4,.12],[side*1.22,1.05,.12],[side*1.42,.68,.12],[side*1.57,.25,.11],[side*1.62,-.08,.1]],.024);
- // Iliac branches and leg vessels.
- artery([[side*-.02,-1.22,.4],[side*.22,-1.48,.35],[side*.38,-1.7,.28],[side*.43,-2.1,.2],[side*.48,-2.65,.16],[side*.52,-3.2,.13]],.03);
- vein([[side*.02,-1.3,.36],[side*.24,-1.55,.32],[side*.4,-1.78,.25],[side*.46,-2.2,.18],[side*.5,-2.7,.14],[side*.54,-3.25,.12]],.032);
-}
-// Pelvic arterial split.
-artery([[-.02,-1.2,.4],[-.24,-1.42,.38],[-.43,-1.55,.32]],.032);
-artery([[-.02,-1.2,.4],[.22,-1.42,.38],[.43,-1.55,.32]],.032);
-// Portal circulation: nutrient-rich blood from gut to liver.
-vein([[-.25,-.72,.64],[-.05,-.48,.65],[.18,-.18,.56],[.38,.03,.48]],.026);
-vein([[.4,.03,.48],[.48,.15,.43],[.52,.24,.38]],.022);
-// Fine branching networks in lung regions suggest pulmonary capillary beds.
-const capillaryMat=mat(0xb66e83,.5);
-for(const side of [-1,1]){
- for(let j=0;j<5;j++){
-  const y=.28-j*.14, x=side*(.47+j*.025);
-  tube(circulation,[[side*.3,y+.08,.52],[x,y,.54],[side*(.72+j*.025),y-.1,.5]],.009,capillaryMat);
+const arteryMat=mat(0xd94352,.28,0,.98), veinMat=mat(0x397fc0,.3,0,.98);
+const arterioleMat=mat(0xef737c,.34), venuleMat=mat(0x639fd0,.34), capillaryMat=mat(0xd88a91,.42);
+const artery=(p,r=.025)=>tube(circulation,p,r,arteryMat);
+const vein=(p,r=.027)=>tube(circulation,p,r,veinMat);
+const arteriole=(p,r=.011)=>tube(circulation,p,r,arterioleMat);
+const venule=(p,r=.012)=>tube(circulation,p,r,venuleMat);
+const capillary=(p,r=.006)=>tube(circulation,p,r,capillaryMat);
+// Aorta: ascending part, arch, descending thoracic and abdominal aorta.
+artery([[.02,.05,.72],[.02,.28,.7],[.02,.5,.68],[.02,.68,.64],[.12,.82,.59],[.3,.84,.55],[.45,.73,.52]],.061);
+artery([[.02,.67,.64],[.02,.36,.66],[.015,.02,.68],[.01,-.35,.66],[.01,-.72,.64],[.01,-1.08,.6],[.01,-1.42,.54]],.052);
+// Three major branches of the aortic arch.
+artery([[.1,.78,.61],[.03,1.02,.56],[-.02,1.25,.5],[-.04,1.53,.43]],.026);
+artery([[.18,.82,.58],[.38,1.02,.5],[.62,1.22,.39],[.88,1.43,.27]],.025);
+artery([[.32,.82,.56],[.58,.94,.49],[.83,1.08,.38],[1.03,1.25,.25]],.022);
+// Superior and inferior vena cava, with the right atrial return.
+vein([[.22,.74,.55],[.22,.46,.61],[.22,.16,.64],[.18,-.08,.68],[.1,-.2,.7]],.057);
+vein([[.1,-1.42,.54],[.12,-1.12,.59],[.17,-.82,.62],[.2,-.5,.64],[.2,-.2,.68]],.052);
+// Head and neck: carotid arteries and jugular veins with smaller branches.
+for(const s of [-1,1]){
+ artery([[s*.04,1.28,.5],[s*.11,1.52,.46],[s*.15,1.78,.4],[s*.17,2.02,.34],[s*.2,2.22,.3]],.022);
+ artery([[s*.15,1.78,.4],[s*.34,1.9,.36],[s*.48,2.08,.31]],.012);
+ artery([[s*.17,2.02,.34],[s*.08,2.18,.31],[s*.05,2.32,.29]],.01);
+ vein([[s*.24,2.25,.28],[s*.25,2.02,.33],[s*.23,1.78,.4],[s*.2,1.52,.46],[s*.2,1.25,.52]],.026);
+ vein([[s*.25,2.02,.33],[s*.4,2.13,.3],[s*.5,2.25,.27]],.012);
+ // Shoulder and upper limb: subclavian -> axillary -> brachial -> radial/ulnar.
+ artery([[s*.08,1.25,.53],[s*.34,1.42,.48],[s*.65,1.48,.4],[s*.94,1.39,.32],[s*1.14,1.12,.27],[s*1.29,.78,.23]],.028);
+ artery([[s*1.29,.78,.23],[s*1.42,.48,.2],[s*1.5,.18,.18],[s*1.53,-.08,.16]],.021);
+ artery([[s*1.42,.48,.2],[s*1.31,.2,.19],[s*1.27,-.08,.16]],.014);
+ artery([[s*1.53,-.08,.16],[s*1.61,-.28,.14],[s*1.64,-.48,.12]],.013);
+ artery([[s*1.27,-.08,.16],[s*1.19,-.29,.14],[s*1.16,-.48,.12]],.012);
+ vein([[s*1.62,-.48,.1],[s*1.56,-.24,.13],[s*1.48,.02,.16],[s*1.38,.34,.19],[s*1.22,.7,.23],[s*.98,1.1,.29],[s*.28,1.36,.46]],.025);
+ vein([[s*1.48,.02,.16],[s*1.58,.23,.16],[s*1.57,.48,.18],[s*1.42,.72,.22]],.014);
+ // Fine paired branches in forearm and palm.
+ for(let j=0;j<4;j++){
+  const y=-.12-j*.09;
+  arteriole([[s*(1.25+j*.07),y,.17],[s*(1.35+j*.07),y-.08,.16],[s*(1.43+j*.06),y-.16,.15]],.007);
+  venule([[s*(1.48-j*.045),y-.16,.13],[s*(1.38-j*.04),y-.08,.14],[s*(1.3-j*.04),y,.15]],.008);
+ }
+ // Lower limb: iliac -> femoral -> popliteal -> tibial arteries and veins.
+ artery([[s*.12,-1.32,.56],[s*.28,-1.55,.49],[s*.39,-1.82,.4],[s*.43,-2.12,.32],[s*.46,-2.43,.25],[s*.49,-2.78,.2],[s*.51,-3.18,.16]],.031);
+ artery([[s*.43,-2.12,.32],[s*.31,-2.4,.25],[s*.29,-2.72,.2],[s*.3,-3.18,.16]],.016);
+ artery([[s*.49,-2.78,.2],[s*.62,-2.98,.17],[s*.67,-3.28,.14]],.014);
+ vein([[s*.56,-3.3,.12],[s*.53,-2.98,.16],[s*.49,-2.68,.2],[s*.45,-2.35,.25],[s*.39,-2.02,.33],[s*.25,-1.68,.46],[s*.12,-1.4,.55]],.031);
+ vein([[s*.45,-2.35,.25],[s*.31,-2.6,.2],[s*.28,-2.92,.16],[s*.29,-3.25,.13]],.016);
+ // Branching vessels in the feet.
+ for(let j=0;j<3;j++){
+  arteriole([[s*(.5+j*.045),-3.12,.15],[s*(.58+j*.04),-3.28,.13],[s*(.62+j*.04),-3.42,.12]],.007);
+  venule([[s*(.68-j*.04),-3.42,.1],[s*(.62-j*.04),-3.28,.12],[s*(.56-j*.04),-3.12,.14]],.008);
  }
 }
-// Pulmonary vessels between heart and each lung.
-for(const side of [-1,1]){
- artery([[0,-.08,.66],[side*.2,.02,.65],[side*.38,.13,.59],[side*.56,.18,.52]],.025);
- vein([[side*.55,-.12,.52],[side*.36,-.16,.58],[side*.18,-.12,.63],[0,-.08,.66]],.023);
+// Aortic bifurcation and common/external iliac arteries.
+artery([[.01,-1.18,.58],[.01,-1.38,.55],[-.16,-1.52,.5],[-.3,-1.68,.43]],.036);
+artery([[.01,-1.38,.55],[.17,-1.52,.5],[.3,-1.68,.43]],.036);
+// Pulmonary trunk divides into right and left pulmonary arteries; pulmonary veins return to heart.
+artery([[0,.02,.77],[0,.2,.78],[0,.37,.73],[.18,.42,.66]],.034);
+for(const s of [-1,1]){
+ artery([[s*.12,.38,.69],[s*.3,.43,.64],[s*.52,.39,.57],[s*.72,.31,.5]],.024);
+ for(let j=0;j<4;j++){
+  const y=.3-j*.12;
+  arteriole([[s*.45,y+.06,.58],[s*.61,y,.55],[s*.76,y-.06,.5]],.009);
+ }
+ vein([[s*.72,-.02,.53],[s*.5,-.04,.61],[s*.3,-.02,.68],[s*.12,.02,.74]],.022);
 }
-// Capillary-like fine branches in the intestinal wall.
-for(let i=0;i<5;i++){
- const y=-.78-i*.12;
- tube(circulation,[[-.38,y,.65],[-.2,y+.04,.67],[0,y-.02,.67],[.2,y+.03,.65]],.008,capillaryMat);
+// Coronary arteries and cardiac veins on the heart surface.
+artery([[0,.02,.82],[.12,-.02,.84],[.22,-.13,.82],[.27,-.27,.78]],.014);
+artery([[.08,-.03,.84],[-.04,-.13,.85],[-.12,-.28,.8],[-.13,-.4,.75]],.012);
+vein([[-.16,-.36,.78],[-.08,-.22,.83],[.06,-.12,.84],[.18,-.13,.81]],.012);
+// Renal arteries and veins, plus branching vessels inside both kidneys.
+for(const s of [-1,1]){
+ artery([[s*.02,-.68,.62],[s*.2,-.7,.61],[s*.42,-.72,.56],[s*.55,-.76,.49]],.019);
+ vein([[s*.55,-.82,.48],[s*.38,-.78,.55],[s*.18,-.76,.61],[s*.03,-.78,.64]],.02);
+ for(let j=0;j<3;j++){
+  arteriole([[s*.4,-.7-j*.07,.54],[s*.5,-.74-j*.07,.51],[s*.57,-.8-j*.07,.47]],.008);
+ }
 }
-// Small labels are deliberately not baked into the model; the UI stays uncluttered.
+// Hepatic artery, hepatic veins and portal vein (gut-to-liver route).
+artery([[.02,-.35,.65],[.2,-.24,.62],[.38,-.05,.56],[.48,.12,.49]],.018);
+artery([[.38,-.05,.56],[.55,-.02,.5],[.65,.08,.44]],.011);
+vein([[-.28,-.82,.68],[-.12,-.63,.68],[.08,-.46,.64],[.27,-.24,.59],[.43,-.02,.53]],.024);
+vein([[.43,-.02,.53],[.52,.12,.48],[.58,.24,.43]],.017);
+// Mesenteric arteries and veins fan into the intestinal loops.
+for(let j=0;j<7;j++){
+ const y=-.66-j*.105, x=.18+j*.025;
+ artery([[.02,-.62,.65],[.02+j*.018,-.77,.68],[x,y,.69],[x+.13,y-.06,.68]],.009);
+ vein([[x+.13,y-.06,.68],[x,y,.69],[.02+j*.018,-.77,.68],[.02,-.62,.65]],.009);
+}
+// Dense but readable capillary beds: repeated short branching loops in lung, gut and limbs.
+for(const s of [-1,1]){
+ for(let row=0;row<6;row++){
+  const y=.25-row*.105;
+  for(let col=0;col<4;col++){
+   const x=s*(.43+col*.075);
+   capillary([[x,y,.56],[x+s*.035,y+.045,.565],[x+s*.07,y,.56],[x+s*.105,y-.04,.55]],.005);
+  }
+ }
+ for(let row=0;row<8;row++){
+  const y=-.12-row*.075;
+  capillary([[s*1.25,y,.17],[s*1.32,y+.035,.16],[s*1.39,y-.02,.15],[s*1.46,y+.025,.14]],.0045);
+ }
+ for(let row=0;row<9;row++){
+  const y=-2.0-row*.12;
+  capillary([[s*.36,y,.27],[s*.41,y+.045,.26],[s*.46,y-.025,.24],[s*.51,y+.02,.22]],.0045);
+ }
+}
+// Microvascular mesh in the abdominal organs, shown as delicate short arcs.
+for(let row=0;row<7;row++){
+ const y=-.48-row*.075;
+ for(let col=0;col<5;col++){
+  const x=-.34+col*.16;
+  capillary([[x,y,.69],[x+.045,y+.035,.7],[x+.09,y,.69]],.0045);
+ }
+}
+// Small vessel branches are schematic educational paths, not clinical anatomy.
 
 const allSystems=[resp,digest];
 const floor=mesh(new THREE.CircleGeometry(4.5,64),mat(0x17364a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-3.8;floor.position.z=-.4;
