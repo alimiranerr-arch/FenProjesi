@@ -283,6 +283,8 @@ loader.load(modelUrl,gltf=>{
  // Source model is metre-scaled and Y-up. This only positions the imported asset.
  modelStage.scale.setScalar(4.2);
  modelStage.position.set(0,-3.8,0);
+ // Update the complete parent transform before converting sampled mesh points to world space.
+ modelStage.updateMatrixWorld(true);
  anatomyModel.updateMatrixWorld(true);
  reproductiveGroup=anatomyModel.getObjectByName('reproductive');
  if(reproductiveGroup){reproductiveBounds=new THREE.Box3().setFromObject(reproductiveGroup);reproductiveSurfaceSamples=buildReproductiveSurfaceSamples(reproductiveGroup);}
