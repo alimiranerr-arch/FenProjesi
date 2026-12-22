@@ -332,7 +332,7 @@ loader.load(modelUrl,gltf=>{
  collectAnimatedMaterials(['brain','cerebellum','brainstem'],animatedMaterials.brain);
  restoreAll();
  if(skinGroup)skinGroup.visible=true;
- setCensor(censorEnabled);
+ // The fixed cover is initialized with the imported anatomy model.
  showWholeBody();
  document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer, kalp, beyin ve sinir sinyali animasyonları hazır.';
  document.querySelector('#skinToggle').addEventListener('click',()=>{
