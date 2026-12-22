@@ -132,7 +132,7 @@ function setMotion(enabled){
  motionEnabled=enabled;const button=document.querySelector('#motionToggle');
  button.textContent=enabled?'⏸ Animasyonları durdur':'▶ Animasyonları başlat';
  button.classList.toggle('active',enabled);
- document.querySelector('#motionStatus').textContent=enabled?'Akciğer ve kalp animasyonları çalışıyor.':'Organ animasyonları duraklatıldı.';
+ document.querySelector('#motionStatus').textContent=enabled?'Akciğer ve kalp üzerinde ritmik parlama animasyonu çalışıyor.':'Organ animasyonları duraklatıldı.';
 }
 function setNerve(enabled){
  nerveEnabled=enabled;const button=document.querySelector('#nerveToggle');
@@ -211,13 +211,16 @@ loader.load(modelUrl,gltf=>{
   });
   o.material=Array.isArray(o.material)?transparent:transparent[0];
  });
+ // First tint whole anatomical systems, then apply specific organ colors.
+ const systemPalette={skeleton:0xe8dfc9,muscles:0xb95768,organs:0xd58c82,vessels:0xc94f59,nerves:0xe8c85e};
+ for(const [key,color] of Object.entries(systemPalette))tintStructure(key,color);
  for(const [key,color] of Object.entries(structurePalette))tintStructure(key,color);
  collectAnimatedMaterials(['lung_l','lung_r','trachea'],animatedMaterials.lungs);
  collectAnimatedMaterials(['heart'],animatedMaterials.heart);
  collectAnimatedMaterials(['cranial_nerves','spinal_cord'],animatedMaterials.nerves);
  restoreAll();
  showWholeBody();
- document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer, kalp ve sinir sinyali animasyonları hazır.';
+ document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer/kalp parlaması ve sinir sinyali hazır.';
  document.querySelectorAll('#anatomyLayers [data-layer]').forEach(btn=>{
   btn.addEventListener('click',()=>{
    const group=layerGroups[btn.dataset.layer];
