@@ -34,6 +34,23 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
 @media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
 </style>
+<script>
+ // Run independently of the 3D module so failed imports cannot trap the intro.
+ window.setTimeout(()=>{
+  const intro=document.getElementById('introScreen');
+  if(!intro)return;
+  intro.classList.add('hide');
+  window.setTimeout(()=>intro.remove(),2250);
+ },1750);
+ window.addEventListener('error',event=>{
+  const status=document.getElementById('anatomyLoadStatus');
+  if(status)status.textContent='Uygulama hatası: '+(event.message||'JavaScript yüklenemedi');
+ });
+ window.addEventListener('unhandledrejection',event=>{
+  const status=document.getElementById('anatomyLoadStatus');
+  if(status)status.textContent='Yükleme hatası: '+(event.reason?.message||String(event.reason||'Bilinmeyen hata'));
+ });
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -418,13 +435,6 @@ function animate(now=0){
  for(const material of animatedMaterials.brain){material.emissive.setHex(0xb96ce8);material.emissiveIntensity=brainPulse}
  updateCensorPosition();renderer.render(scene,camera);
 }
-const introScreen=document.querySelector('#introScreen');
-const siteContent=document.querySelector('#siteContent');
-window.setTimeout(()=>{
- introScreen?.classList.add('hide');
- window.setTimeout(()=>introScreen?.remove(),2250);
-},1750);
-
 animate();
 </script>
 </body></html>
