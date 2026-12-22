@@ -25,6 +25,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 .footer-note{font-size:10px;color:#7994a4;text-align:center;padding:4px}
 .neuro-controls{display:grid;gap:9px}.neuro-status{padding:10px;border:1px solid #315365;background:#0a1c28;border-radius:10px;font-size:11px;line-height:1.5;color:#c7dce5}.neuro-status strong{color:#76e4ed}.action:disabled{opacity:.55;cursor:wait;transform:none}.action.active{background:linear-gradient(135deg,#176b63,#15516a);border-color:#62e6c5;color:#fff;box-shadow:0 0 18px #36d8b433}
 
+.skin-control{display:flex;gap:8px;align-items:center;margin-top:10px}.skin-control .action{flex:1}.skin-note{font-size:11px;color:#91aebd;line-height:1.45;margin-top:7px}
 .neuron-panel{margin-top:12px;padding:12px;border:1px solid #24495c;border-radius:12px;background:#081923}.neuron-title{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#ccecf2;font-size:12px;font-weight:800;letter-spacing:.06em}.neuron-svg{display:block;width:100%;height:auto;margin-top:8px;background:radial-gradient(ellipse at center,#102d40,#081923 72%);border-radius:9px}.neuron-link{fill:none;stroke:#397b91;stroke-width:1.6;opacity:.7}.neuron-node{fill:#173e53;stroke:#68d9e7;stroke-width:1.5}.neuron-pulse{fill:#fff3a6;filter:drop-shadow(0 0 5px #69e9ff);opacity:0;animation:neuronTravel 2.8s linear infinite}.neuron-pulse.p2{animation-delay:.7s}.neuron-pulse.p3{animation-delay:1.4s}.neuron-pulse.p4{animation-delay:2.1s}@keyframes neuronTravel{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(0,0)}}.neuron-caption{font-size:11px;color:#8eafbd;line-height:1.5;margin-top:8px}.neuron-panel.paused .neuron-pulse{animation-play-state:paused;opacity:0}
 @media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
 @media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
@@ -39,7 +40,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
 <section class="card"><h3>HAZIR 3D ANATOMİ MODELİ</h3><div class="muted" id="anatomyLoadStatus">Gerçek anatomi modeli yükleniyor…</div><div class="actions" id="anatomyLayers" style="margin-top:10px"><button class="action" data-layer="skin">Deri</button><button class="action" data-layer="skeleton">İskelet</button><button class="action" data-layer="muscles">Kaslar</button><button class="action" data-layer="organs">Organlar</button><button class="action" data-layer="vessels">Damarlar</button><button class="action" data-layer="nerves">Sinirler</button></div><p class="muted" style="margin:9px 0 0">Hazır anatomik model: beyin, beyincik, beyin sapı, omurilik, organlar, damarlar, kaslar ve kemikler ayrı seçilebilir katmanlardır.</p></section>
-<section class="card"><h3>RENK VE HAREKET KONTROLÜ</h3><div class="muted">Gerçek anatomi parçalarının geometrileri korunur; renkler sistemlere göre uygulanır.</div><div class="actions" style="margin-top:10px"><button class="action primary active" id="motionToggle">⏸ Animasyonları durdur</button><button class="action active" id="nerveToggle">⚡ Sinir sinyali: açık</button></div><div class="neuro-status" id="motionStatus" aria-live="polite" style="margin-top:10px">Animasyonlar hazırlanıyor.</div></section><section class="card"><h3>GERÇEK BEYİN ANATOMİSİ</h3><div class="muted">Aşağıdaki yapılar hazır GitHub anatomi modelinden yüklenir; çizim veya yapay geometri değildir.</div><div class="actions" style="margin-top:10px"><button class="action primary" data-focus="brain">Beyin + beyincik</button><button class="action" data-focus="cerebellum">Beyincik</button><button class="action" data-focus="brainstem">Beyin sapı</button><button class="action" data-focus="spinal_cord">Omurilik</button><button class="action" data-focus="all" style="grid-column:1/-1">Tüm vücuda dön</button></div><div class="neuro-status" id="neuroStatus" aria-live="polite" style="margin-top:10px">Gerçek beyin anatomisi seçilmeyi bekliyor.</div></section>
+<section class="card"><h3>RENK VE HAREKET KONTROLÜ</h3><div class="muted">Gerçek anatomi parçalarının geometrileri korunur; renkler sistemlere göre uygulanır.</div><div class="skin-control"><button class="action primary" id="skinToggle">◉ Dış deri: açık</button></div><div class="skin-note">Dış deri, kaynak anatomik modelin kendi deri katmanıdır. Açıp kapatarak kasları, kemikleri ve organları görebilirsin.</div><div class="actions" style="margin-top:10px"><button class="action primary active" id="motionToggle">⏸ Animasyonları durdur</button><button class="action active" id="nerveToggle">⚡ Sinir sinyali: açık</button></div><div class="neuro-status" id="motionStatus" aria-live="polite" style="margin-top:10px">Animasyonlar hazırlanıyor.</div></section><section class="card"><h3>GERÇEK BEYİN ANATOMİSİ</h3><div class="muted">Aşağıdaki yapılar hazır GitHub anatomi modelinden yüklenir; çizim veya yapay geometri değildir.</div><div class="actions" style="margin-top:10px"><button class="action primary" data-focus="brain">Beyin + beyincik</button><button class="action" data-focus="cerebellum">Beyincik</button><button class="action" data-focus="brainstem">Beyin sapı</button><button class="action" data-focus="spinal_cord">Omurilik</button><button class="action" data-focus="all" style="grid-column:1/-1">Tüm vücuda dön</button></div><div class="neuro-status" id="neuroStatus" aria-live="polite" style="margin-top:10px">Gerçek beyin anatomisi seçilmeyi bekliyor.</div></section>
 <section class="card"><h3>YAPAY NÖRON AĞI · SİNYAL SİMÜLASYONU</h3><div class="muted">Bu bölüm 2D şematik bir eğitim simülasyonudur; gerçek beyin anatomisinin yerine geçmez.</div><div class="neuron-panel" id="neuronPanel"><div class="neuron-title"><span>YAPAY NÖRONLAR</span><span id="neuronState" style="color:#76e4ed">AKTİF</span></div><svg class="neuron-svg" viewBox="0 0 320 156" role="img" aria-label="Birbirine bağlı yapay nöronlar arasında ilerleyen sinyal animasyonu"><path class="neuron-link" d="M28 78 L105 30 L190 48 L286 24 M28 78 L105 78 L190 48 L286 78 M28 78 L105 126 L190 108 L286 132 M105 30 L105 78 L105 126 M190 48 L190 108 M190 48 L286 24 M190 108 L286 132"/><circle class="neuron-node" cx="28" cy="78" r="9"/><circle class="neuron-node" cx="105" cy="30" r="8"/><circle class="neuron-node" cx="105" cy="78" r="8"/><circle class="neuron-node" cx="105" cy="126" r="8"/><circle class="neuron-node" cx="190" cy="48" r="8"/><circle class="neuron-node" cx="190" cy="108" r="8"/><circle class="neuron-node" cx="286" cy="24" r="8"/><circle class="neuron-node" cx="286" cy="78" r="8"/><circle class="neuron-node" cx="286" cy="132" r="8"/><circle class="neuron-pulse" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 30 L190 48 L286 24"/></circle><circle class="neuron-pulse p2" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 78 L190 48 L286 78"/></circle><circle class="neuron-pulse p3" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 126 L190 108 L286 132"/></circle><circle class="neuron-pulse p4" r="3.5"><animateMotion dur="2.8s" repeatCount="indefinite" path="M105 30 L105 78 L190 108 L286 132"/></circle></svg><div class="neuron-caption">Giriş → yapay nöron katmanları → çıkış. Parlayan noktalar, yazılımsal olarak canlandırılan örnek sinyal akışını gösterir.</div></div><div class="actions" style="margin-top:10px"><button class="action active" id="neuronToggle">⚡ Yapay nöron sinyalleri: açık</button></div></section><section class="card"><h3>MODEL KONTROLLERİ</h3><div class="actions"><button class="action" id="reset" style="grid-column:1/-1">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Fareyle sürükle: döndür. Tekerlek: yakınlaştır. Sağ tıkla sürükle: kaydır.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
 <div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div>
@@ -93,6 +94,8 @@ function restoreAll(){
  for(const name of layerNames){
   if(layerGroups[name])layerGroups[name].visible=(name!=='muscles');
  }
+ const skinButton=document.querySelector('#skinToggle');
+ if(skinButton){skinButton.classList.toggle('primary',!!layerGroups.skin?.visible);skinButton.textContent=layerGroups.skin?.visible?'◉ Dış deri: açık':'◯ Dış deri: kapalı';}
  document.querySelectorAll('#anatomyLayers [data-layer]').forEach(btn=>{
   const group=layerGroups[btn.dataset.layer];
   btn.classList.toggle('primary',!!group&&group.visible);
@@ -102,12 +105,12 @@ function getStructure(key){return anatomyModel?.getObjectByName(key)||null}
 
 // Color and animate only imported repository anatomy meshes; never create geometry.
 const structurePalette={
- brain:0xd58bdc,brainstem:0xc58bd2,cerebellum:0xe3a0d8,spinal_cord:0xf0d36c,cranial_nerves:0xf3d66d,
- heart:0xe34d5b,aorta:0xd93645,arteries_abdomen:0xd93645,arteries_thorax:0xd93645,arteries_head:0xd93645,arteries_arm_l:0xd93645,arteries_arm_r:0xd93645,arteries_leg_l:0xd93645,arteries_leg_r:0xd93645,arteries_pelvis:0xd93645,carotid_l:0xd93645,carotid_r:0xd93645,coronary_arteries:0xf05b4f,
+ brain:0xb875d9,brainstem:0x9c72c9,cerebellum:0xe49bd1,spinal_cord:0xf2d36b,cranial_nerves:0xffdf58,
+ heart:0xef3f55,aorta:0xd93645,arteries_abdomen:0xd93645,arteries_thorax:0xd93645,arteries_head:0xd93645,arteries_arm_l:0xd93645,arteries_arm_r:0xd93645,arteries_leg_l:0xd93645,arteries_leg_r:0xd93645,arteries_pelvis:0xd93645,carotid_l:0xd93645,carotid_r:0xd93645,coronary_arteries:0xff695b,
  vena_cava_inferior:0x438fe0,vena_cava_superior:0x438fe0,veins_abdomen:0x438fe0,veins_thorax:0x438fe0,veins_arm_l:0x438fe0,veins_arm_r:0x438fe0,veins_leg_l:0x438fe0,veins_leg_r:0x438fe0,
- lung_l:0xe98291,lung_r:0xe98291,trachea:0x75b9d5,larynx:0x85c5d8,pharynx:0x9bc9d9,
- esophagus:0xe6ad68,stomach:0xe99a5b,liver:0x9c584b,gallbladder:0x79b56b,pancreas:0xe7b47d,small_intestine:0xe7a16f,colon:0xc98263,
- kidney_l:0xa95c65,kidney_r:0xa95c65,bladder:0xd9a66b
+ lung_l:0xef8fa7,lung_r:0xef8fa7,trachea:0x66c3df,larynx:0x80d4e6,pharynx:0x9cdae5,
+ esophagus:0xd99a63,stomach:0xf0a45d,liver:0x995044,gallbladder:0x75b96d,pancreas:0xf0c080,small_intestine:0xe9a06b,colon:0xc97959,
+ kidney_l:0xb65b68,kidney_r:0xb65b68,bladder:0xdba66d
 };
 const animatedMaterials={lungs:[],heart:[],nerves:[],brain:[]};
 let motionEnabled=true,nerveEnabled=true,neuronEnabled=true;
@@ -209,13 +212,15 @@ loader.load(modelUrl,gltf=>{
   if(!o.isMesh)return;
   const source=Array.isArray(o.material)?o.material:[o.material];
   const transparent=source.map(material=>{
-   const copy=material.clone();copy.transparent=true;copy.opacity=.22;copy.depthWrite=false;return copy;
+   const copy=material.clone();copy.transparent=true;copy.opacity=.38;copy.depthWrite=false;copy.color.setHex(0xf2c2a5);return copy;
   });
   o.material=Array.isArray(o.material)?transparent:transparent[0];
  });
  // First tint whole anatomical systems, then apply specific organ colors.
  const systemPalette={skeleton:0xe8dfc9,muscles:0xb95768,organs:0xd58c82,vessels:0xc94f59,nerves:0xe8c85e};
  for(const [key,color] of Object.entries(systemPalette))tintStructure(key,color);
+ // Subtle warm tint on the existing imported outer-skin material only.
+ if(skinGroup)skinGroup.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.color)m.color.setHex(0xf2c2a5);}}});
  for(const [key,color] of Object.entries(structurePalette))tintStructure(key,color);
  collectAnimatedMaterials(['lung_l','lung_r','trachea'],animatedMaterials.lungs);
  collectAnimatedMaterials(['heart'],animatedMaterials.heart);
@@ -224,6 +229,11 @@ loader.load(modelUrl,gltf=>{
  restoreAll();
  showWholeBody();
  document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer, kalp, beyin ve sinir sinyali animasyonları hazır.';
+ document.querySelector('#skinToggle').addEventListener('click',()=>{
+  const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;
+  const button=document.querySelector('#skinToggle');button.textContent=skin.visible?'◉ Dış deri: açık':'◯ Dış deri: kapalı';button.classList.toggle('primary',skin.visible);
+  document.querySelector('#anatomyLayers [data-layer="skin"]')?.classList.toggle('primary',skin.visible);
+ });
  document.querySelectorAll('#anatomyLayers [data-layer]').forEach(btn=>{
   btn.addEventListener('click',()=>{
    const group=layerGroups[btn.dataset.layer];
