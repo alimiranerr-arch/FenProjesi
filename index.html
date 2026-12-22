@@ -1105,16 +1105,34 @@ animate();
 </script>
 
 <script>
-document.addEventListener('DOMContentLoaded',()=>{
- const tabs=[...document.querySelectorAll('.control-tab')];
+(()=>{
+ const nav=document.querySelector('.control-nav');
  const pages=[...document.querySelectorAll('.control-page')];
- tabs.forEach(tab=>tab.addEventListener('click',()=>{
-  const target=tab.dataset.panel;
-  tabs.forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
-  pages.forEach(page=>{const active=page.dataset.page===target;page.hidden=!active;page.classList.toggle('active',active);});
-  const scroll=document.querySelector('.control-pages');if(scroll)scroll.scrollTop=0;
- }));
-});
+ if(!nav||!pages.length)return;
+ function activate(target){
+  const page=pages.find(item=>item.dataset.page===target);
+  if(!page)return;
+  nav.querySelectorAll('.control-tab').forEach(tab=>{
+   const active=tab.dataset.panel===target;
+   tab.classList.toggle('active',active);
+   tab.setAttribute('aria-pressed',String(active));
+  });
+  pages.forEach(item=>{
+   const active=item===page;
+   item.hidden=!active;
+   item.classList.toggle('active',active);
+   item.style.display=active?'flex':'none';
+  });
+  const scroll=document.querySelector('.control-pages');
+  if(scroll)scroll.scrollTop=0;
+ }
+ nav.addEventListener('click',event=>{
+  const tab=event.target.closest('.control-tab[data-panel]');
+  if(tab&&nav.contains(tab))activate(tab.dataset.panel);
+ });
+ const initial=nav.querySelector('.control-tab.active')?.dataset.panel||'explore';
+ activate(initial);
+})();
 </script>
 
 
