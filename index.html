@@ -35,6 +35,53 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 .neuron-panel{margin-top:12px;padding:12px;border:1px solid #24495c;border-radius:12px;background:#081923}.neuron-title{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#ccecf2;font-size:12px;font-weight:800;letter-spacing:.06em}.neuron-svg{display:block;width:100%;height:auto;margin-top:8px;background:radial-gradient(ellipse at center,#102d40,#081923 72%);border-radius:9px}.neuron-link{fill:none;stroke:#397b91;stroke-width:1.6;opacity:.7}.neuron-node{fill:#173e53;stroke:#68d9e7;stroke-width:1.5}.neuron-pulse{fill:#fff3a6;filter:drop-shadow(0 0 5px #69e9ff);opacity:0;animation:neuronTravel 2.8s linear infinite}.neuron-pulse.p2{animation-delay:.7s}.neuron-pulse.p3{animation-delay:1.4s}.neuron-pulse.p4{animation-delay:2.1s}@keyframes neuronTravel{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(0,0)}}.neuron-caption{font-size:11px;color:#8eafbd;line-height:1.5;margin-top:8px}.neuron-panel.paused .neuron-pulse{animation-play-state:paused;opacity:0}
 @media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
 @media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
+
+/* Arayuz yenilemesi: daha sakin, editoryal ve insan eliyle tasarlanmis gorunum */
+:root{
+ --bg:#101719;--panel:#1a2426;--line:#344447;--cyan:#9bc3b8;--muted:#a9b7b3;--text:#edf0e9;
+}
+body{background:#101719;font-family:Inter,"Segoe UI",Arial,sans-serif}
+header{
+ background:#151e20;border-bottom:1px solid #344447;
+ box-shadow:0 4px 18px #0002;backdrop-filter:none
+}
+.brand-mark{background:#b5c8bd;color:#17211e;border-radius:9px;box-shadow:none}
+.brand h1{font-size:15px;letter-spacing:.04em;font-weight:750}
+.brand p{color:#9eaaa5}
+.top-tag{border-radius:5px;border-color:#465653;color:#c1ccc5;letter-spacing:.08em}
+main{gap:14px;padding:14px}
+.stage{
+ border:1px solid #39494a;border-radius:12px;
+ background:#172225;box-shadow:0 10px 28px #0003
+}
+.stage-title span{color:#b5c8bd;letter-spacing:.13em}
+.stage-title h2{font-weight:650;letter-spacing:-.025em}
+.legend{background:#172225eF;border:1px solid #435452;border-radius:7px;backdrop-filter:blur(5px)}
+.card{
+ background:#1a2426;border:1px solid #354547;border-radius:10px;
+ padding:15px;box-shadow:0 5px 14px #0002
+}
+.card h3{font-size:11px;letter-spacing:.1em;color:#c6d1ca;font-weight:750}
+.muted{color:#aab8b2}
+.tab,.action{
+ background:#202d2e;border:1px solid #465754;border-radius:7px;
+ color:#e0e7e0;box-shadow:none;transition:background .16s,border-color .16s
+}
+.tab.active,.action.primary{
+ background:#344a45;border-color:#78968a;color:#f4f5ed;box-shadow:none
+}
+.tab:hover,.action:hover{border-color:#a9c4b6;transform:translateY(-1px)}
+.organ{background:#151f21;border:1px solid #344447;border-radius:6px}
+.organ b{color:#b2cbbd}
+.fact{border-left-color:#9bb9aa;background:#172321;border-radius:0 6px 6px 0}
+.neuro-status{background:#172321;border-color:#3d5550;border-radius:7px}
+.run-meter{background:#2c3a39}
+.run-panel input[type=range]{accent-color:#a9c3b5}
+.run-speed output{color:#c0d5c8}
+.action.active{background:#344a45;border-color:#8ba99a;box-shadow:none}
+.footer-note{color:#879791}
+@media(max-width:850px){main{padding:10px;gap:10px}.card{padding:13px}}
+
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
