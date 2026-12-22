@@ -350,11 +350,14 @@ function updateCensorPosition(){
  const leftOnStage=originX+(projected.x*.5+.5)*canvas.clientWidth;
  const topOnStage=originY+(-projected.y*.5+.5)*canvas.clientHeight;
 
- // Extend the privacy panel downward as well as upward so the lower angle
- // cannot reveal anatomy beneath the panel in a straight-on view.
- const width=132,height=112;
+ // Scale the privacy panel with camera zoom so it continues covering
+ // the same screen-space anatomy area as the body gets closer.
+ const cameraDistance=camera.position.distanceTo(controls.target);
+ const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
+ const width=132*zoomScale,height=112*zoomScale;
+ const offset=12*zoomScale;
  const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
- const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+12));
+ const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+offset));
  censorOverlay.style.left=left+'px';
  censorOverlay.style.top=top+'px';
  censorOverlay.style.width=width+'px';
