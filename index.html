@@ -76,13 +76,13 @@ window.addEventListener('unhandledrejection',function(event){
 <section class="stage"><canvas id="view"></canvas><div class="sweat-drop d1"></div><div class="sweat-drop d2"></div><div class="sweat-drop d3"></div><div class="run-stage-label" id="runStageLabel">KOŞU SİMÜLASYONU</div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
 <aside class="side">
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
-<section class="card"><h3>KOŞU SİMÜLASYONU</h3><div class="run-panel"><p class="muted" style="margin:0">Koşu bandı ve riglenmiş koşucu ayrı, hazır 3D modeller olarak yüklenir.</p><div class="run-controls"><button class="action primary" id="runStart">▶ Koşuyu başlat</button><button class="action" id="runStop" disabled>■ Durdur</button></div><div class="run-speed"><label for="runSpeed">Koşu bandı hızı</label><output id="runSpeedValue">6 km/sa</output></div><input id="runSpeed" type="range" min="0" max="16" step="0.5" value="6"><div class="run-stats"><span>0 km/sa</span><span>16 km/sa</span></div><div class="run-stats"><span>Yorulma</span><strong id="runFatigueText">0%</strong></div><div class="run-meter"><span id="runFatigueBar"></span></div><div class="neuro-status" id="runStatus" aria-live="polite">Simülasyon hazır. Başlatınca koşucu ve koşu bandı yüklenecek.</div></div></section>
+<section class="card"><h3>KOŞU SİMÜLASYONU</h3><div class="run-panel"><p class="muted" style="margin:0">Yalnızca hazır, gerçek 3D koşu bandı modeli yüklenir. Koşucu eklenmez.</p><div class="run-controls"><button class="action primary" id="runStart">▶ Koşuyu başlat</button><button class="action" id="runStop" disabled>■ Durdur</button></div><div class="run-speed"><label for="runSpeed">Koşu bandı hızı</label><output id="runSpeedValue">6 km/sa</output></div><input id="runSpeed" type="range" min="0" max="16" step="0.5" value="6"><div class="run-stats"><span>0 km/sa</span><span>16 km/sa</span></div><div class="run-stats"><span>Yorulma</span><strong id="runFatigueText">0%</strong></div><div class="run-meter"><span id="runFatigueBar"></span></div><div class="neuro-status" id="runStatus" aria-live="polite">Simülasyon hazır. Başlatınca koşucu ve koşu bandı yüklenecek.</div></div></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
 <section class="card"><h3>HAZIR 3D ANATOMİ MODELİ</h3><div class="muted" id="anatomyLoadStatus">Gerçek anatomi modeli yükleniyor…</div><div class="actions" id="anatomyLayers" style="margin-top:10px"><button class="action" data-layer="skin">Deri</button><button class="action" data-layer="skeleton">İskelet</button><button class="action" data-layer="muscles">Kaslar</button><button class="action" data-layer="organs">Organlar</button><button class="action" data-layer="vessels">Damarlar</button><button class="action" data-layer="nerves">Sinirler</button></div><p class="muted" style="margin:9px 0 0">Hazır anatomik model: beyin, beyincik, beyin sapı, omurilik, organlar, damarlar, kaslar ve kemikler ayrı seçilebilir katmanlardır.</p></section>
 <section class="card"><h3>RENK VE HAREKET KONTROLÜ</h3><div class="muted">Gerçek anatomi parçalarının geometrileri korunur; renkler sistemlere göre uygulanır.</div><div class="skin-control"><button class="action primary" id="skinToggle">◉ Gerçek deri: açık</button></div><div class="skin-note">Gerçek deri düğmesi, hazır anatomik modelin kendi dış deri katmanını doğal ten rengine yakın tonda gösterir. Kapatınca iç organları ve kasları inceleyebilirsin.</div><div class="actions" style="margin-top:10px"><button class="action primary active" id="motionToggle">⏸ Animasyonları durdur</button><button class="action active" id="nerveToggle">⚡ Sinir sinyali: açık</button></div><div class="neuro-status" id="motionStatus" aria-live="polite" style="margin-top:10px">Animasyonlar hazırlanıyor.</div></section><section class="card"><h3>GERÇEK BEYİN ANATOMİSİ</h3><div class="muted">Aşağıdaki yapılar hazır GitHub anatomi modelinden yüklenir; çizim veya yapay geometri değildir.</div><div class="actions" style="margin-top:10px"><button class="action primary" data-focus="brain">Beyin + beyincik</button><button class="action" data-focus="cerebellum">Beyincik</button><button class="action" data-focus="brainstem">Beyin sapı</button><button class="action" data-focus="spinal_cord">Omurilik</button><button class="action" data-focus="all" style="grid-column:1/-1">Tüm vücuda dön</button></div><div class="neuro-status" id="neuroStatus" aria-live="polite" style="margin-top:10px">Gerçek beyin anatomisi seçilmeyi bekliyor.</div></section>
 <section class="card"><h3>YAPAY NÖRON AĞI · SİNYAL SİMÜLASYONU</h3><div class="muted">Bu bölüm 2D şematik bir eğitim simülasyonudur; gerçek beyin anatomisinin yerine geçmez.</div><div class="neuron-panel" id="neuronPanel"><div class="neuron-title"><span>YAPAY NÖRONLAR</span><span id="neuronState" style="color:#76e4ed">AKTİF</span></div><svg class="neuron-svg" viewBox="0 0 320 156" role="img" aria-label="Birbirine bağlı yapay nöronlar arasında ilerleyen sinyal animasyonu"><path class="neuron-link" d="M28 78 L105 30 L190 48 L286 24 M28 78 L105 78 L190 48 L286 78 M28 78 L105 126 L190 108 L286 132 M105 30 L105 78 L105 126 M190 48 L190 108 M190 48 L286 24 M190 108 L286 132"/><circle class="neuron-node" cx="28" cy="78" r="9"/><circle class="neuron-node" cx="105" cy="30" r="8"/><circle class="neuron-node" cx="105" cy="78" r="8"/><circle class="neuron-node" cx="105" cy="126" r="8"/><circle class="neuron-node" cx="190" cy="48" r="8"/><circle class="neuron-node" cx="190" cy="108" r="8"/><circle class="neuron-node" cx="286" cy="24" r="8"/><circle class="neuron-node" cx="286" cy="78" r="8"/><circle class="neuron-node" cx="286" cy="132" r="8"/><circle class="neuron-pulse" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 30 L190 48 L286 24"/></circle><circle class="neuron-pulse p2" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 78 L190 48 L286 78"/></circle><circle class="neuron-pulse p3" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 126 L190 108 L286 132"/></circle><circle class="neuron-pulse p4" r="3.5"><animateMotion dur="2.8s" repeatCount="indefinite" path="M105 30 L105 78 L190 108 L286 132"/></circle></svg><div class="neuron-caption">Giriş → yapay nöron katmanları → çıkış. Parlayan noktalar, yazılımsal olarak canlandırılan örnek sinyal akışını gösterir.</div></div><div class="actions" style="margin-top:10px"><button class="action active" id="neuronToggle">⚡ Yapay nöron sinyalleri: açık</button></div></section><section class="card"><h3>GİZLİLİK / SANSÜR</h3><button class="action primary" id="censorToggle" style="width:100%">◉ Sansür açık</button><p class="muted" id="censorStatus" style="margin:9px 0 0">Koruyucu siyah kapak etkin.</p></section><section class="card"><h3>MODEL KONTROLLERİ</h3><div class="actions"><button class="action" id="reset" style="grid-column:1/-1">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Siyah koruyucu kapak sabit olarak yerleştirilmiştir. Fareyle sürükle: döndür. Tekerlek: yakınlaştır. Sağ tıkla sürükle: kaydır.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
-<div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div><div class="footer-note">Koşucu ve koşu bandı 3D modelleri: Innerscene ve Tevy · CC0 1.0 · <a href="https://www.innerscene.com/tools/library/3d-parts/run-sam-3d-person-animated-fa008c06" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşucu kaynağı</a> · <a href="https://tevy.dev/models/treadmill" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşu bandı kaynağı</a></div>
+<div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div><div class="footer-note">Koşu bandı 3D modeli: Tevy · CC0 1.0 · <a href="https://tevy.dev/models/treadmill" target="_blank" rel="noreferrer" style="color:#8ddde7">Model kaynağı ve lisansı</a></div>
 </aside>
 </main>
 </div>
@@ -91,6 +91,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 
 const canvas=document.querySelector('#view');
 document.querySelector('#censorToggle').addEventListener('click',()=>setCensor(!censorEnabled));
@@ -140,7 +141,8 @@ let treadmillStage=null,runnerRoot=null,runnerMixer=null,runnerActions={},active
 const layerNames=['skin','skeleton','muscles','organs','vessels','nerves'];
 const layerGroups={};
 const loadStatus=document.querySelector('#anatomyLoadStatus');
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const ktx2Loader=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2Loader);
 const modelUrl='https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb';
 
 function setStatus(message){loadStatus.textContent=message}
@@ -434,7 +436,6 @@ const runFatigueBar=document.querySelector('#runFatigueBar');
 const runFatigueText=document.querySelector('#runFatigueText');
 const runStageLabel=document.querySelector('#runStageLabel');
 const treadmillUrl='https://tevy.dev/models/treadmill/v1/lod0.glb';
-const runnerUrl='https://www.innerscene.com/api/library/run-sam-3d-person-animated-fa008c06/download';
 let treadmillLoading=false;
 function setRunStatus(message){runStatus.textContent=message}
 function setRunAction(name){
@@ -456,70 +457,50 @@ function updateRunSpeed(){
 }
 async function loadRunAssets(){
  if(runLoaded||treadmillLoading)return;
- treadmillLoading=true;setRunStatus('Koşucu ve koşu bandı modelleri yükleniyor…');
+ treadmillLoading=true;setRunStatus('Gerçek 3D koşu bandı indiriliyor…');
  try{
-  let treadmillGltf,runnerGltf;
-  try{
-   setRunStatus('Gerçek koşu bandı modeli yükleniyor…');
-   treadmillGltf=await loader.loadAsync(treadmillUrl);
-  }catch(error){
-   console.error('Treadmill GLB failed:',treadmillUrl,error);
-   throw new Error('Koşu bandı modeli indirilemedi: '+(error?.message||error));
-  }
-  try{
-   setRunStatus('Riglenmiş koşucu modeli yükleniyor…');
-   runnerGltf=await loader.loadAsync(runnerUrl);
-  }catch(error){
-   console.error('Runner GLB failed:',runnerUrl,error);
-   throw new Error('Koşucu modeli indirilemedi: '+(error?.message||error));
-  }
-  treadmillStage=new THREE.Group();treadmillStage.add(treadmillGltf.scene);scene.add(treadmillStage);
-  // Source treadmill is a real-world GLB with its own named belt mesh.
-  const belt=treadmillGltf.scene.getObjectByName('Belt');
-  if(belt)belt.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map){m.map=m.map.clone();m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.needsUpdate=true;treadmillBeltMaterial=m}if(m.normalMap){m.normalMap=m.normalMap.clone();m.normalMap.wrapS=m.normalMap.wrapT=THREE.RepeatWrapping}})}});
-  runnerRoot=runnerGltf.scene;runnerRoot.position.set(0,.2,0);runnerRoot.scale.setScalar(1);
-  // Use the source rig's real chest and head joints for a subtle fatigue/breath cue.
-  runnerRoot.traverse(o=>{if(o.isBone||o.name==='Chest'||o.name==='Head'){if(o.name==='Chest')runChestBone=o;if(o.name==='Head')runHeadBone=o}});
-  if(runChestBone)runChestBase=runChestBone.rotation.x;if(runHeadBone)runHeadBase=runHeadBone.rotation.x;
-  treadmillStage.add(runnerRoot);
-  runnerMixer=new THREE.AnimationMixer(runnerRoot);
-  const runClip=runnerGltf.animations.find(clip=>clip.name.toLowerCase().includes('run'))||runnerGltf.animations[0];
-  if(!runClip)throw new Error('Koşucu GLB dosyasında oynatılabilir koşu animasyonu bulunamadı.');
-  // This CC0 character ships with one seamless in-place run loop; reuse that
-  // genuine clip for all speed states and vary its playback rate with the slider.
-  const runAction=runnerMixer.clipAction(runClip);
-  runnerActions.Idle=runAction;runnerActions.Walk=runAction;runnerActions.Run=runAction;
-  runAction.enabled=true;runAction.setLoop(THREE.LoopRepeat);
-  runnerRoot.visible=false;treadmillStage.visible=false;
-  runLoaded=true;setRunStatus('Hazır: gerçek koşu bandı ve rigli koşucu yüklendi. Tekrarlanan koşu animasyonu hız ayarına bağlandı.');
+  const gltf=await loader.loadAsync(treadmillUrl);
+  treadmillStage=new THREE.Group();
+  treadmillStage.add(gltf.scene);
+  scene.add(treadmillStage);
+  // Fit the imported asset to the existing scene using its real bounds.
+  const bounds=new THREE.Box3().setFromObject(gltf.scene);
+  if(bounds.isEmpty())throw new Error('Koşu bandı dosyası boş görünüyor.');
+  const center=bounds.getCenter(new THREE.Vector3());
+  treadmillStage.position.set(-center.x,-bounds.min.y,-center.z);
+  treadmillStage.scale.setScalar(1.25);
+  treadmillStage.visible=false;
+  runLoaded=true;
+  setRunStatus('Koşu bandı modeli yüklendi. Koşucu modeli eklenmedi.');
  }catch(error){
-  console.error('Running simulation assets failed',error);
-  setRunStatus(error?.message||'3D koşu modelleri yüklenemedi. Ayrıntı tarayıcı konsolunda.');
+  console.error('Treadmill GLB failed:',treadmillUrl,error);
+  setRunStatus('Koşu bandı yüklenemedi: '+(error?.message||String(error)));
  }finally{treadmillLoading=false}
 }
 async function startRunSimulation(){
  await loadRunAssets();if(!runLoaded)return;
  runSimulation=true;
  if(modelStage)modelStage.visible=false;
- treadmillStage.visible=true;runnerRoot.visible=true;
+ treadmillStage.visible=true;
  runStageLabel.classList.add('show');
- document.querySelector('.stage').classList.add('running-hard');
- controls.enabled=false;
- camera.position.set(0,2.2,4.9);controls.target.set(0,.8,0);camera.near=.05;camera.far=100;camera.updateProjectionMatrix();
- setRunAction(runSpeed<=.2?'Idle':runSpeed<5?'Walk':'Run');
- updateRunSpeed();
+ controls.enabled=true;
+ const bounds=new THREE.Box3().setFromObject(treadmillStage);
+ const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+ controls.target.copy(sphere.center);
+ camera.position.set(sphere.center.x+2.8,sphere.center.y+1.7,sphere.center.z+3.6);
+ camera.near=.05;camera.far=100;camera.updateProjectionMatrix();controls.update();
  runStartButton.disabled=true;runStopButton.disabled=false;
+ setRunStatus('Gerçek 3D koşu bandı sahnede. Koşucu eklenmedi.');
 }
 function stopRunSimulation(){
  runSimulation=false;
  if(treadmillStage)treadmillStage.visible=false;
  if(modelStage)modelStage.visible=true;
  runStageLabel.classList.remove('show');
- document.querySelector('.stage').classList.remove('running-hard');
  controls.enabled=true;
  camera.position.set(0,1.25,10.8);controls.target.set(0,.15,0);camera.updateProjectionMatrix();controls.update();
  runStartButton.disabled=false;runStopButton.disabled=true;
- setRunStatus('Simülasyon durduruldu. Anatomi modeline geri dönüldü.');
+ setRunStatus('Koşu bandı görünümü kapatıldı. Anatomi modeline dönüldü.');
 }
 runStartButton.addEventListener('click',startRunSimulation);
 runStopButton.addEventListener('click',stopRunSimulation);
@@ -589,15 +570,8 @@ function animate(now=0){
  lastRenderTime=now;
  const delta=Math.min(clock.getDelta(),.05);
  const t=clock.elapsedTime;
- if(runSimulation&&runnerMixer){
-  const moving=runSpeed>0.2;
-  runnerMixer.update(delta);
-  if(runChestBone)runChestBone.rotation.x=runChestBase+Math.sin(t*8)*(runFatigue/100)*.045;
-  if(runHeadBone)runHeadBone.rotation.x=runHeadBase+(runFatigue/100)*.055;
-  if(treadmillBeltMaterial?.map){const rate=treadmillBeltMaterial.map.userData.runRate||0;treadmillBeltMaterial.map.offset.y-=delta*rate*.9}
-  if(moving)runFatigue=Math.min(100,runFatigue+delta*(runSpeed/16)*.42);else runFatigue=Math.max(0,runFatigue-delta*.75);
-  runFatigueBar.style.width=runFatigue+'%';runFatigueText.textContent=Math.round(runFatigue)+'%';
-  document.querySelector('.stage').classList.toggle('running-hard',runFatigue>55&&runSpeed>4);
+ if(runSimulation){
+  runFatigue=0;runFatigueBar.style.width='0%';runFatigueText.textContent='0%';
  }
  const breath=motionEnabled?(0.12+Math.max(0,Math.sin(t*1.7))*.28):0;
  const lungExpansion=motionEnabled?Math.sin(t*1.7)*.025:0;
