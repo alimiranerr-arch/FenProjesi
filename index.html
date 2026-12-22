@@ -435,7 +435,7 @@ const runStatus=document.querySelector('#runStatus');
 const runFatigueBar=document.querySelector('#runFatigueBar');
 const runFatigueText=document.querySelector('#runFatigueText');
 const runStageLabel=document.querySelector('#runStageLabel');
-const treadmillUrl='https://tevy.dev/models/treadmill/v1/lod0.glb';
+const treadmillUrl='https://vinish-models.pages.dev/gym-equipment/treadmill.glb';
 const runnerUrl='https://models.vinish.dev/animations/mannequin-man.glb';
 let treadmillLoading=false;
 function setRunStatus(message){runStatus.textContent=message}
@@ -506,8 +506,30 @@ async function loadRunAssets(){
   const center=bounds.getCenter(new THREE.Vector3());
   treadmillStage.position.set(-center.x,-bounds.min.y,-center.z);
   treadmillStage.scale.setScalar(1.25);
-  // The treadmill asset has no verified moving belt node; keep its textures static.
+  // Dedicated Belt node from the imported treadmill model.
+  // Clone its maps so only this surface scrolls.
   treadmillBeltMaterial=null;
+  const beltNode=treadmillGltf.scene.getObjectByName('Belt');
+  if(beltNode){
+   beltNode.traverse(object=>{
+    if(!object.isMesh)return;
+    const source=Array.isArray(object.material)?object.material:[object.material];
+    const copies=source.map(material=>{
+     if(!material)return material;
+     const copy=material.clone();
+     for(const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap']){
+      if(copy[key]){
+       copy[key]=copy[key].clone();
+       copy[key].wrapS=THREE.RepeatWrapping;
+       copy[key].wrapT=THREE.RepeatWrapping;
+      }
+     }
+     if(copy.map)treadmillBeltMaterial=copy;
+     return copy;
+    });
+    object.material=Array.isArray(object.material)?copies:copies[0];
+   });
+  }
   runLoaded=true;
   treadmillStage.visible=true;
   runSimulation=true;
@@ -630,6 +652,13 @@ function animate(now=0){
  const delta=Math.min(clock.getDelta(),.05);
  const t=clock.elapsedTime;
  if(runSimulation){
+  if(treadmillBeltMaterial?.map&&runSpeed>.2){
+   const distance=2.8*delta*(runSpeed/10);
+   for(const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap']){
+    const texture=treadmillBeltMaterial[key];
+    if(texture)texture.offset.y-=distance/.55;
+   }
+  }
   if(runnerMixer)runnerMixer.update(delta);
   if(runSpeed>.2)runFatigue=Math.min(100,runFatigue+delta*(runSpeed/16)*.38);
   else runFatigue=Math.max(0,runFatigue-delta*.8);
