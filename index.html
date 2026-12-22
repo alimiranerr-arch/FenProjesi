@@ -316,37 +316,70 @@ header .brand-mark{border-radius:50%!important}
 .theme-toggle{border:1px solid #aeb8b0;background:#fffdf8;color:#273a32;padding:10px 14px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
 .theme-toggle:hover{background:#eee9de}
 @media(max-width:650px){.header-tools .top-tag{display:none}.header-tools{gap:0}.theme-toggle{padding:9px 10px;font-size:10px}header{padding:0 12px!important}}
-/* İsteğe bağlı tam siyah-beyaz tema */
-html.mono-mode{filter:grayscale(1)!important;background:#fff!important}
-html.mono-mode body{background:#fff!important}
-html[data-theme="mono"],html[data-theme="mono"] body{background:#f4f4f4!important;color:#111!important}
-html[data-theme="mono"] header,html[data-theme="mono"] .card,html[data-theme="mono"] .control-nav{background:#fff!important;border-color:#222!important;color:#111!important}
-html[data-theme="mono"] .brand h1,html[data-theme="mono"] .brand p,
-html[data-theme="mono"] .card h3,html[data-theme="mono"] .info-title,
-html[data-theme="mono"] .info-copy,html[data-theme="mono"] .muted,
-html[data-theme="mono"] .footer-note{color:#222!important}
-html[data-theme="mono"] .brand-mark{background:#111!important;color:#fff!important;border-color:#111!important}
-html[data-theme="mono"] .top-tag{background:#fff!important;color:#111!important;border-color:#222!important}
-html[data-theme="mono"] .control-tab,html[data-theme="mono"] .tab,
-html[data-theme="mono"] .action,html[data-theme="mono"] .organ,
-html[data-theme="mono"] .theme-toggle{background:#f4f4f4!important;color:#111!important;border:1px solid #777!important}
-html[data-theme="mono"] .control-tab.active,html[data-theme="mono"] .tab.active,
-html[data-theme="mono"] .action.primary{background:#111!important;color:#fff!important;border-color:#111!important}
-html[data-theme="mono"] .organ b,html[data-theme="mono"] .run-speed output,
-html[data-theme="mono"] .neuro-status strong{color:#111!important}
-html[data-theme="mono"] .fact,html[data-theme="mono"] .neuro-status,
-html[data-theme="mono"] .neuron-panel{background:#eee!important;color:#222!important;border-color:#777!important}
-html[data-theme="mono"] .stage{border:2px solid #111!important}
-html[data-theme="mono"] .stage-title,html[data-theme="mono"] .hint,
-html[data-theme="mono"] .legend{background:#111e!important;border-color:#fff8!important;color:#fff!important}
-html[data-theme="mono"] .stage-title h2,html[data-theme="mono"] .stage-title p,
+/* Siyah-beyaz arayuz: sadece arayuz renkleri degisir, 3D model renkli kalir */
+html[data-theme="mono"],html[data-theme="mono"] body{
+ background:#f5f5f5!important;color:#171717!important
+}
+html[data-theme="mono"] header,
+html[data-theme="mono"] .card,
+html[data-theme="mono"] .control-nav{
+ background:#fff!important;border-color:#d0d0d0!important;color:#171717!important;box-shadow:none!important
+}
+html[data-theme="mono"] .brand h1,
+html[data-theme="mono"] .brand p,
+html[data-theme="mono"] .card h3,
+html[data-theme="mono"] .info-title,
+html[data-theme="mono"] .info-copy,
+html[data-theme="mono"] .muted,
+html[data-theme="mono"] .footer-note,
+html[data-theme="mono"] .run-speed,
+html[data-theme="mono"] .run-stats{color:#333!important}
+html[data-theme="mono"] .brand-mark{
+ background:#fff!important;color:#111!important;border:1px solid #999!important
+}
+html[data-theme="mono"] .top-tag{
+ background:#fff!important;color:#333!important;border:1px solid #bbb!important
+}
+/* Butonlar: pasif = beyaz, aktif = siyah */
+html[data-theme="mono"] .control-tab,
+html[data-theme="mono"] .tab,
+html[data-theme="mono"] .action,
+html[data-theme="mono"] .organ,
+html[data-theme="mono"] .theme-toggle{
+ background:#fff!important;color:#222!important;border:1px solid #bdbdbd!important;box-shadow:none!important
+}
+html[data-theme="mono"] .control-tab.active,
+html[data-theme="mono"] .tab.active,
+html[data-theme="mono"] .action.primary,
+html[data-theme="mono"] .action.active{
+ background:#171717!important;color:#fff!important;border-color:#171717!important
+}
+html[data-theme="mono"] .control-tab small{color:#666!important}
+html[data-theme="mono"] .control-tab.active small{color:#eee!important}
+html[data-theme="mono"] .organ small,
+html[data-theme="mono"] .organ b,
+html[data-theme="mono"] .run-speed output,
+html[data-theme="mono"] .neuro-status strong{color:#222!important}
+html[data-theme="mono"] .fact,
+html[data-theme="mono"] .neuro-status,
+html[data-theme="mono"] .neuron-panel,
+html[data-theme="mono"] .neuron-svg{
+ background:#f1f1f1!important;color:#222!important;border-color:#ccc!important
+}
+html[data-theme="mono"] .run-meter{background:#ddd!important}
+html[data-theme="mono"] .run-panel input[type="range"]{accent-color:#222!important}
+/* 3D sahnenin ve anatomik modelin renklerine dokunma */
+html[data-theme="mono"] .stage{border:1px solid #222!important}
+html[data-theme="mono"] #view{filter:none!important}
+html[data-theme="mono"] .legend{
+ background:#fff!important;color:#222!important;border:1px solid #bbb!important
+}
+html[data-theme="mono"] .legend .dot{filter:none!important}
+html[data-theme="mono"] .stage-title,
+html[data-theme="mono"] .hint{background:rgba(0,0,0,.72)!important;color:#fff!important}
+html[data-theme="mono"] .stage-title h2,
+html[data-theme="mono"] .stage-title p,
 html[data-theme="mono"] .hint strong{color:#fff!important}
-
-
-html[data-theme="mono"] .stage{background:#222!important}
-html[data-theme="mono"] #view{filter:grayscale(1)!important}
-html[data-theme="mono"] .legend{background:#111!important;color:#fff!important;border-color:#fff!important}
-html[data-theme="mono"] .dot{filter:grayscale(1)!important}
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
