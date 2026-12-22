@@ -448,6 +448,18 @@ window.addEventListener('unhandledrejection',function(event){
  console.error('FenProjesi promise error:',event.reason);
 });
 </script>
+<style>
+.lung-3d-card{gap:12px}
+.lung-3d-heading h3{margin-bottom:6px}
+.lung-model-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lung-model-select .action{min-height:42px;white-space:normal}
+.lung-view-wrap{position:relative;min-height:320px;height:clamp(320px,42vw,470px);overflow:hidden;border:1px solid rgba(120,130,145,.25);border-radius:16px;background:#101c29}
+#respiratoryCanvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.lung-view-status{position:absolute;left:12px;right:12px;bottom:12px;padding:9px 12px;border-radius:10px;background:rgba(12,22,34,.82);color:#fff;font-size:13px;pointer-events:none}
+.lung-view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lung-model-note{font-size:12px;line-height:1.5}
+@media(max-width:520px){.lung-model-select{grid-template-columns:1fr}.lung-view-wrap{height:320px}}
+</style>
 </head>
 <body>
 <div class="intro-screen" id="introScreen" role="status" aria-label="Ali Miran Er sunar"><div class="intro-credit"><span class="intro-name">Ali Miran Er</span><span class="intro-presents">sunar</span></div></div><div class="intro-thanks-overlay" id="introThanks" aria-label="Özel teşekkür"><strong>Özel teşekkür</strong><span>Ege Tuna KÖSECİ</span><span>Ahmet Ensar</span></div>
@@ -470,26 +482,29 @@ window.addEventListener('unhandledrejection',function(event){
 <label class="lab-label" for="labIntensity">Egzersiz yoğunluğu</label><input id="labIntensity" type="range" min="0" max="10" step="1" value="0"><div class="lab-scale"><span>Dinlenme</span><output id="labIntensityText">0 / 10</output><span>Yüksek</span></div>
 <div class="lab-chart-wrap"><div class="lab-chart-head"><strong>Solunum hızı değişimi</strong><span>örnek veri</span></div><svg id="labChart" viewBox="0 0 320 120" role="img" aria-label="Solunum hızının zamana göre örnek değişim grafiği"><path d="M28 10V96H308" fill="none" stroke="currentColor" opacity=".35"/><path d="M28 20H308M28 58H308M28 96H308" fill="none" stroke="currentColor" opacity=".13" stroke-dasharray="3 4"/><polyline id="labChartLine" points="28,76 68,76 108,76 148,76 188,76 228,76 268,76 308,76" fill="none" stroke="#55c9da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="3" y="23" font-size="9" fill="currentColor">30</text><text x="3" y="61" font-size="9" fill="currentColor">20</text><text x="3" y="99" font-size="9" fill="currentColor">10</text></svg><div class="lab-chart-foot"><span>Başlangıç</span><span>Simülasyon ilerleyişi</span></div></div>
 <div class="neuro-status" id="labExplanation" aria-live="polite">Dinlenme durumunda vücudun oksijen ihtiyacı görece düşüktür. Egzersiz yoğunluğunu artırarak değişimi gözlemle.</div></section>
-<section class="card"><h3>AKCİĞERLERİ 3D İNCELE</h3>
-<p class="muted">Bu bölümde yalnızca damarları değil, hava yolunun tamamını ve mevcut 3D modelde bulunan solunum organlarını inceleyebilirsin.</p>
-<div class="lung-structure-list">
- <button class="action" type="button" data-lung-focus="nose">Burun ve yutak</button>
- <button class="action" type="button" data-lung-focus="larynx">Gırtlak</button>
- <button class="action" type="button" data-lung-focus="trachea">Soluk borusu</button>
- <button class="action" type="button" data-lung-focus="lungs">İki akciğer</button>
- <button class="action" type="button" data-lung-focus="left">Sol akciğer</button>
- <button class="action" type="button" data-lung-focus="right">Sağ akciğer</button>
- <button class="action primary" type="button" data-lung-focus="respiratory" style="grid-column:1/-1">Tüm solunum yolunu göster</button>
-</div>
-<div class="neuro-status" id="lungFocusStatus" aria-live="polite">Bir yapı seçtiğinde 3D modelde yakınlaştırılır. Akciğerlerin ritmik hareketi animasyon ayarına bağlıdır.</div>
-<div class="lung-facts">
- <article><b>1 · Havanın girişi</b><p>Hava burun veya ağızdan girer. Burun, havayı filtrelemeye, ısıtmaya ve nemlendirmeye yardımcı olur.</p></article>
- <article><b>2 · Hava yolu</b><p>Hava yutak ve gırtlaktan geçerek soluk borusuna ulaşır. Soluk borusu havayı göğüs boşluğuna taşır.</p></article>
- <article><b>3 · Bronşlar ve bronşçuklar</b><p>Soluk borusu iki ana bronşa ayrılır. Bronşlar akciğerlerin içinde daha küçük hava yollarına dallanır. Bu dallar bronşçuklardır.</p></article>
- <article><b>4 · Alveoller</b><p>Bronşçukların ucundaki çok küçük hava kesecikleri alveollerdir. Oksijen buradan kana geçer; karbondioksit alveollere geçerek dışarı verilir.</p></article>
- <article><b>5 · Diyafram ve nefes</b><p>Nefes alırken diyafram kasılıp aşağı iner, göğüs boşluğunun hacmi artar ve hava akciğerlere dolar. Nefes verirken diyafram gevşer ve hava dışarı çıkar.</p></article>
-</div>
-<div class="actions" style="margin-top:10px"><button class="action primary" type="button" id="lungMotionToggle" data-running="true">⏸ Akciğer hareketini durdur</button></div>
+<section class="card lung-3d-card">
+ <div class="lung-3d-heading">
+  <div><h3>SOLUNUM SİSTEMİ · GERÇEK 3D MODELLER</h3><p class="muted">Modeli seç, fareyle döndür ve tekerlekle yakınlaştır. Her görünüm ayrı bir gerçek anatomi modelidir.</p></div>
+ </div>
+ <div class="lung-model-select" role="group" aria-label="Solunum sistemi 3D model seçimi">
+  <button class="action primary" type="button" data-respiratory-model="bronchi" aria-pressed="true">Akciğer ve bronş ağacı</button>
+  <button class="action" type="button" data-respiratory-model="alveoli" aria-pressed="false">Alveoller ve kılcallar</button>
+  <button class="action" type="button" data-respiratory-model="inhale" aria-pressed="false">Nefes alma</button>
+  <button class="action" type="button" data-respiratory-model="exhale" aria-pressed="false">Nefes verme</button>
+ </div>
+ <div class="lung-view-wrap">
+  <canvas id="respiratoryCanvas" aria-label="Etkileşimli solunum sistemi 3D modeli"></canvas>
+  <div class="lung-view-status" id="respiratoryStatus" role="status" aria-live="polite">3D model hazırlanıyor…</div>
+ </div>
+ <div class="lung-view-toolbar"><strong id="respiratoryModelTitle">Akciğer ve bronş ağacı</strong><button class="action" id="respiratoryReset" type="button">Görünümü sıfırla</button></div>
+ <p class="muted lung-model-note">3D dosyalar CC0 lisanslı eğitim modelleridir. Modeller dış kaynaktan yüklenir; ilk açılış internet hızına göre sürebilir.</p>
+ <div class="lung-facts">
+  <article><b>1 · Havanın girişi</b><p>Hava burun veya ağızdan girer; yutak, gırtlak ve soluk borusundan geçer.</p></article>
+  <article><b>2 · Bronşlar</b><p>Soluk borusu iki ana bronşa ayrılır. Bronşlar akciğerlerin içinde daha küçük hava yollarına dallanır.</p></article>
+  <article><b>3 · Bronşçuklar</b><p>Bronşların daha ince dalları bronşçuklardır. Hava bu yollarla alveollere ulaşır.</p></article>
+  <article><b>4 · Alveoller</b><p>Alveoller, çevresindeki kılcal damarlarla oksijen ve karbondioksit alışverişinin gerçekleştiği hava kesecikleridir.</p></article>
+  <article><b>5 · Diyafram</b><p>Nefes alırken diyafram kasılıp aşağı iner; nefes verirken gevşeyip yukarı çıkar.</p></article>
+ </div>
 </section>
 <section class="card"><h3>ALVEOLLERDE GAZ ALIŞVERİŞİ</h3><p class="muted">Akciğerlerdeki alveoller ile çevresindeki kılcal damarlar arasında gaz alışverişi gerçekleşir.</p><div class="gas-exchange"><div class="gas-side"><b>ALVEOL</b><span>Oksijen (O₂)</span><strong class="gas-o2">O₂ →</strong><small>Havadan kana geçer</small></div><div class="gas-divider"><span>İnce duvar</span><span>⇄</span></div><div class="gas-side"><b>KILCAL DAMAR</b><span>Karbondioksit (CO₂)</span><strong class="gas-co2">← CO₂</strong><small>Kandan alveole geçer</small></div></div><div class="fact">Oksijen kana geçerek dokulara taşınır. Karbondioksit ise kandan alveollere geçer ve nefes verme sırasında dışarı atılır.</div></section>
 <section class="card"><h3>TAHMİN ET · SONRA DENE</h3><p class="muted">Egzersiz başladığında solunum hızı nasıl değişir?</p><div class="lab-quiz"><button class="action" type="button" data-lab-answer="up">Artar</button><button class="action" type="button" data-lab-answer="down">Azalır</button></div><div class="neuro-status" id="labQuizFeedback" aria-live="polite">Önce tahminini seç. Ardından egzersiz deneyini başlat.</div><button class="action primary" id="labRunExperiment" type="button" style="width:100%;margin-top:10px">Deneyi çalıştır</button></section>
@@ -1197,28 +1212,104 @@ document.addEventListener('DOMContentLoaded',()=>{
  update();
 });
 
- document.querySelectorAll('[data-lung-focus]').forEach(btn=>btn.addEventListener('click',()=>{
-  const key=btn.dataset.lungFocus;
-  const choices={
-   nose:{keys:['pharynx'],label:'Yutak (modeldeki mevcut yapı)',note:'Burun boşluğu kaynak modelde ayrı adla bulunmadığı için yutak gösteriliyor.'},
-   larynx:{keys:['larynx'],label:'Gırtlak'},
-   trachea:{keys:['trachea'],label:'Soluk borusu'},
-   lungs:{keys:['lung_l','lung_r'],label:'İki akciğer'},
-   left:{keys:['lung_l'],label:'Sol akciğer'},
-   right:{keys:['lung_r'],label:'Sağ akciğer'},
-   respiratory:{keys:['pharynx','larynx','trachea','lung_l','lung_r'],label:'Solunum yolunun kaynak modelde bulunan yapıları'}
-  };
-  const item=choices[key];if(!item)return;
-  document.querySelectorAll('[data-lung-focus]').forEach(b=>b.classList.toggle('primary',b===btn));
-  window.fenLabFocusStructures(item.keys,item.label);
-  const status=document.getElementById('lungFocusStatus');
-  status.textContent=item.note||item.label+' 3D modelde gösteriliyor. Bronşlar, bronşçuklar, alveoller ve diyafram bu modelde ayrı adlandırılmış 3D parçalar olarak doğrulanmadı; bunlar aşağıda bilimsel açıklamayla anlatılıyor.';
- }));
- const lungMotionButton=document.getElementById('lungMotionToggle');
- if(lungMotionButton)lungMotionButton.addEventListener('click',()=>{
-  window.fenLabSetMotion(lungMotionButton.dataset.running!=='true');
-  lungMotionButton.dataset.running=String(lungMotionButton.dataset.running!=='true');
-  lungMotionButton.textContent=lungMotionButton.dataset.running==='true'?'⏸ Akciğer hareketini durdur':'▶ Akciğer hareketini başlat';
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas=document.getElementById('respiratoryCanvas');
+if(canvas){
+ const status=document.getElementById('respiratoryStatus');
+ const title=document.getElementById('respiratoryModelTitle');
+ const buttons=[...document.querySelectorAll('[data-respiratory-model]')];
+ const assets={
+  bronchi:{title:'Akciğer ve bronş ağacı',url:'https://www.innerscene.com/api/library/lungs-with-trachea-and-colour-coded-bronchial-tree-transluce-9c3b74b9/download'},
+  alveoli:{title:'Alveoller ve kılcal damarlar',url:'https://www.innerscene.com/api/library/alveoli-cluster-with-capillaries-enlarged-500x-cut-open-f5808fc9/download'},
+  inhale:{title:'Nefes alma: diyafram aşağı iner',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download'},
+  exhale:{title:'Nefes verme: diyafram yukarı çıkar',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-exhale-69e2f729/download'}
+ };
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x101c29);
+ const camera=new THREE.PerspectiveCamera(38,1,.001,100);
+ camera.position.set(0,.5,2);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.15;
+ const controls=new OrbitControls(camera,canvas);
+ controls.enableDamping=true;
+ controls.dampingFactor=.07;
+ controls.minDistance=.03;
+ controls.maxDistance=20;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x344050,2.2));
+ const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(3,5,6);scene.add(key);
+ const fill=new THREE.DirectionalLight(0x9bcfff,1.4);fill.position.set(-4,1,-3);scene.add(fill);
+ const loader=new GLTFLoader();
+ const cache=new Map();
+ let activeModel=null,activeKey='bronchi',frameRequest=0;
+ function resize(){
+  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ }
+ const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+ function frameModel(root){
+  const box=new THREE.Box3().setFromObject(root);
+  if(box.isEmpty())throw new Error('Model dosyası boş.');
+  const center=box.getCenter(new THREE.Vector3());
+  root.position.sub(center);
+  const sphere=new THREE.Sphere();new THREE.Box3().setFromObject(root).getBoundingSphere(sphere);
+  const radius=Math.max(sphere.radius,.01);
+  controls.target.set(0,0,0);
+  camera.near=Math.max(radius/1000,.0001);
+  camera.far=Math.max(100,radius*100);
+  camera.position.set(radius*1.8,radius*1.15,radius*3.4);
+  camera.updateProjectionMatrix();
+  controls.minDistance=radius*.55;controls.maxDistance=radius*18;controls.update();
+ }
+ function setStatus(message){status.textContent=message}
+ function selectModel(key){
+  const asset=assets[key];if(!asset)return;
+  activeKey=key;title.textContent=asset.title;
+  buttons.forEach(button=>{
+   const active=button.dataset.respiratoryModel===key;
+   button.classList.toggle('primary',active);button.setAttribute('aria-pressed',String(active));
+  });
+  if(activeModel){scene.remove(activeModel);activeModel=null}
+  if(cache.has(key)){
+   activeModel=cache.get(key);scene.add(activeModel);frameModel(activeModel);
+   setStatus('Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.');return;
+  }
+  setStatus('3D model yükleniyor…');
+  loader.load(asset.url,gltf=>{
+   const root=gltf.scene;
+   cache.set(key,root);
+   if(activeKey!==key)return;
+   activeModel=root;scene.add(root);
+   try{frameModel(root);setStatus('Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.')}
+   catch(error){setStatus('Model yerleşimi yapılamadı: '+error.message)}
+  },event=>{
+   if(activeKey===key&&event.total>0)setStatus('3D model yükleniyor: '+Math.round(event.loaded/event.total*100)+'%');
+  },error=>{
+   if(activeKey!==key)return;
+   console.error('Solunum 3D modeli yüklenemedi:',error);
+   setStatus('Model yüklenemedi. İnternet bağlantısını kontrol edip yeniden seç.');
+  });
+ }
+ buttons.forEach(button=>button.addEventListener('click',()=>selectModel(button.dataset.respiratoryModel)));
+ document.getElementById('respiratoryReset')?.addEventListener('click',()=>{
+  if(activeModel)frameModel(activeModel);
  });
+ function render(){
+  frameRequest=requestAnimationFrame(render);
+  controls.update();renderer.render(scene,camera);
+ }
+ render();
+ selectModel('bronchi');
+ const nav=document.querySelector('.control-nav');
+ nav?.addEventListener('click',()=>requestAnimationFrame(resize));
+ window.addEventListener('beforeunload',()=>{cancelAnimationFrame(frameRequest);observer.disconnect();controls.dispose();renderer.dispose()},{once:true});
+}
 </script>
 </body></html>
