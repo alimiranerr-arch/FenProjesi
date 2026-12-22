@@ -36,51 +36,40 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
 @media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
 
-/* Arayuz yenilemesi: daha sakin, editoryal ve insan eliyle tasarlanmis gorunum */
-:root{
- --bg:#101719;--panel:#1a2426;--line:#344447;--cyan:#9bc3b8;--muted:#a9b7b3;--text:#edf0e9;
-}
-body{background:#101719;font-family:Inter,"Segoe UI",Arial,sans-serif}
-header{
- background:#151e20;border-bottom:1px solid #344447;
- box-shadow:0 4px 18px #0002;backdrop-filter:none
-}
-.brand-mark{background:#b5c8bd;color:#17211e;border-radius:9px;box-shadow:none}
-.brand h1{font-size:15px;letter-spacing:.04em;font-weight:750}
-.brand p{color:#9eaaa5}
-.top-tag{border-radius:5px;border-color:#465653;color:#c1ccc5;letter-spacing:.08em}
-main{gap:14px;padding:14px}
-.stage{
- border:1px solid #39494a;border-radius:12px;
- background:#172225;box-shadow:0 10px 28px #0003
-}
-.stage-title span{color:#b5c8bd;letter-spacing:.13em}
-.stage-title h2{font-weight:650;letter-spacing:-.025em}
-.legend{background:#172225eF;border:1px solid #435452;border-radius:7px;backdrop-filter:blur(5px)}
-.card{
- background:#1a2426;border:1px solid #354547;border-radius:10px;
- padding:15px;box-shadow:0 5px 14px #0002
-}
-.card h3{font-size:11px;letter-spacing:.1em;color:#c6d1ca;font-weight:750}
-.muted{color:#aab8b2}
-.tab,.action{
- background:#202d2e;border:1px solid #465754;border-radius:7px;
- color:#e0e7e0;box-shadow:none;transition:background .16s,border-color .16s
-}
-.tab.active,.action.primary{
- background:#344a45;border-color:#78968a;color:#f4f5ed;box-shadow:none
-}
-.tab:hover,.action:hover{border-color:#a9c4b6;transform:translateY(-1px)}
-.organ{background:#151f21;border:1px solid #344447;border-radius:6px}
-.organ b{color:#b2cbbd}
-.fact{border-left-color:#9bb9aa;background:#172321;border-radius:0 6px 6px 0}
-.neuro-status{background:#172321;border-color:#3d5550;border-radius:7px}
-.run-meter{background:#2c3a39}
-.run-panel input[type=range]{accent-color:#a9c3b5}
-.run-speed output{color:#c0d5c8}
-.action.active{background:#344a45;border-color:#8ba99a;box-shadow:none}
-.footer-note{color:#879791}
-@media(max-width:850px){main{padding:10px;gap:10px}.card{padding:13px}}
+
+/* Gercek arayuz duzeni degisikligi: acik laboratuvar paneli + koyu 3D sahne */
+:root{color-scheme:light;--bg:#f2f0e9;--panel:#fffefa;--line:#d8ddd5;--cyan:#456c5c;--muted:#68756d;--text:#202a25}
+*{box-sizing:border-box}
+body{background:#f2f0e9;color:#202a25;font-family:Arial,"Segoe UI",sans-serif;overflow:hidden}
+header{height:82px;padding:0 30px;background:#fffefa;border-bottom:1px solid #d9ded6;box-shadow:0 2px 10px #25382b0c;backdrop-filter:none}
+.brand{gap:14px}.brand-mark{width:42px;height:42px;background:#dce8de;color:#355a48;border:1px solid #c4d5c8;border-radius:10px;font-size:22px}
+.brand h1{font-size:15px;color:#26342c;letter-spacing:.09em}.brand p{color:#758078;font-size:12px}
+.top-tag{background:#f4f6f1;border:1px solid #d5ded4;color:#526b5c;border-radius:5px;font-size:10px;letter-spacing:.1em}
+main{height:calc(100dvh - 82px);grid-template-columns:minmax(0,1fr) 350px;gap:18px;padding:18px 22px}
+.stage{border:1px solid #263d3c;border-radius:9px;background:#142526;box-shadow:0 8px 24px #182d251c}
+.stage-title{left:26px;bottom:25px}.stage-title span{color:#b5d0bd;font-size:10px}
+.stage-title h2{font-size:26px;font-weight:600;color:#f3f5ef}.stage-title p{color:#c0cbc4}
+.hint{color:#c3d0c9}.hint strong{color:#fff}
+.legend{background:#f9faf5eF;color:#33443a;border:1px solid #d7e0d5;border-radius:6px;box-shadow:0 3px 12px #0002}
+.side{gap:10px;padding:0 4px 8px 0}
+.card{background:#fffefa;border:1px solid #d8ded6;border-radius:8px;padding:16px;box-shadow:0 2px 8px #2035260a}
+.card h3{font-size:11px;letter-spacing:.12em;color:#52685a;border-bottom:1px solid #e8ebe5;padding-bottom:10px;margin-bottom:12px}
+.muted{color:#707c73}
+.tab,.action{background:#f3f5ef;color:#34483b;border:1px solid #d5ddd3;border-radius:6px;font-size:12px;box-shadow:none}
+.tab.active,.action.primary{background:#456b57;border-color:#456b57;color:#fff;box-shadow:none}
+.tab:hover,.action:hover{background:#e7eee7;border-color:#8da895;color:#263d30;transform:none}
+.tab.active:hover,.action.primary:hover{background:#385c49;color:#fff}
+.organ{background:#f7f8f3;border:1px solid #e2e7df;border-radius:5px;color:#344238}
+.organ small{color:#77847a}.organ b{color:#527b60}
+.fact{background:#f1f5ef;border-left:3px solid #668a70;color:#435348}
+.neuro-status{background:#f3f6f1;border:1px solid #dce5da;color:#4d5d51}
+.neuro-status strong{color:#416b50}
+.run-meter{background:#e3e9e1}.run-panel input[type=range]{accent-color:#527d5e}
+.run-speed{color:#46564a}.run-speed output{color:#456b57}
+.action.active{background:#e5efe6;color:#345c40;border-color:#8da995;box-shadow:none}
+.footer-note{color:#78837a}
+.info-title{color:#26382d}.info-copy{color:#5e6b62}
+@media(max-width:850px){body{overflow:auto}header{height:72px;padding:0 16px}main{height:auto;min-height:calc(100dvh - 72px);grid-template-columns:1fr;padding:12px}.side{padding:0}.stage{height:65vh;min-height:460px}}
 
 </style>
 <script>
