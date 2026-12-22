@@ -14,7 +14,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 .site-content{min-height:100dvh;opacity:1}
 .intro-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#000;opacity:1;transition:opacity 2.2s ease;pointer-events:all}.intro-screen.hide{opacity:0;pointer-events:none}.intro-screen.hide .intro-credit{animation:none;opacity:0;transition:opacity 2.2s ease}.intro-credit{display:flex;flex-direction:column;align-items:center;gap:7px;color:#f4f7fa;letter-spacing:.08em;opacity:1;animation:introCreditIn 1.1s ease .25s both}.intro-name{font-size:clamp(24px,4vw,42px);font-weight:750}.intro-presents{font-size:clamp(13px,1.5vw,17px);color:#aebbc5;font-weight:450;letter-spacing:.12em}@keyframes introCreditIn{0%{opacity:0;transform:translateY(10px);filter:blur(4px)}100%{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.site-content,.intro-screen{transition-duration:.01ms}.intro-credit{animation:none}}
-.censor-overlay{display:none;position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:58px;border:2px solid #c5d0d8;border-radius:10px;background:repeating-linear-gradient(135deg,#111820 0 8px,#303b45 8px 16px);box-shadow:0 8px 28px #000d;align-items:center;justify-content:center;text-align:center;color:#f2f7fa;font-size:8px;font-weight:900;letter-spacing:.6px;text-shadow:0 2px 5px #000;pointer-events:none}.censor-overlay.visible{display:flex}.censor-overlay span{padding:7px 10px;border-radius:7px;background:#08131de8;border:1px solid #657988}.censor-help{font-size:10px;color:#9bb2c1;line-height:1.45;margin:8px 0 0}
+
 .stage{position:relative;min-width:0;border:1px solid #294657;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1d3d50 0,#102536 43%,#091722 100%);box-shadow:0 22px 70px #0006}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:20px;top:18px;color:#b4ccd8;font-size:12px;pointer-events:none}.hint strong{color:#fff}
@@ -41,13 +41,13 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <div class="site-content" id="siteContent">
 <header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div></header>
 <main>
-<section class="stage"><canvas id="view"></canvas><div class="censor-overlay visible" id="censorOverlay" aria-hidden="false"><span>GİZLİLİK SANSÜRÜ</span></div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
+<section class="stage"><canvas id="view"></canvas><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
 <aside class="side">
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
 <section class="card"><h3>HAZIR 3D ANATOMİ MODELİ</h3><div class="muted" id="anatomyLoadStatus">Gerçek anatomi modeli yükleniyor…</div><div class="actions" id="anatomyLayers" style="margin-top:10px"><button class="action" data-layer="skin">Deri</button><button class="action" data-layer="skeleton">İskelet</button><button class="action" data-layer="muscles">Kaslar</button><button class="action" data-layer="organs">Organlar</button><button class="action" data-layer="vessels">Damarlar</button><button class="action" data-layer="nerves">Sinirler</button></div><p class="muted" style="margin:9px 0 0">Hazır anatomik model: beyin, beyincik, beyin sapı, omurilik, organlar, damarlar, kaslar ve kemikler ayrı seçilebilir katmanlardır.</p></section>
 <section class="card"><h3>RENK VE HAREKET KONTROLÜ</h3><div class="muted">Gerçek anatomi parçalarının geometrileri korunur; renkler sistemlere göre uygulanır.</div><div class="skin-control"><button class="action primary" id="skinToggle">◉ Gerçek deri: açık</button></div><div class="skin-note">Gerçek deri düğmesi, hazır anatomik modelin kendi dış deri katmanını doğal ten rengine yakın tonda gösterir. Kapatınca iç organları ve kasları inceleyebilirsin.</div><div class="actions" style="margin-top:10px"><button class="action primary active" id="motionToggle">⏸ Animasyonları durdur</button><button class="action active" id="nerveToggle">⚡ Sinir sinyali: açık</button></div><div class="neuro-status" id="motionStatus" aria-live="polite" style="margin-top:10px">Animasyonlar hazırlanıyor.</div></section><section class="card"><h3>GERÇEK BEYİN ANATOMİSİ</h3><div class="muted">Aşağıdaki yapılar hazır GitHub anatomi modelinden yüklenir; çizim veya yapay geometri değildir.</div><div class="actions" style="margin-top:10px"><button class="action primary" data-focus="brain">Beyin + beyincik</button><button class="action" data-focus="cerebellum">Beyincik</button><button class="action" data-focus="brainstem">Beyin sapı</button><button class="action" data-focus="spinal_cord">Omurilik</button><button class="action" data-focus="all" style="grid-column:1/-1">Tüm vücuda dön</button></div><div class="neuro-status" id="neuroStatus" aria-live="polite" style="margin-top:10px">Gerçek beyin anatomisi seçilmeyi bekliyor.</div></section>
-<section class="card"><h3>YAPAY NÖRON AĞI · SİNYAL SİMÜLASYONU</h3><div class="muted">Bu bölüm 2D şematik bir eğitim simülasyonudur; gerçek beyin anatomisinin yerine geçmez.</div><div class="neuron-panel" id="neuronPanel"><div class="neuron-title"><span>YAPAY NÖRONLAR</span><span id="neuronState" style="color:#76e4ed">AKTİF</span></div><svg class="neuron-svg" viewBox="0 0 320 156" role="img" aria-label="Birbirine bağlı yapay nöronlar arasında ilerleyen sinyal animasyonu"><path class="neuron-link" d="M28 78 L105 30 L190 48 L286 24 M28 78 L105 78 L190 48 L286 78 M28 78 L105 126 L190 108 L286 132 M105 30 L105 78 L105 126 M190 48 L190 108 M190 48 L286 24 M190 108 L286 132"/><circle class="neuron-node" cx="28" cy="78" r="9"/><circle class="neuron-node" cx="105" cy="30" r="8"/><circle class="neuron-node" cx="105" cy="78" r="8"/><circle class="neuron-node" cx="105" cy="126" r="8"/><circle class="neuron-node" cx="190" cy="48" r="8"/><circle class="neuron-node" cx="190" cy="108" r="8"/><circle class="neuron-node" cx="286" cy="24" r="8"/><circle class="neuron-node" cx="286" cy="78" r="8"/><circle class="neuron-node" cx="286" cy="132" r="8"/><circle class="neuron-pulse" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 30 L190 48 L286 24"/></circle><circle class="neuron-pulse p2" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 78 L190 48 L286 78"/></circle><circle class="neuron-pulse p3" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 126 L190 108 L286 132"/></circle><circle class="neuron-pulse p4" r="3.5"><animateMotion dur="2.8s" repeatCount="indefinite" path="M105 30 L105 78 L190 108 L286 132"/></circle></svg><div class="neuron-caption">Giriş → yapay nöron katmanları → çıkış. Parlayan noktalar, yazılımsal olarak canlandırılan örnek sinyal akışını gösterir.</div></div><div class="actions" style="margin-top:10px"><button class="action active" id="neuronToggle">⚡ Yapay nöron sinyalleri: açık</button></div></section><section class="card"><h3>MODEL KONTROLLERİ</h3><div class="actions"><button class="action active" id="censorToggle" style="grid-column:1/-1">▧ Sansür: açık</button><button class="action" id="reset" style="grid-column:1/-1">⟲ Görünümü sıfırla</button></div><p class="censor-help">Sunum sırasında ön görünümde üreme bölgesinin üzerine gizlilik paneli getirir. Tekrar basarak kaldırabilirsin.</p><p class="muted" style="margin:11px 0 0">Fareyle sürükle: döndür. Tekerlek: yakınlaştır. Sağ tıkla sürükle: kaydır.</p></section>
+<section class="card"><h3>YAPAY NÖRON AĞI · SİNYAL SİMÜLASYONU</h3><div class="muted">Bu bölüm 2D şematik bir eğitim simülasyonudur; gerçek beyin anatomisinin yerine geçmez.</div><div class="neuron-panel" id="neuronPanel"><div class="neuron-title"><span>YAPAY NÖRONLAR</span><span id="neuronState" style="color:#76e4ed">AKTİF</span></div><svg class="neuron-svg" viewBox="0 0 320 156" role="img" aria-label="Birbirine bağlı yapay nöronlar arasında ilerleyen sinyal animasyonu"><path class="neuron-link" d="M28 78 L105 30 L190 48 L286 24 M28 78 L105 78 L190 48 L286 78 M28 78 L105 126 L190 108 L286 132 M105 30 L105 78 L105 126 M190 48 L190 108 M190 48 L286 24 M190 108 L286 132"/><circle class="neuron-node" cx="28" cy="78" r="9"/><circle class="neuron-node" cx="105" cy="30" r="8"/><circle class="neuron-node" cx="105" cy="78" r="8"/><circle class="neuron-node" cx="105" cy="126" r="8"/><circle class="neuron-node" cx="190" cy="48" r="8"/><circle class="neuron-node" cx="190" cy="108" r="8"/><circle class="neuron-node" cx="286" cy="24" r="8"/><circle class="neuron-node" cx="286" cy="78" r="8"/><circle class="neuron-node" cx="286" cy="132" r="8"/><circle class="neuron-pulse" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 30 L190 48 L286 24"/></circle><circle class="neuron-pulse p2" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 78 L190 48 L286 78"/></circle><circle class="neuron-pulse p3" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 126 L190 108 L286 132"/></circle><circle class="neuron-pulse p4" r="3.5"><animateMotion dur="2.8s" repeatCount="indefinite" path="M105 30 L105 78 L190 108 L286 132"/></circle></svg><div class="neuron-caption">Giriş → yapay nöron katmanları → çıkış. Parlayan noktalar, yazılımsal olarak canlandırılan örnek sinyal akışını gösterir.</div></div><div class="actions" style="margin-top:10px"><button class="action active" id="neuronToggle">⚡ Yapay nöron sinyalleri: açık</button></div></section><section class="card"><h3>MODEL KONTROLLERİ</h3><div class="actions"><button class="action" id="reset" style="grid-column:1/-1">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Siyah koruyucu kapak sabit olarak yerleştirilmiştir. Fareyle sürükle: döndür. Tekerlek: yakınlaştır. Sağ tıkla sürükle: kaydır.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
 <div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div>
 </aside>
@@ -60,28 +60,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const canvas=document.querySelector('#view');
-const censorButton=document.querySelector('#censorToggle');
-const censorOverlay=document.querySelector('#censorOverlay');
-let censorEnabled=true,reproductiveGroup=null,reproductiveBounds=null,reproductiveSurfaceSamples=[],censorTargetExpectedVisible=true,censorPlate=null,censorDirty=true,lastCensorUpdate=0;
-function setCensor(enabled){
- censorEnabled=enabled;
- censorDirty=true;
- if(censorPlate&&!enabled)censorPlate.visible=false;
- if(reproductiveGroup)reproductiveGroup.visible=!enabled;
- // Keep enough camera distance for the censor panel to cover the target.
- controls.minDistance=enabled?7.5:.35;
- controls.update();
- censorOverlay.classList.toggle('visible',enabled&&!!reproductiveBounds);
- censorOverlay.setAttribute('aria-hidden',String(!enabled));
- censorButton.textContent=enabled?'▧ Sansür: açık':'▧ Sansür: kapalı';
- censorButton.classList.toggle('active',enabled);
-}
-censorButton.addEventListener('click',()=>setCensor(!censorEnabled));
+let reproductiveGroup=null,reproductiveBounds=null,censorPlate=null;
 
-function hideCensor(){
- censorOverlay.classList.remove('visible');
- if(censorPlate)censorPlate.visible=false;
-}
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x102536,14,32);
@@ -278,28 +258,27 @@ function frameObjects(objects){
  camera.near=Math.max(.01,distance/100);
  camera.far=Math.max(100,distance*30);
  camera.updateProjectionMatrix();
- controls.minDistance=Math.max(censorEnabled?7.5:.12,radius*.65);
+ controls.minDistance=Math.max(.12,radius*.65);
  controls.maxDistance=Math.max(18,radius*12);
  controls.update();
 }
 function focusStructures(keys,label){
  censorDirty=true;
- censorTargetExpectedVisible=keys.includes('reproductive');
  if(!anatomyModel){setStatus('Anatomik model henüz yüklenmedi.');return}
  const objects=isolateStructures(keys);
+ if(reproductiveGroup)reproductiveGroup.visible=false;
  if(!objects.length){setStatus(label+' yapısı kaynak modelde bulunamadı.');return}
  frameObjects(objects);
  setStatus(label+' · Kaynak modeldeki gerçek anatomi yapısı gösteriliyor.');
 }
 function showWholeBody(){
  censorDirty=true;
- censorTargetExpectedVisible=true;
  restoreAll();
- if(reproductiveGroup)reproductiveGroup.visible=!censorEnabled;
+ if(reproductiveGroup)reproductiveGroup.visible=false;
  if(modelStage){
   controls.target.set(0,.15,0);
   camera.position.set(0,1.25,10.8);
-  controls.minDistance=censorEnabled?7.5:.35;controls.maxDistance=18;controls.update();
+  controls.minDistance=.35;controls.maxDistance=18;controls.update();
  }
  setStatus('Hazır anatomi modeli yüklendi · 140 adlandırılmış erkek anatomi yapısı.');
 }
@@ -316,7 +295,22 @@ loader.load(modelUrl,gltf=>{
  modelStage.updateMatrixWorld(true);
  anatomyModel.updateMatrixWorld(true);
  reproductiveGroup=anatomyModel.getObjectByName('reproductive');
- if(reproductiveGroup){reproductiveBounds=new THREE.Box3().setFromObject(reproductiveGroup);reproductiveSurfaceSamples=buildReproductiveSurfaceSamples(reproductiveGroup);}
+ if(reproductiveGroup){
+  reproductiveBounds=new THREE.Box3().setFromObject(reproductiveGroup);
+  reproductiveGroup.visible=false;
+  if(!reproductiveBounds.isEmpty()){
+   const worldCenter=reproductiveBounds.getCenter(new THREE.Vector3());
+   const worldSize=reproductiveBounds.getSize(new THREE.Vector3());
+   const localCenter=modelStage.worldToLocal(worldCenter.clone());
+   const localSize=worldSize.divideScalar(modelStage.scale.x);
+   censorPlate.position.copy(localCenter);
+   censorPlate.position.z+=localSize.z*.6+.035;
+   censorPlate.scale.set(Math.max(localSize.x*1.45,.12),Math.max(localSize.y*1.45,.12),1);
+   censorPlate.quaternion.identity();
+   censorPlate.visible=true;
+   modelStage.add(censorPlate);
+  }
+ }
 
  for(const name of layerNames)layerGroups[name]=anatomyModel.getObjectByName(name)||null;
  const skinGroup=layerGroups.skin;
@@ -406,72 +400,8 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- const now=performance.now();
- if(now-lastCensorUpdate<120)return;
- lastCensorUpdate=now;
- censorDirty=false;
- if(!censorEnabled||!censorTargetExpectedVisible||!anatomyModel||!modelStage||!reproductiveGroup||!reproductiveBounds){
-  hideCensor();return;
- }
- const stage=document.querySelector('.stage');
- const stageRect=stage.getBoundingClientRect();
- const canvasRect=canvas.getBoundingClientRect();
-
- modelStage.updateMatrixWorld(true);
- anatomyModel.updateMatrixWorld(true);
- camera.updateMatrixWorld(true);
-
- // If a parent anatomy layer is hidden, there is nothing to censor.
- let parent=reproductiveGroup.parent;
- while(parent){
-  if(!parent.visible){hideCensor();return;}
-  if(parent===anatomyModel)break;
-  parent=parent.parent;
- }
-
- // Use the imported reproductive group's bounding-box center directly.
- // This avoids sparse triangle samples failing to find the target.
- const targetBox=new THREE.Box3().setFromObject(reproductiveGroup);
- if(targetBox.isEmpty()){hideCensor();return;}
- const targetCenter=targetBox.getCenter(new THREE.Vector3());
- const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
- const cameraLocal=modelStage.worldToLocal(cameraWorld.clone());
- const targetLocal=modelStage.worldToLocal(targetCenter.clone());
- const viewOffset=cameraLocal.sub(targetLocal);
- const viewLength=Math.max(viewOffset.length(),1e-6);
- const frontFacing=viewOffset.z/viewLength;
- const verticalFacing=Math.abs(viewOffset.y)/viewLength;
-
- // Show only from the front, not from the back, side, or steep top/bottom angles.
- // Keep the censor visible from side angles too; hide only when viewing from behind or almost directly above/below.
- if(frontFacing< -0.15||verticalFacing>0.92){hideCensor();return;}
-
- const projected=targetCenter.clone().project(camera);
- if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1){
-  hideCensor();return;
- }
-
- const cameraDistance=camera.position.distanceTo(controls.target);
- const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
- const surfaceDistance=cameraWorld.distanceTo(targetCenter);
- const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
- const plateSize=52*zoomScale*worldPerPixel;
- const towardCamera=cameraWorld.clone().sub(targetCenter).normalize();
- censorPlate.position.copy(targetCenter).addScaledVector(towardCamera,.035);
- censorPlate.quaternion.copy(camera.quaternion);
- censorPlate.scale.set(plateSize,plateSize,plateSize);
- censorPlate.visible=true;
-
- const originX=canvasRect.left-stageRect.left-stage.clientLeft;
- const originY=canvasRect.top-stageRect.top-stage.clientTop;
- const leftOnStage=originX+(projected.x*.5+.5)*canvas.clientWidth;
- const topOnStage=originY+(-projected.y*.5+.5)*canvas.clientHeight;
- const width=76*zoomScale,height=58*zoomScale;
- censorOverlay.style.left=leftOnStage+'px';
- censorOverlay.style.top=topOnStage+'px';
- censorOverlay.style.width=width+'px';
- censorOverlay.style.height=height+'px';
- censorOverlay.classList.add('visible');
+ if(reproductiveGroup)reproductiveGroup.visible=false;
+ if(censorPlate)censorPlate.visible=true;
 }
 let lastRenderTime=0;
 function animate(now=0){
