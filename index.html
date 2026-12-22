@@ -11,7 +11,7 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 .brand{display:flex;gap:12px;align-items:center}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#55d6e5,#237eaa);display:grid;place-items:center;color:#06202c;font-weight:900;font-size:20px}.brand h1{font-size:16px;margin:0;letter-spacing:.2px}.brand p{margin:3px 0 0;color:var(--muted);font-size:11px}
 .top-tag{font-size:11px;color:#a9c7d5;border:1px solid #315267;padding:8px 12px;border-radius:30px}
 main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px}
-.censor-overlay{display:none;position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:120px;perspective:650px;transform-style:preserve-3d;pointer-events:none}.censor-overlay.visible{display:block}.censor-cube{--cube:78px;position:absolute;left:50%;top:50%;width:var(--cube);height:var(--cube);transform:translate(-50%,-50%) rotateX(-24deg) rotateY(-32deg);transform-style:preserve-3d}.censor-face{position:absolute;inset:0;border:1px solid #343434;background:#050505;backface-visibility:visible;box-shadow:inset 0 0 14px #000}.censor-face.front{transform:translateZ(calc(var(--cube)/2));background:#020202}.censor-face.top{transform:rotateX(90deg) translateZ(calc(var(--cube)/2));background:linear-gradient(135deg,#292929,#101010)}.censor-face.right{transform:rotateY(90deg) translateZ(calc(var(--cube)/2));background:linear-gradient(180deg,#1a1a1a,#070707)}.censor-help{font-size:10px;color:#9bb2c1;line-height:1.45;margin:8px 0 0}
+.censor-overlay{display:none;position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:90px;border:2px solid #c5d0d8;border-radius:10px;background:repeating-linear-gradient(135deg,#111820 0 8px,#303b45 8px 16px);box-shadow:0 8px 28px #000d;align-items:center;justify-content:center;text-align:center;color:#f2f7fa;font-size:10px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 5px #000;pointer-events:none}.censor-overlay.visible{display:flex}.censor-overlay span{padding:7px 10px;border-radius:7px;background:#08131de8;border:1px solid #657988}.censor-help{font-size:10px;color:#9bb2c1;line-height:1.45;margin:8px 0 0}
 .stage{position:relative;min-width:0;border:1px solid #294657;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1d3d50 0,#102536 43%,#091722 100%);box-shadow:0 22px 70px #0006}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:20px;top:18px;color:#b4ccd8;font-size:12px;pointer-events:none}.hint strong{color:#fff}
@@ -36,7 +36,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <body>
 <header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div></header>
 <main>
-<section class="stage"><canvas id="view"></canvas><div class="censor-overlay visible" id="censorOverlay" aria-hidden="false"><div class="censor-cube" aria-hidden="true"><span class="censor-face front"></span><span class="censor-face top"></span><span class="censor-face right"></span></div></div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
+<section class="stage"><canvas id="view"></canvas><div class="censor-overlay visible" id="censorOverlay" aria-hidden="false"><span>GİZLİLİK SANSÜRÜ</span></div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
 <aside class="side">
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
@@ -56,7 +56,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const canvas=document.querySelector('#view');
 const censorButton=document.querySelector('#censorToggle');
 const censorOverlay=document.querySelector('#censorOverlay');
-let censorEnabled=true,reproductiveGroup=null,reproductiveBounds=null,reproductiveSurfaceSamples=[],censorTargetExpectedVisible=true;
+let censorEnabled=true,reproductiveGroup=null,reproductiveBounds=null,reproductiveSurfaceSamples=[],censorTargetExpectedVisible=true,censorPlate=null;
 function setCensor(enabled){
  censorEnabled=enabled;
  if(reproductiveGroup)reproductiveGroup.visible=!enabled;
@@ -67,8 +67,23 @@ function setCensor(enabled){
 }
 censorButton.addEventListener('click',()=>setCensor(!censorEnabled));
 
+function hideCensor(){
+ censorOverlay.classList.remove('visible');
+ if(censorPlate)censorPlate.visible=false;
+}
+
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x102536,14,32);
+
+// A small 3D privacy plate that sits on the real body's surface.
+// This is a scene accessory only; the anatomy GLB remains untouched.
+censorPlate=new THREE.Mesh(
+ new THREE.BoxGeometry(1,1,.06),
+ new THREE.MeshStandardMaterial({color:0x030303,roughness:.96,metalness:0})
+);
+censorPlate.visible=false;
+censorPlate.renderOrder=8;
+scene.add(censorPlate);
 const camera=new THREE.PerspectiveCamera(35,1,.1,100);
 camera.position.set(0,1.25,10.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -376,7 +391,7 @@ new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
  if(!censorEnabled||!censorTargetExpectedVisible||!anatomyModel||!modelStage||!reproductiveGroup||!reproductiveSurfaceSamples.length){
-  censorOverlay.classList.remove('visible');return;
+  hideCensor();return;
  }
  const stage=document.querySelector('.stage');
  const stageRect=stage.getBoundingClientRect();
@@ -389,14 +404,14 @@ function updateCensorPosition(){
  // The censor itself hides this node, so only its parent layers are checked here.
  let parent=reproductiveGroup.parent;
  while(parent){
-  if(!parent.visible){censorOverlay.classList.remove('visible');return;}
+  if(!parent.visible){hideCensor();return;}
   if(parent===anatomyModel)break;
   parent=parent.parent;
  }
 
  const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
  const reproductiveBox=new THREE.Box3().setFromObject(reproductiveGroup);
- if(reproductiveBox.isEmpty()){censorOverlay.classList.remove('visible');return;}
+ if(reproductiveBox.isEmpty()){hideCensor();return;}
  const targetCenter=reproductiveBox.getCenter(new THREE.Vector3());
 
  // The repository viewer faces the model from +Z. This rejects the back side;
@@ -404,7 +419,7 @@ function updateCensorPosition(){
  const cameraLocal=modelStage.worldToLocal(cameraWorld.clone());
  const targetLocal=modelStage.worldToLocal(targetCenter.clone());
  if(cameraLocal.z<=targetLocal.z){
-  censorOverlay.classList.remove('visible');return;
+  hideCensor();return;
  }
 
  const raycaster=new THREE.Raycaster();
@@ -423,17 +438,24 @@ function updateCensorPosition(){
    if(!hit)continue;
    const projected=hit.point.clone().project(camera);
    if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
+   const hitNormal=hit.face
+    ?hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize()
+    :new THREE.Vector3(0,0,1);
+   const toViewer=cameraWorld.clone().sub(hit.point).normalize();
+   if(hitNormal.dot(toViewer)<0)hitNormal.negate();
    candidates.push({
     direction:direction.clone(),
     distance:hit.distance,
     x:projected.x,
-    y:projected.y
+    y:projected.y,
+    hitPoint:hit.point.clone(),
+    hitNormal
    });
   }
  }finally{
   reproductiveGroup.visible=false;
  }
- if(!candidates.length){censorOverlay.classList.remove('visible');return;}
+ if(!candidates.length){hideCensor();return;}
 
  // Three.js raycasting also tests invisible objects. Only meshes whose entire
  // ancestor chain is visible may therefore count as real visual occluders.
@@ -447,17 +469,50 @@ function updateCensorPosition(){
   if(blockers.length&&blockers[0].distance<candidate.distance-.015)continue;
   visible.push(candidate);
  }
- if(!visible.length){censorOverlay.classList.remove('visible');return;}
+ if(!visible.length){hideCensor();return;}
 
  const centerX=median(visible.map(point=>point.x));
  const centerY=median(visible.map(point=>point.y));
+ const chosen=visible.reduce((best,point)=>{
+  const current=(point.x-centerX)**2+(point.y-centerY)**2;
+  const previous=(best.x-centerX)**2+(best.y-centerY)**2;
+  return current<previous?point:best;
+ },visible[0]);
+
+ // Put the real 3D square on the outer skin where possible, along the same
+ // camera ray that reaches the hidden anatomy region.
+ let platePoint=chosen.hitPoint.clone();
+ let plateNormal=chosen.hitNormal.clone();
+ if(layerGroups.skin&&isEffectivelyVisible(layerGroups.skin)){
+  raycaster.set(cameraWorld,chosen.direction);
+  raycaster.near=0;
+  raycaster.far=chosen.distance+.05;
+  const skinHit=raycaster.intersectObject(layerGroups.skin,true)[0];
+  if(skinHit){
+   platePoint.copy(skinHit.point);
+   if(skinHit.face){
+    plateNormal.copy(skinHit.face.normal).applyMatrix3(new THREE.Matrix3().getNormalMatrix(skinHit.object.matrixWorld)).normalize();
+   }
+  }
+ }
+ const towardCamera=cameraWorld.clone().sub(platePoint).normalize();
+ if(plateNormal.dot(towardCamera)<0)plateNormal.negate();
+ const surfaceDistance=cameraWorld.distanceTo(platePoint);
+ const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
+ const plateSize=148*worldPerPixel;
+ const plateThickness=plateSize*.06;
+ censorPlate.position.copy(platePoint).addScaledVector(plateNormal,plateThickness*.55+.012);
+ censorPlate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),plateNormal);
+ censorPlate.scale.set(plateSize,plateSize,plateSize);
+ censorPlate.visible=true;
+
  const originX=canvasRect.left-stageRect.left-stage.clientLeft;
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
  const leftOnStage=originX+(centerX*.5+.5)*canvas.clientWidth;
  const topOnStage=originY+(-centerY*.5+.5)*canvas.clientHeight;
  const cameraDistance=camera.position.distanceTo(controls.target);
  const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
- const width=120*zoomScale,height=120*zoomScale;
+ const width=132*zoomScale,height=112*zoomScale;
  const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
  const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+12*zoomScale));
  censorOverlay.style.left=left+'px';
