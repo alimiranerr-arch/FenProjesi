@@ -1144,3 +1144,87 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>
 
 </body></html>
+
+/* FINAL LAYOUT FIX — keep the 3D viewport and interaction workspace separate */
+@media (min-width: 701px) {
+  main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 370px) !important;
+    grid-template-rows: minmax(600px, calc(100vh - 145px)) !important;
+    align-items: stretch !important;
+    column-gap: 30px !important;
+  }
+  main > .stage {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 600px !important;
+  }
+  main > .side {
+    display: grid !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    align-content: stretch !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  .side > .control-nav {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    margin: 0 0 16px !important;
+  }
+  .side > .control-pages {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow-y: auto !important;
+    border-top: 2px solid var(--ink) !important;
+  }
+}
+@media (max-width: 700px) {
+  main {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  main > .stage {
+    order: 0 !important;
+    width: 100% !important;
+    min-height: 360px !important;
+    height: 55vh !important;
+  }
+  main > .side {
+    order: 1 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .side > .control-nav {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: sticky !important;
+    top: 0 !important;
+    margin: 0 !important;
+  }
+  .side > .control-pages {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+}
