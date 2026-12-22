@@ -635,8 +635,13 @@ function animate(now=0){
  lastRenderTime=now;
  const delta=Math.min(clock.getDelta(),.05);
  const t=clock.elapsedTime;
- if(runSimulation&&runnerMixer){
-  runnerMixer.update(delta);
+ if(runSimulation){
+  // Animate the imported treadmill belt texture independently of the runner model.
+  if(treadmillBeltMaterial?.map&&runSpeed>.2){
+   const beltMap=treadmillBeltMaterial.map;
+   beltMap.offset.y=(beltMap.offset.y-delta*runSpeed*.035)%1;
+  }
+  if(runnerMixer)runnerMixer.update(delta);
   if(runSpeed>.2)runFatigue=Math.min(100,runFatigue+delta*(runSpeed/16)*.38);
   else runFatigue=Math.max(0,runFatigue-delta*.8);
   runFatigueBar.style.width=runFatigue+'%';
