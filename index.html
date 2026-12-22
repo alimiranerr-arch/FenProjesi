@@ -312,18 +312,38 @@ function updateCensorPosition(){
  if(!censorEnabled||!reproductiveBounds||!modelStage){censorOverlay.classList.remove('visible');return;}
  const stage=document.querySelector('.stage');
  const rect=stage.getBoundingClientRect();
+ // Box3 is already in world coordinates (setFromObject ran after modelStage transforms).
+ // Refresh camera matrices before projecting the anatomy bounds.
+ camera.updateMatrixWorld(true);
+ camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+ const center=reproductiveBounds.getCenter(new THREE.Vector3());
+ const projectedCenter=center.clone().project(camera);
+ if(projectedCenter.z<=-1||projectedCenter.z>=1){censorOverlay.classList.remove('visible');return;}
  const points=[];
  for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
-  const p=new THREE.Vector3(x?reproductiveBounds.max.x:reproductiveBounds.min.x,y?reproductiveBounds.max.y:reproductiveBounds.min.y,z?reproductiveBounds.max.z:reproductiveBounds.min.z);
-  p.project(camera);points.push(p);
+  const p=new THREE.Vector3(
+   x?reproductiveBounds.max.x:reproductiveBounds.min.x,
+   y?reproductiveBounds.max.y:reproductiveBounds.min.y,
+   z?reproductiveBounds.max.z:reproductiveBounds.min.z
+  ).project(camera);
+  if(p.z>-1&&p.z<1)points.push(p);
  }
- const visible=points.filter(p=>p.z>-1&&p.z<1);
- if(!visible.length){censorOverlay.classList.remove('visible');return;}
- const xs=visible.map(p=>(p.x*.5+.5)*rect.width),ys=visible.map(p=>(-p.y*.5+.5)*rect.height);
- const left=(Math.min(...xs)+Math.max(...xs))/2,top=(Math.min(...ys)+Math.max(...ys))/2;
- const width=Math.max(42,Math.min(150,(Math.max(...xs)-Math.min(...xs))*.9));
- const height=Math.max(34,Math.min(105,(Math.max(...ys)-Math.min(...ys))*.9));
- censorOverlay.style.left=left+'px';censorOverlay.style.top=top+'px';censorOverlay.style.width=width+'px';censorOverlay.style.height=height+'px';
+ const cx=(projectedCenter.x*.5+.5)*rect.width;
+ const cy=(-projectedCenter.y*.5+.5)*rect.height;
+ let width=96,height=68;
+ if(points.length){
+  const xs=points.map(p=>(p.x*.5+.5)*rect.width);
+  const ys=points.map(p=>(-p.y*.5+.5)*rect.height);
+  width=Math.max(58,Math.min(132,(Math.max(...xs)-Math.min(...xs))*.9));
+  height=Math.max(42,Math.min(88,(Math.max(...ys)-Math.min(...ys))*.9));
+ }
+ // Clamp the overlay center to the visible stage so it cannot drift outside the model viewer.
+ const left=Math.max(width/2,Math.min(rect.width-width/2,cx));
+ const top=Math.max(height/2,Math.min(rect.height-height/2,cy));
+ censorOverlay.style.left=left+'px';
+ censorOverlay.style.top=top+'px';
+ censorOverlay.style.width=width+'px';
+ censorOverlay.style.height=height+'px';
  censorOverlay.classList.add('visible');
 }
 function animate(){
