@@ -332,6 +332,12 @@ function updateCensorPosition(){
  // the viewer rotates around to the back of the body, where this region is hidden.
  const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
  const bodyCenter=bodyBounds.getCenter(new THREE.Vector3());
+ const cameraDirection=cameraWorld.clone().sub(bodyCenter).normalize();
+ // A steep overhead/underneath view does not show the front-facing privacy
+ // region reliably, so hide the panel instead of leaving it floating on screen.
+ if(Math.abs(cameraDirection.y)>0.48){
+  censorOverlay.classList.remove('visible');return;
+ }
  const viewSide=cameraWorld.sub(bodyCenter);
  viewSide.y=0;
  const frontPoint=modelStage.localToWorld(new THREE.Vector3(0,0,1));
