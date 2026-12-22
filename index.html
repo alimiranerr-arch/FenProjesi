@@ -23,6 +23,8 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action{padding:10px}.action.primary{background:#164c61;border-color:#277e91}
 .info-title{font-size:19px;margin:0 0 7px}.info-copy{font-size:12px;line-height:1.65;color:#b3c8d2;margin:0}.fact{margin-top:12px;padding:10px;border-left:2px solid var(--cyan);background:#0a1c28;border-radius:0 9px 9px 0;font-size:11px;line-height:1.5;color:#c7dce5}
 .footer-note{font-size:10px;color:#7994a4;text-align:center;padding:4px}
+.neuro-controls{display:grid;gap:9px}.neuro-status{padding:10px;border:1px solid #315365;background:#0a1c28;border-radius:10px;font-size:11px;line-height:1.5;color:#c7dce5}.neuro-status strong{color:#76e4ed}.action:disabled{opacity:.55;cursor:wait;transform:none}
+
 @media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
 @media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
 </style>
@@ -35,6 +37,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <aside class="side">
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Maket görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
+<section class="card"><h3>BEYİN VE HAREKET LABORATUVARI</h3><div class="neuro-controls"><div class="muted">Motor korteksten omuriliğe ve sağ kol sinirlerine ilerleyen örnek sinyal akışını izle.</div><button class="action primary" id="raiseRightArm">▶ Sağ kolu kaldır</button><div class="neuro-status" id="neuroStatus" aria-live="polite">Beklemede · Sağ kol hareket komutu bekliyor.</div><div class="muted">Bu aşama, beyin ve sinir iletimini eğitim amacıyla görselleştiren bir simülasyondur; gerçek biyolojik sinyal ölçümü değildir.</div></div></section>
 <section class="card"><h3>ETKİLEŞİM</h3><div class="actions"><button class="action primary" id="breath">▶ Nefes aldır</button><button class="action" id="reset">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Modelin gözleri imleci takip eder ve belirli aralıklarla göz kırpar. Fareyle modeli döndürebilirsin.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
 <div class="footer-note">Eğitim amaçlı şematik 3D model · Tıbbi tanı amacı taşımaz</div>
@@ -395,6 +398,73 @@ for(let row=0;row<7;row++){
 }
 // Small vessel branches are schematic educational paths, not clinical anatomy.
 
+
+// --- Beyin ve sağ kol motor hareketi: eğitim amaçlı sinyal simülasyonu ---
+// Sağ kolun eski sabit dış hatlarını gizle; yerine gerçek pivotlarla hareket eden
+// üst kol + ön kol + el grubu çiz.
+for(const o of root.children){
+ if(o.geometry && o.geometry.type==="CylinderGeometry" && o.position.x>.85 && o.position.x<1.8 && o.position.y>-.25 && o.position.y<1.6) o.visible=false;
+}
+for(const o of joints.children){
+ if(o.position.x>.82 && o.position.x<1.9 && o.position.y>-.95 && o.position.y<1.75) o.visible=false;
+}
+const neuro=new THREE.Group();root.add(neuro);
+const brainMat=mat(0xd99ab2,.48),brainFold=mat(0xb96f91,.5),motorMat=mat(0xffc45c,.35),nerveMat=mat(0xf3d36b,.35),nerveGlow=mat(0x8ff5ff,.22);
+const brain=new THREE.Group();neuro.add(brain);brain.position.set(0,2.48,.19);
+sphere(brain,[-.16,.04,.02],[.235,.29,.28],brainMat,32);
+sphere(brain,[.16,.04,.02],[.235,.29,.28],brainMat,32);
+sphere(brain,[0,-.18,-.12],[.19,.13,.2],brainFold,24); // cerebellum
+limb([0,-.18,-.12],[0,-.43,-.1],.085,.055,brainFold,brain); // brainstem
+// Surface folds and highlighted left motor cortex (controls the right side in this simplified model).
+for(let side of [-1,1]){
+ for(let i=0;i<4;i++){
+  const y=.18-i*.105;
+  tube(brain,[[side*.04,y,.245],[side*.14,y+.045,.255],[side*.25,y,.22]],.012,brainFold);
+ }
+}
+const motorRegion=sphere(brain,[-.19,.19,.245],[.105,.12,.055],motorMat,24);
+const brainLabel=document.createElement('div');brainLabel.className='neuro-status';brainLabel.textContent='Motor korteks: sağ kol hareket komutu';brainLabel.style.position='absolute';brainLabel.style.left='50%';brainLabel.style.top='12%';brainLabel.style.transform='translateX(-50%)';brainLabel.style.pointerEvents='none';brainLabel.style.opacity='.0';brainLabel.style.transition='opacity .2s';document.querySelector('.stage').appendChild(brainLabel);
+const signalPath=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-.19,2.67,.46),new THREE.Vector3(-.1,2.43,.42),
+ new THREE.Vector3(0,2.15,.35),new THREE.Vector3(.08,1.88,.3),
+ new THREE.Vector3(.35,1.7,.32),new THREE.Vector3(.72,1.55,.39),
+ new THREE.Vector3(1.02,1.43,.48)
+]);
+tube(neuro,signalPath.getPoints(48).map(p=>[p.x,p.y,p.z]),.018,nerveMat);
+const brainPulse=sphere(neuro,[0,0,0],[.055,.055,.055],nerveGlow,16);brainPulse.visible=false;
+// Shoulder pivot and articulated arm. Segment geometry is local to its joint.
+const armPivot=new THREE.Group();armPivot.position.set(1.02,1.43,.49);root.add(armPivot);
+const upper=mesh(new THREE.CylinderGeometry(.135,.17,.82,24),skinEdge,armPivot);upper.position.y=-.41;
+sphere(armPivot,[0,0,0],[.2,.2,.18],jointSkin,24);
+const elbow=new THREE.Group();elbow.position.set(0,-.82,0);armPivot.add(elbow);
+sphere(elbow,[0,0,0],[.145,.15,.14],jointSkin,20);
+const forearm=mesh(new THREE.CylinderGeometry(.105,.135,.73,24),skinEdge,elbow);forearm.position.y=-.365;
+const wrist=new THREE.Group();wrist.position.set(0,-.73,0);elbow.add(wrist);
+sphere(wrist,[0,0,0],[.105,.11,.1],jointSkin,18);
+sphere(wrist,[0,-.13,.015],[.145,.18,.09],skinEdge,20);
+for(let i=0;i<4;i++){
+ const x=-.09+i*.06;
+ tube(wrist,[[x,-.22,.02],[x,-.34,.025],[x,-.43+(Math.abs(i-1.5)*.035),.02]],.022,skinEdge);
+}
+tube(wrist,[[-.11,-.1,.03],[-.19,-.2,.04],[-.2,-.31,.03]],.026,skinEdge);
+// Nerve branches follow the moving upper arm and forearm.
+tube(armPivot,[[.105,-.08,.11],[.12,-.32,.12],[.105,-.58,.12],[.07,-.8,.12]],.012,nerveMat);
+tube(elbow,[[.07,-.04,.12],[.075,-.22,.12],[.055,-.45,.12],[.02,-.7,.1]],.01,nerveMat);
+const armSignal=sphere(armPivot,[.105,-.1,.13],[.045,.045,.045],nerveGlow,16);armSignal.visible=false;
+const nerveSignal=sphere(neuro,[0,0,0],[.06,.06,.06],nerveGlow,16);nerveSignal.visible=false;
+let armPhase='idle',armStart=0,armFrom=0,armTo=0;
+const armClock=new THREE.Clock();
+const raiseButton=document.querySelector('#raiseRightArm'),neuroStatus=document.querySelector('#neuroStatus');
+function runRightArm(){
+ if(armPhase!=='idle')return;
+ armPhase='signal';armStart=armClock.elapsedTime;armFrom=armPivot.rotation.z;armTo=1.22;
+ raiseButton.disabled=true;raiseButton.textContent='◌ Sinyal iletiliyor…';
+ neuroStatus.innerHTML='<strong>1/3 · Motor korteks etkin</strong><br>Komut omurilik ve sağ kol sinirlerine aktarılıyor.';
+ motorRegion.material=mat(0xffe08a,.25);brainLabel.style.opacity='1';
+ nerveSignal.visible=true;brainPulse.visible=true;armSignal.visible=true;
+}
+raiseButton.addEventListener('click',runRightArm);
+
 const allSystems=[resp,digest];
 const floor=mesh(new THREE.CircleGeometry(4.5,64),mat(0x17364a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-3.8;floor.position.z=-.4;
 const grid=new THREE.GridHelper(9,28,0x315568,0x203d50);grid.position.y=-3.78;scene.add(grid);
@@ -406,7 +476,23 @@ document.querySelector('#breath').addEventListener('click',()=>{breathing=!breat
 document.querySelector('#reset').addEventListener('click',()=>{controls.reset();camera.position.set(0,1.25,10.8);controls.target.set(0,.15,0)});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
 let blink=0,nextBlink=2.5;
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();controls.update();if(breathing){const pulse=Math.sin((t-breathStart)*Math.PI*1.25);resp.scale.set(1+pulse*.035,1+pulse*.025,1+pulse*.025);diaphragm.position.y=-.65-pulse*.045}else{resp.scale.lerp(new THREE.Vector3(1,1,1),.06)}
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const nt=armClock.getElapsedTime();controls.update();
+if(armPhase!=='idle'){
+ const elapsed=nt-armStart;
+ if(armPhase==='signal'){
+  const p=Math.min(1,elapsed/1.15);nerveSignal.position.copy(signalPath.getPointAt(p));
+  if(p>=1){armPhase='lifting';armStart=nt;neuroStatus.innerHTML='<strong>2/3 · Sinir sinyali ulaştı</strong><br>Omuz ve dirsek eklemleri kontrollü biçimde hareket ediyor.';raiseButton.textContent='↗ Kol kaldırılıyor…';}
+ }else if(armPhase==='lifting'){
+  const p=Math.min(1,elapsed/1.35),ease=p*p*(3-2*p);armPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
+  if(p>=1){armPhase='holding';armStart=nt;neuroStatus.innerHTML='<strong>3/3 · Hareket tamamlandı</strong><br>Sağ kol kaldırıldı. Simülasyon kısa süre sonra başlangıç konumuna dönecek.';raiseButton.textContent='✓ Kol kaldırıldı';}
+ }else if(armPhase==='holding'&&elapsed>1.25){armPhase='returning';armStart=nt;armFrom=armPivot.rotation.z;armTo=0;neuroStatus.innerHTML='Kol başlangıç konumuna dönüyor…';}
+ else if(armPhase==='returning'){
+  const p=Math.min(1,elapsed/1.25),ease=p*p*(3-2*p);armPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
+  if(p>=1){armPhase='idle';raiseButton.disabled=false;raiseButton.textContent='▶ Tekrar sağ kolu kaldır';neuroStatus.textContent='Beklemede · Hareket tamamlandı; kol başlangıç konumunda.';nerveSignal.visible=false;brainPulse.visible=false;armSignal.visible=false;brainLabel.style.opacity='0';motorRegion.material=motorMat;}
+ }
+ const wave=.5+.5*Math.sin(nt*12);nerveSignal.scale.setScalar(.045+wave*.025);brainPulse.scale.setScalar(.05+wave*.025);armSignal.scale.setScalar(.04+wave*.02);
+}
+if(breathing){const pulse=Math.sin((t-breathStart)*Math.PI*1.25);resp.scale.set(1+pulse*.035,1+pulse*.025,1+pulse*.025);diaphragm.position.y=-.65-pulse*.045}else{resp.scale.lerp(new THREE.Vector3(1,1,1),.06)}
 for(const e of eyes){const dx=THREE.MathUtils.clamp(mouse.x*.07,-.065,.065),dy=THREE.MathUtils.clamp(mouse.y*.055,-.045,.045);e.iris.position.x=THREE.MathUtils.lerp(e.iris.position.x,e.x+dx,.12);e.pupil.position.x=THREE.MathUtils.lerp(e.pupil.position.x,e.x+dx,.12);e.iris.position.y=THREE.MathUtils.lerp(e.iris.position.y,2.58+dy,.12);e.pupil.position.y=THREE.MathUtils.lerp(e.pupil.position.y,2.58+dy,.12)}
 if(t>nextBlink&&blink<=0){blink=.16;nextBlink=t+2.8+Math.random()*2.7}if(blink>0){blink-=.016;eyes.forEach(e=>{e.iris.scale.y=Math.max(.008,.075*(1-Math.max(0,blink)/.16));e.pupil.scale.y=Math.max(.005,.044*(1-Math.max(0,blink)/.16))})}else eyes.forEach(e=>{e.iris.scale.y=THREE.MathUtils.lerp(e.iris.scale.y,.075,.35);e.pupil.scale.y=THREE.MathUtils.lerp(e.pupil.scale.y,.044,.35)});
 renderer.render(scene,camera)}animate();setSystem('all');
