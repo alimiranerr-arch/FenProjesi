@@ -502,7 +502,7 @@ function updateCensorPosition(){
  const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
  const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
  // Slightly larger than the original screen-space censor so the 3D plate edge remains visible around it.
- const plateSize=148*zoomScale*worldPerPixel;
+ const plateSize=72*zoomScale*worldPerPixel;
  const plateThickness=plateSize*.06;
  censorPlate.position.copy(platePoint).addScaledVector(plateNormal,plateThickness*.55+.012);
  censorPlate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),plateNormal);
