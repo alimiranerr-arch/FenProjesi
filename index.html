@@ -86,8 +86,8 @@ scene.fog=new THREE.Fog(0x102536,14,32);
 // A small 3D privacy plate that sits on the real body's surface.
 // This is a scene accessory only; the anatomy GLB remains untouched.
 censorPlate=new THREE.Mesh(
- new THREE.PlaneGeometry(1,1),
- new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false})
+ new THREE.BoxGeometry(1,1,1),
+ new THREE.MeshBasicMaterial({color:0x000000})
 );
 censorPlate.visible=false;
 censorPlate.renderOrder=1000;
@@ -318,9 +318,13 @@ loader.load(modelUrl,gltf=>{
   if(!reproductiveBounds.isEmpty()){
    const worldCenter=reproductiveBounds.getCenter(new THREE.Vector3());
    const worldSize=reproductiveBounds.getSize(new THREE.Vector3());
-   const frontPoint=new THREE.Vector3(worldCenter.x,worldCenter.y,reproductiveBounds.max.z+.18);
-   censorPlate.position.copy(modelStage.worldToLocal(frontPoint));
-   censorPlate.scale.set(Math.max(worldSize.x/modelStage.scale.x*1.65,.16),Math.max(worldSize.y/modelStage.scale.x*1.65,.16),1);
+   // Opaque cuboid: covers the hidden source structure from every viewing angle.
+   censorPlate.position.copy(modelStage.worldToLocal(worldCenter));
+   censorPlate.scale.set(
+    Math.max(worldSize.x/modelStage.scale.x*1.35,.22),
+    Math.max(worldSize.y/modelStage.scale.x*1.35,.22),
+    Math.max(worldSize.z/modelStage.scale.x*1.35,.22)
+   );
    censorPlate.quaternion.identity();
    censorPlate.visible=true;
    modelStage.add(censorPlate);
