@@ -53,7 +53,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
   if(status)status.textContent='Yükleme hatası: '+(event.reason?.message||String(event.reason||'Bilinmeyen hata'));
  });
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
 <script>
 window.addEventListener('error',function(event){
  const status=document.getElementById('anatomyLoadStatus');
@@ -141,7 +141,7 @@ let treadmillStage=null,runnerRoot=null,runnerMixer=null,runnerActions={},active
 const layerNames=['skin','skeleton','muscles','organs','vessels','nerves'];
 const layerGroups={};
 const loadStatus=document.querySelector('#anatomyLoadStatus');
-const ktx2Loader=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
+const ktx2Loader=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/libs/basis/').detectSupport(renderer);
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2Loader);
 const modelUrl='https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb';
 
