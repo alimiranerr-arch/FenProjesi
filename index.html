@@ -59,6 +59,50 @@ function limb(a,b,r1,r2,m,parent=root){const d=new THREE.Vector3(...b).sub(new T
 sphere(root,[0,.45,0],[1.18,1.68,.52],skin,48);sphere(root,[0,-1.05,0],[.82,.92,.43],skin,48);sphere(root,[0,2.48,0],[.62,.72,.53],skin,48);
 limb([-1.02,1.48,0],[-1.55,-.1,0],.25,.18,skinEdge);limb([1.02,1.48,0],[1.55,-.1,0],.25,.18,skinEdge);
 limb([-.48,-1.7,0],[-.55,-3.55,0],.34,.22,skinEdge);limb([.48,-1.7,0],[.55,-3.55,0],.34,.22,skinEdge);
+// More human silhouette: palms, fingers, feet and articulated joint landmarks.
+const joints=new THREE.Group();root.add(joints);
+const jointSkin=mat(0x9bcbd1,.38,.02,.34,true),jointHighlight=mat(0xd5e3df,.45,.02,.72,true);
+for(const side of [-1,1]){
+ // Shoulder caps and visible shoulder-to-arm transitions.
+ sphere(joints,[side*1.03,1.43,.015],[.31,.34,.31],jointSkin,28);
+ sphere(joints,[side*1.43,.13,.015],[.205,.22,.2],jointSkin,24); // elbow
+ sphere(joints,[side*1.59,-.43,.02],[.15,.17,.15],jointSkin,24); // wrist
+ // Elbow crease and wrist contour.
+ tube(joints,[[side*1.29,.13,.18],[side*1.43,.08,.205],[side*1.57,.13,.18]],.014,jointHighlight);
+ tube(joints,[[side*1.49,-.48,.13],[side*1.6,-.5,.15],[side*1.7,-.47,.12]],.012,jointHighlight);
+ // Palm and five separated fingers, with small knuckle joints.
+ sphere(joints,[side*1.65,-.62,.025],[.17,.22,.105],skinEdge,24);
+ for(let f=0;f<4;f++){
+  const x=side*(1.55+f*.065),len=.22+(f===1?.07:f===2?.03:0);
+  tube(joints,[[x,-.72,.035],[x+side*.012,-.82,.04],[x+side*.018,-.82-len,.035]],.027,skinEdge);
+  sphere(joints,[x+side*.012,-.82,.04],[.034,.035,.032],jointSkin,14);
+  sphere(joints,[x+side*.018,-.82-len,.035],[.025,.03,.025],jointSkin,14);
+ }
+ tube(joints,[[side*1.52,-.59,.05],[side*1.43,-.68,.07],[side*1.39,-.79,.055]],.032,skinEdge); // thumb
+ // Hip joints, knees, kneecaps and ankles.
+ sphere(joints,[side*.49,-1.67,.015],[.31,.32,.28],jointSkin,28);
+ sphere(joints,[side*.54,-2.62,.035],[.245,.27,.22],jointSkin,28);
+ sphere(joints,[side*.54,-2.62,.22],[.12,.15,.055],jointHighlight,20);
+ sphere(joints,[side*.55,-3.48,.02],[.17,.19,.17],jointSkin,24);
+ // Feet point forward; toes are individually modeled.
+ sphere(joints,[side*.56,-3.67,.2],[.22,.16,.4],skinEdge,28);
+ for(let toe=0;toe<5;toe++){
+  const tx=side*(.42+toe*.065);
+  const length=.19-(toe===0?.04:Math.abs(toe-2)*.025);
+  tube(joints,[[tx,-3.68,.42],[tx,-3.7,.42+length]],.035,skinEdge);
+ }
+ // Shoulder and hip bony reference points.
+ sphere(joints,[side*.86,1.55,.26],[.09,.09,.07],jointHighlight,16);
+ sphere(joints,[side*.48,-1.72,.19],[.1,.1,.07],jointHighlight,16);
+}
+// Patella contours and gentle anatomical creases on both knees.
+for(const side of [-1,1]){
+ tube(joints,[[side*.43,-2.55,.205],[side*.54,-2.49,.245],[side*.65,-2.55,.205]],.012,jointHighlight);
+ tube(joints,[[side*.43,-2.7,.205],[side*.54,-2.75,.235],[side*.65,-2.7,.205]],.01,jointHighlight);
+}
+// Neck widens into trapezius/shoulder region instead of a simple narrow cylinder.
+tube(joints,[[-.22,1.94,.02],[-.38,1.77,.04],[-.72,1.62,.02],[-1.02,1.48,0]],.09,skinEdge);
+tube(joints,[[.22,1.94,.02],[.38,1.77,.04],[.72,1.62,.02],[1.02,1.48,0]],.09,skinEdge);
 sphere(root,[0,1.52,.02],[.95,.45,.48],skinEdge);
  // neck
 limb([0,1.78,0],[0,2.05,0],.26,.24,skinEdge);
