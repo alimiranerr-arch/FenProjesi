@@ -357,10 +357,13 @@ loader.load(modelUrl,gltf=>{
  collectAnimatedMaterials(['cranial_nerves','spinal_cord'],animatedMaterials.nerves);
  collectAnimatedMaterials(['brain','cerebellum','brainstem'],animatedMaterials.brain);
  restoreAll();
- if(skinGroup)skinGroup.visible=true;
- // The fixed cover is initialized with the imported anatomy model.
- showWholeBody();
- document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer, kalp, beyin ve sinir sinyali animasyonları hazır.';
+ if(skinGroup)skinGroup.visible=false;
+ // Start with the respiratory structures exposed so the breathing animation is visible.
+ document.querySelectorAll('.tab').forEach(button=>button.classList.toggle('active',button.dataset.system==='resp'));
+ document.querySelector('#stageHeading').textContent='Solunum sistemi';
+ document.querySelector('#stageSub').textContent='Gerçek akciğerleri döndür, yakınlaştır ve nefes hareketini izle.';
+ focusStructures(['pharynx','larynx','trachea','lung_l','lung_r'],'Solunum sistemi');
+ document.querySelector('#motionStatus').textContent='Akciğerler görünür durumda; ritmik nefes animasyonu çalışıyor.';
  document.querySelector('#skinToggle').addEventListener('click',()=>{
   const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;censorDirty=true;
   const button=document.querySelector('#skinToggle');button.textContent=skin.visible?'◉ Gerçek deri: açık':'◯ Gerçek deri: kapalı';button.classList.toggle('primary',skin.visible);
@@ -437,10 +440,12 @@ function animate(now=0){
  const breath=motionEnabled?(0.12+Math.max(0,Math.sin(t*1.7))*.28):0;
  const lungExpansion=motionEnabled?Math.sin(t*1.7)*.025:0;
  for(const part of breathingParts){
+  // Make the breathing motion clearly visible in the respiratory close-up.
+  const pulse=motionEnabled?Math.sin(t*1.7)*.075:0;
   part.object.scale.set(
-   part.baseScale.x*(1+lungExpansion),
-   part.baseScale.y*(1+lungExpansion*1.35),
-   part.baseScale.z*(1+lungExpansion)
+   part.baseScale.x*(1+pulse),
+   part.baseScale.y*(1+pulse*1.2),
+   part.baseScale.z*(1+pulse)
   );
  }
  const heartbeat=motionEnabled?(0.12+Math.max(0,Math.sin(t*4.4))*.55):0;
