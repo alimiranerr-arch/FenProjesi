@@ -720,6 +720,8 @@ function focusStructures(keys,label){
  frameObjects(objects);
  setStatus(label+' · Kaynak modeldeki gerçek anatomi yapısı gösteriliyor.');
 }
+window.fenLabFocusStructures=(keys,label)=>focusStructures(keys,label);
+window.fenLabSetMotion=enabled=>setMotion(enabled);
 function showWholeBody(){
  censorDirty=true;
  restoreAll();
@@ -1190,14 +1192,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   };
   const item=choices[key];if(!item)return;
   document.querySelectorAll('[data-lung-focus]').forEach(b=>b.classList.toggle('primary',b===btn));
-  focusStructures(item.keys,item.label);
+  window.fenLabFocusStructures(item.keys,item.label);
   const status=document.getElementById('lungFocusStatus');
   status.textContent=item.note||item.label+' 3D modelde gösteriliyor. Bronşlar, bronşçuklar, alveoller ve diyafram bu modelde ayrı adlandırılmış 3D parçalar olarak doğrulanmadı; bunlar aşağıda bilimsel açıklamayla anlatılıyor.';
  }));
  const lungMotionButton=document.getElementById('lungMotionToggle');
  if(lungMotionButton)lungMotionButton.addEventListener('click',()=>{
-  setMotion(!motionEnabled);
-  lungMotionButton.textContent=motionEnabled?'⏸ Akciğer hareketini durdur':'▶ Akciğer hareketini başlat';
+  window.fenLabSetMotion(lungMotionButton.dataset.running!=='true');
+  lungMotionButton.dataset.running=String(lungMotionButton.dataset.running!=='true');
+  lungMotionButton.textContent=lungMotionButton.dataset.running==='true'?'⏸ Akciğer hareketini durdur':'▶ Akciğer hareketini başlat';
  });
 </script>
 </body></html>
