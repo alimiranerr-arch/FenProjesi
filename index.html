@@ -60,7 +60,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const canvas=document.querySelector('#view');
-let reproductiveGroup=null,reproductiveBounds=null,censorPlate=null;
+let reproductiveGroup=null,reproductiveBounds=null,censorPlate=null,censorDirty=true;
 
 
 const scene=new THREE.Scene();
@@ -69,11 +69,11 @@ scene.fog=new THREE.Fog(0x102536,14,32);
 // A small 3D privacy plate that sits on the real body's surface.
 // This is a scene accessory only; the anatomy GLB remains untouched.
 censorPlate=new THREE.Mesh(
- new THREE.BoxGeometry(1,1,.06),
- new THREE.MeshStandardMaterial({color:0x030303,roughness:.96,metalness:0})
+ new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false})
 );
 censorPlate.visible=false;
-censorPlate.renderOrder=8;
+censorPlate.renderOrder=1000;
 scene.add(censorPlate);
 const camera=new THREE.PerspectiveCamera(35,1,.1,100);
 camera.position.set(0,1.25,10.8);
@@ -301,11 +301,9 @@ loader.load(modelUrl,gltf=>{
   if(!reproductiveBounds.isEmpty()){
    const worldCenter=reproductiveBounds.getCenter(new THREE.Vector3());
    const worldSize=reproductiveBounds.getSize(new THREE.Vector3());
-   const localCenter=modelStage.worldToLocal(worldCenter.clone());
-   const localSize=worldSize.divideScalar(modelStage.scale.x);
-   censorPlate.position.copy(localCenter);
-   censorPlate.position.z+=localSize.z*.6+.035;
-   censorPlate.scale.set(Math.max(localSize.x*1.45,.12),Math.max(localSize.y*1.45,.12),1);
+   const frontPoint=new THREE.Vector3(worldCenter.x,worldCenter.y,reproductiveBounds.max.z+.18);
+   censorPlate.position.copy(modelStage.worldToLocal(frontPoint));
+   censorPlate.scale.set(Math.max(worldSize.x/modelStage.scale.x*1.65,.16),Math.max(worldSize.y/modelStage.scale.x*1.65,.16),1);
    censorPlate.quaternion.identity();
    censorPlate.visible=true;
    modelStage.add(censorPlate);
