@@ -1233,7 +1233,15 @@ if(canvas){
  scene.background=new THREE.Color(0x101c29);
  const camera=new THREE.PerspectiveCamera(38,1,.001,100);
  camera.position.set(0,.5,2);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ let renderer;
+ try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ }catch(error){
+  console.error('Solunum görüntüleyicisi WebGL başlatılamadı:',error);
+  status.textContent='Bu tarayıcıda 3D görüntüleme başlatılamadı. Donanım hızlandırmayı etkinleştirip sayfayı yenilemeyi dene.';
+  buttons.forEach(button=>{button.disabled=true;});
+  return;
+ }
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -1294,7 +1302,8 @@ if(canvas){
   },error=>{
    if(activeKey!==key)return;
    console.error('Solunum 3D modeli yüklenemedi:',error);
-   setStatus('Model yüklenemedi. İnternet bağlantısını kontrol edip yeniden seç.');
+   const detail=error&&error.message?error.message:'Dosya erişimi, CORS izni veya ağ bağlantısı engellenmiş olabilir.';
+   setStatus('Model yüklenemedi. Aynı model düğmesine basarak yeniden dene. '+detail);
   });
  }
  buttons.forEach(button=>button.addEventListener('click',()=>selectModel(button.dataset.respiratoryModel)));
