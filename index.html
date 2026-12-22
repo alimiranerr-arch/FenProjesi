@@ -462,12 +462,11 @@ function updateRunSpeed(){
 async function loadRunAssets(){
  if(runLoaded||treadmillLoading)return;
  treadmillLoading=true;runStartButton.disabled=true;
- setRunStatus('Gerçek koşu bandı ve animasyonlu koşucu indiriliyor…');
+ setRunStatus('Önce gerçek koşu bandı yükleniyor…');
  try{
-  const [treadmillGltf,runnerGltf]=await Promise.all([
-   loader.loadAsync(treadmillUrl),
-   loader.loadAsync(runnerUrl)
-  ]);
+  // Treadmill is the required asset. A runner download failure must never
+  // prevent the treadmill from appearing.
+  const treadmillGltf=await loader.loadAsync(treadmillUrl);
   treadmillStage=new THREE.Group();
   treadmillStage.add(treadmillGltf.scene);
   scene.add(treadmillStage);
@@ -478,32 +477,50 @@ async function loadRunAssets(){
   treadmillStage.position.set(-center.x,-bounds.min.y,-center.z);
   treadmillStage.scale.setScalar(1.25);
 
-  runnerRoot=runnerGltf.scene;
-  runnerRoot.scale.setScalar(.8);
-  runnerRoot.position.set(0,bounds.min.y+size.y*.14,0);
-  // The runner faces +Z. Turn it when the treadmill's long axis is X.
-  if(size.x>size.z)runnerRoot.rotation.y=Math.PI/2;
-  treadmillStage.add(runnerRoot);
+  // Locate imported belt/roller meshes by their source names when available.
+  treadmillGltf.scene.traverse(object=>{
+   if(!object.isMesh)return;
+   if(/belt|tread|band/i.test(object.name)&&object.material?.map){
+    treadmillBeltMaterial=object.material;
+    const map=treadmillBeltMaterial.map;
+    map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;
+   }
+  });
 
-  runnerMixer=new THREE.AnimationMixer(runnerRoot);
-  const findClip=(pattern)=>runnerGltf.animations.find(clip=>pattern.test(clip.name));
-  const idleClip=findClip(/idle/i);
-  const walkClip=findClip(/walk/i);
-  const runClip=findClip(/^run$|run/i);
-  if(!runClip||!walkClip)throw new Error('Koşucu modelinde Walk/Run animasyon klipleri bulunamadı.');
-  if(idleClip)runnerActions.Idle=runnerMixer.clipAction(idleClip);
-  runnerActions.Walk=runnerMixer.clipAction(walkClip);
-  runnerActions.Run=runnerMixer.clipAction(runClip);
-  Object.values(runnerActions).forEach(action=>action.setLoop(THREE.LoopRepeat,Infinity));
-  runnerRoot.visible=false;
-  treadmillStage.visible=false;
   runLoaded=true;
-  setRunStatus('Koşu bandı ve riglenmiş koşucu yüklendi. Başlatmaya hazır.');
+  treadmillStage.visible=false;
+  setRunStatus('Koşu bandı yüklendi. Koşucu ayrı yükleniyor…');
+
+  // Optional runner: its failure is reported, but treadmill simulation remains usable.
+  try{
+   const runnerGltf=await loader.loadAsync(runnerUrl);
+   runnerRoot=runnerGltf.scene;
+   runnerRoot.scale.setScalar(.8);
+   runnerRoot.position.set(0,bounds.min.y+size.y*.14,0);
+   if(size.x>size.z)runnerRoot.rotation.y=Math.PI/2;
+   treadmillStage.add(runnerRoot);
+   runnerMixer=new THREE.AnimationMixer(runnerRoot);
+   const findClip=pattern=>runnerGltf.animations.find(clip=>pattern.test(clip.name));
+   const idleClip=findClip(/idle/i);
+   const walkClip=findClip(/walk/i);
+   const runClip=findClip(/^run$|run/i);
+   if(!runClip||!walkClip)throw new Error('Koşucu dosyasında Walk/Run animasyonları bulunamadı.');
+   if(idleClip)runnerActions.Idle=runnerMixer.clipAction(idleClip);
+   runnerActions.Walk=runnerMixer.clipAction(walkClip);
+   runnerActions.Run=runnerMixer.clipAction(runClip);
+   Object.values(runnerActions).forEach(action=>action.setLoop(THREE.LoopRepeat,Infinity));
+   runnerRoot.visible=false;
+   setRunStatus('Koşu bandı ve koşucu yüklendi. Başlatmaya hazır.');
+  }catch(runnerError){
+   console.warn('Runner asset failed; treadmill remains available:',runnerError);
+   runnerRoot=null;runnerMixer=null;runnerActions={};activeRunAction=null;
+   setRunStatus('Koşu bandı yüklendi; koşucu modeli yüklenemedi: '+(runnerError?.message||String(runnerError)));
+  }
  }catch(error){
-  console.error('Running scene load failed:',error);
+  console.error('Treadmill load failed:',error);
   if(treadmillStage){scene.remove(treadmillStage);treadmillStage=null}
-  runnerRoot=null;runnerMixer=null;runnerActions={};activeRunAction=null;
-  setRunStatus('3D koşu sahnesi yüklenemedi: '+(error?.message||String(error)));
+  treadmillBeltMaterial=null;runLoaded=false;
+  setRunStatus('Koşu bandı yüklenemedi: '+(error?.message||String(error)));
  }finally{
   treadmillLoading=false;runStartButton.disabled=false;
  }
@@ -513,7 +530,7 @@ async function startRunSimulation(){
  runSimulation=true;
  if(modelStage)modelStage.visible=false;
  treadmillStage.visible=true;
- runnerRoot.visible=true;
+ if(runnerRoot)runnerRoot.visible=true;
  runStageLabel.classList.add('show');
  controls.enabled=true;
  const bounds=new THREE.Box3().setFromObject(treadmillStage);
@@ -524,6 +541,7 @@ async function startRunSimulation(){
  runStartButton.disabled=true;runStopButton.disabled=false;
  runFatigue=0;runFatigueBar.style.width='0%';runFatigueText.textContent='0%';
  updateRunSpeed();
+ if(!runnerRoot)setRunStatus('Koşu bandı aktif. Koşucu modeli şu anda yüklenemedi.');
 }
 function stopRunSimulation(){
  runSimulation=false;
