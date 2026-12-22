@@ -82,7 +82,7 @@ window.addEventListener('unhandledrejection',function(event){
 <section class="card"><h3>RENK VE HAREKET KONTROLÜ</h3><div class="muted">Gerçek anatomi parçalarının geometrileri korunur; renkler sistemlere göre uygulanır.</div><div class="skin-control"><button class="action primary" id="skinToggle">◉ Gerçek deri: açık</button></div><div class="skin-note">Gerçek deri düğmesi, hazır anatomik modelin kendi dış deri katmanını doğal ten rengine yakın tonda gösterir. Kapatınca iç organları ve kasları inceleyebilirsin.</div><div class="actions" style="margin-top:10px"><button class="action primary active" id="motionToggle">⏸ Animasyonları durdur</button><button class="action active" id="nerveToggle">⚡ Sinir sinyali: açık</button></div><div class="neuro-status" id="motionStatus" aria-live="polite" style="margin-top:10px">Animasyonlar hazırlanıyor.</div></section><section class="card"><h3>GERÇEK BEYİN ANATOMİSİ</h3><div class="muted">Aşağıdaki yapılar hazır GitHub anatomi modelinden yüklenir; çizim veya yapay geometri değildir.</div><div class="actions" style="margin-top:10px"><button class="action primary" data-focus="brain">Beyin + beyincik</button><button class="action" data-focus="cerebellum">Beyincik</button><button class="action" data-focus="brainstem">Beyin sapı</button><button class="action" data-focus="spinal_cord">Omurilik</button><button class="action" data-focus="all" style="grid-column:1/-1">Tüm vücuda dön</button></div><div class="neuro-status" id="neuroStatus" aria-live="polite" style="margin-top:10px">Gerçek beyin anatomisi seçilmeyi bekliyor.</div></section>
 <section class="card"><h3>YAPAY NÖRON AĞI · SİNYAL SİMÜLASYONU</h3><div class="muted">Bu bölüm 2D şematik bir eğitim simülasyonudur; gerçek beyin anatomisinin yerine geçmez.</div><div class="neuron-panel" id="neuronPanel"><div class="neuron-title"><span>YAPAY NÖRONLAR</span><span id="neuronState" style="color:#76e4ed">AKTİF</span></div><svg class="neuron-svg" viewBox="0 0 320 156" role="img" aria-label="Birbirine bağlı yapay nöronlar arasında ilerleyen sinyal animasyonu"><path class="neuron-link" d="M28 78 L105 30 L190 48 L286 24 M28 78 L105 78 L190 48 L286 78 M28 78 L105 126 L190 108 L286 132 M105 30 L105 78 L105 126 M190 48 L190 108 M190 48 L286 24 M190 108 L286 132"/><circle class="neuron-node" cx="28" cy="78" r="9"/><circle class="neuron-node" cx="105" cy="30" r="8"/><circle class="neuron-node" cx="105" cy="78" r="8"/><circle class="neuron-node" cx="105" cy="126" r="8"/><circle class="neuron-node" cx="190" cy="48" r="8"/><circle class="neuron-node" cx="190" cy="108" r="8"/><circle class="neuron-node" cx="286" cy="24" r="8"/><circle class="neuron-node" cx="286" cy="78" r="8"/><circle class="neuron-node" cx="286" cy="132" r="8"/><circle class="neuron-pulse" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 30 L190 48 L286 24"/></circle><circle class="neuron-pulse p2" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 78 L190 48 L286 78"/></circle><circle class="neuron-pulse p3" r="4"><animateMotion dur="2.8s" repeatCount="indefinite" path="M28 78 L105 126 L190 108 L286 132"/></circle><circle class="neuron-pulse p4" r="3.5"><animateMotion dur="2.8s" repeatCount="indefinite" path="M105 30 L105 78 L190 108 L286 132"/></circle></svg><div class="neuron-caption">Giriş → yapay nöron katmanları → çıkış. Parlayan noktalar, yazılımsal olarak canlandırılan örnek sinyal akışını gösterir.</div></div><div class="actions" style="margin-top:10px"><button class="action active" id="neuronToggle">⚡ Yapay nöron sinyalleri: açık</button></div></section><section class="card"><h3>GİZLİLİK / SANSÜR</h3><button class="action primary" id="censorToggle" style="width:100%">◉ Sansür açık</button><p class="muted" id="censorStatus" style="margin:9px 0 0">Koruyucu siyah kapak etkin.</p></section><section class="card"><h3>MODEL KONTROLLERİ</h3><div class="actions"><button class="action" id="reset" style="grid-column:1/-1">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Siyah koruyucu kapak sabit olarak yerleştirilmiştir. Fareyle sürükle: döndür. Tekerlek: yakınlaştır. Sağ tıkla sürükle: kaydır.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
-<div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div><div class="footer-note">Koşucu ve koşu bandı 3D modelleri: vinish.dev · CC BY 4.0 · <a href="https://vinish.dev/free-3d-models/people" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşucu kaynağı</a> · <a href="https://vinish.dev/free-3d-models/gym-equipment" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşu bandı kaynağı</a></div>
+<div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div><div class="footer-note">Koşucu ve koşu bandı 3D modelleri: Innerscene ve Tevy · CC0 1.0 · <a href="https://www.innerscene.com/tools/library/3d-parts/run-sam-3d-person-animated-fa008c06" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşucu kaynağı</a> · <a href="https://tevy.dev/models/treadmill" target="_blank" rel="noreferrer" style="color:#8ddde7">Koşu bandı kaynağı</a></div>
 </aside>
 </main>
 </div>
@@ -433,8 +433,8 @@ const runStatus=document.querySelector('#runStatus');
 const runFatigueBar=document.querySelector('#runFatigueBar');
 const runFatigueText=document.querySelector('#runFatigueText');
 const runStageLabel=document.querySelector('#runStageLabel');
-const treadmillUrl='https://vinish-models.pages.dev/gym-equipment/treadmill.glb';
-const runnerUrl='https://models.vinish.dev/people/runner-woman.glb';
+const treadmillUrl='https://tevy.dev/models/treadmill/v1/lod0.glb';
+const runnerUrl='https://www.innerscene.com/api/library/run-sam-3d-person-animated-fa008c06/download';
 let treadmillLoading=false;
 function setRunStatus(message){runStatus.textContent=message}
 function setRunAction(name){
@@ -450,7 +450,7 @@ function updateRunSpeed(){
  if(!runSimulation)return;
  const mode=runSpeed<=0.2?'Idle':runSpeed<5?'Walk':'Run';
  setRunAction(mode);
- if(activeRunAction)activeRunAction.timeScale=mode==='Run'?THREE.MathUtils.clamp(runSpeed/8,.65,1.8):mode==='Walk'?THREE.MathUtils.clamp(runSpeed/3,.6,1.4):1;
+ if(activeRunAction)activeRunAction.timeScale=mode==='Idle'?0:THREE.MathUtils.clamp(runSpeed/16.2,.15,1.35);
  if(treadmillBeltMaterial?.map)treadmillBeltMaterial.map.userData.runRate=runSpeed/16;
  setRunStatus(runSpeed<=.2?'Bant durdu; koşucu dinleniyor.':runSpeed<5?'Yürüyüş temposu.':runSpeed<10?'Koşu temposu.':'Yüksek tempolu koşu.');
 }
@@ -483,16 +483,15 @@ async function loadRunAssets(){
   if(runChestBone)runChestBase=runChestBone.rotation.x;if(runHeadBone)runHeadBase=runHeadBone.rotation.x;
   treadmillStage.add(runnerRoot);
   runnerMixer=new THREE.AnimationMixer(runnerRoot);
-  for(const clip of runnerGltf.animations){
-   const n=clip.name.toLowerCase();
-   if(n.includes('idle'))runnerActions.Idle=runnerMixer.clipAction(clip);
-   else if(n.includes('walk'))runnerActions.Walk=runnerMixer.clipAction(clip);
-   else if(n.includes('run'))runnerActions.Run=runnerMixer.clipAction(clip);
-  }
-  if(!runnerActions.Idle||!runnerActions.Walk||!runnerActions.Run)throw new Error('Koşucu GLB dosyasında Idle, Walk ve Run animasyonları bulunamadı.');
-  Object.values(runnerActions).forEach(action=>{action.enabled=true;action.setLoop(THREE.LoopRepeat);});
+  const runClip=runnerGltf.animations.find(clip=>clip.name.toLowerCase().includes('run'))||runnerGltf.animations[0];
+  if(!runClip)throw new Error('Koşucu GLB dosyasında oynatılabilir koşu animasyonu bulunamadı.');
+  // This CC0 character ships with one seamless in-place run loop; reuse that
+  // genuine clip for all speed states and vary its playback rate with the slider.
+  const runAction=runnerMixer.clipAction(runClip);
+  runnerActions.Idle=runAction;runnerActions.Walk=runAction;runnerActions.Run=runAction;
+  runAction.enabled=true;runAction.setLoop(THREE.LoopRepeat);
   runnerRoot.visible=false;treadmillStage.visible=false;
-  runLoaded=true;setRunStatus('Hazır: riglenmiş koşucu, gerçek koşu bandı ve Idle/Walk/Run animasyonları yüklendi.');
+  runLoaded=true;setRunStatus('Hazır: gerçek koşu bandı ve rigli koşucu yüklendi. Tekrarlanan koşu animasyonu hız ayarına bağlandı.');
  }catch(error){
   console.error('Running simulation assets failed',error);
   setRunStatus(error?.message||'3D koşu modelleri yüklenemedi. Ayrıntı tarayıcı konsolunda.');
