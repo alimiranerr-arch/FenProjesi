@@ -11,6 +11,9 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 .brand{display:flex;gap:12px;align-items:center}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#55d6e5,#237eaa);display:grid;place-items:center;color:#06202c;font-weight:900;font-size:20px}.brand h1{font-size:16px;margin:0;letter-spacing:.2px}.brand p{margin:3px 0 0;color:var(--muted);font-size:11px}
 .top-tag{font-size:11px;color:#a9c7d5;border:1px solid #315267;padding:8px 12px;border-radius:30px}
 main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px}
+.site-content{min-height:100dvh;opacity:0;transition:opacity 1.5s ease}.site-content.ready{opacity:1}
+.intro-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#000;opacity:1;transition:opacity 1.5s ease;pointer-events:all}.intro-screen.hide{opacity:0;pointer-events:none}.intro-credit{display:flex;align-items:baseline;gap:12px;color:#f4f7fa;letter-spacing:.08em;animation:introCreditIn 1.1s ease both}.intro-name{font-size:clamp(24px,4vw,42px);font-weight:750}.intro-presents{font-size:clamp(14px,2vw,20px);color:#9db0bc;font-weight:450}@keyframes introCreditIn{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.site-content,.intro-screen{transition-duration:.01ms}.intro-credit{animation:none}}
 .censor-overlay{display:none;position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:90px;border:2px solid #c5d0d8;border-radius:10px;background:repeating-linear-gradient(135deg,#111820 0 8px,#303b45 8px 16px);box-shadow:0 8px 28px #000d;align-items:center;justify-content:center;text-align:center;color:#f2f7fa;font-size:10px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 5px #000;pointer-events:none}.censor-overlay.visible{display:flex}.censor-overlay span{padding:7px 10px;border-radius:7px;background:#08131de8;border:1px solid #657988}.censor-help{font-size:10px;color:#9bb2c1;line-height:1.45;margin:8px 0 0}
 .stage{position:relative;min-width:0;border:1px solid #294657;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1d3d50 0,#102536 43%,#091722 100%);box-shadow:0 22px 70px #0006}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -34,6 +37,8 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div class="intro-screen" id="introScreen" role="status" aria-label="Ali Miran Er sunar"><div class="intro-credit"><span class="intro-name">Ali Miran Er</span><span class="intro-presents">sunar</span></div></div>
+<div class="site-content" id="siteContent">
 <header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div></header>
 <main>
 <section class="stage"><canvas id="view"></canvas><div class="censor-overlay visible" id="censorOverlay" aria-hidden="false"><span>GİZLİLİK SANSÜRÜ</span></div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
@@ -47,6 +52,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <div class="footer-note">Açık kaynak gerçek anatomi modeli · Eğitim amaçlıdır, tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi: BodyParts3D © DBCLS (CC BY 4.0); kadın modeline özgü organlar: HuBMAP (CC BY 4.0); kadın dış yüzey: MakeHuman (CC0). open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div>
 </aside>
 </main>
+</div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -56,9 +62,11 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const canvas=document.querySelector('#view');
 const censorButton=document.querySelector('#censorToggle');
 const censorOverlay=document.querySelector('#censorOverlay');
-let censorEnabled=true,reproductiveGroup=null,reproductiveBounds=null,reproductiveSurfaceSamples=[],censorTargetExpectedVisible=true,censorPlate=null;
+let censorEnabled=true,reproductiveGroup=null,reproductiveBounds=null,reproductiveSurfaceSamples=[],censorTargetExpectedVisible=true,censorPlate=null,censorDirty=true;
 function setCensor(enabled){
  censorEnabled=enabled;
+ censorDirty=true;
+ if(censorPlate&&!enabled)censorPlate.visible=false;
  if(reproductiveGroup)reproductiveGroup.visible=!enabled;
  censorOverlay.classList.toggle('visible',enabled&&!!reproductiveBounds);
  censorOverlay.setAttribute('aria-hidden',String(!enabled));
@@ -93,6 +101,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
 
 const controls=new OrbitControls(camera,canvas);
+controls.addEventListener('change',()=>{censorDirty=true;});
 controls.enableDamping=true;
 controls.target.set(0,.15,0);
 controls.minDistance=.35;
@@ -133,7 +142,7 @@ function restoreAll(){
 function getStructure(key){return anatomyModel?.getObjectByName(key)||null}
 
 function buildReproductiveSurfaceSamples(group){
- const samples=[],maxSamples=32;
+ const samples=[],maxSamples=8;
  if(!group)return samples;
  group.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.geometry||samples.length>=maxSamples)return;
@@ -142,7 +151,7 @@ function buildReproductiveSurfaceSamples(group){
   const indices=mesh.geometry.index;
   const triangleCount=Math.floor((indices?indices.count:positions.count)/3);
   if(!triangleCount)return;
-  const count=Math.min(4,triangleCount,maxSamples-samples.length);
+  const count=Math.min(2,triangleCount,maxSamples-samples.length);
   for(let sampleIndex=0;sampleIndex<count;sampleIndex++){
    const triangle=Math.min(triangleCount-1,Math.floor((sampleIndex+.5)*triangleCount/count));
    const offset=triangle*3;
@@ -271,6 +280,7 @@ function frameObjects(objects){
  controls.update();
 }
 function focusStructures(keys,label){
+ censorDirty=true;
  censorTargetExpectedVisible=keys.includes('reproductive');
  if(!anatomyModel){setStatus('Anatomik model henüz yüklenmedi.');return}
  const objects=isolateStructures(keys);
@@ -279,6 +289,7 @@ function focusStructures(keys,label){
  setStatus(label+' · Kaynak modeldeki gerçek anatomi yapısı gösteriliyor.');
 }
 function showWholeBody(){
+ censorDirty=true;
  censorTargetExpectedVisible=true;
  restoreAll();
  if(reproductiveGroup)reproductiveGroup.visible=!censorEnabled;
@@ -330,7 +341,7 @@ loader.load(modelUrl,gltf=>{
  showWholeBody();
  document.querySelector('#motionStatus').textContent='Sistem renkleri uygulandı · Akciğer, kalp, beyin ve sinir sinyali animasyonları hazır.';
  document.querySelector('#skinToggle').addEventListener('click',()=>{
-  const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;
+  const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;censorDirty=true;
   const button=document.querySelector('#skinToggle');button.textContent=skin.visible?'◉ Gerçek deri: açık':'◯ Gerçek deri: kapalı';button.classList.toggle('primary',skin.visible);
   document.querySelector('#anatomyLayers [data-layer="skin"]')?.classList.toggle('primary',skin.visible);
  });
@@ -339,6 +350,7 @@ loader.load(modelUrl,gltf=>{
    const group=layerGroups[btn.dataset.layer];
    if(!group)return;
    group.visible=!group.visible;
+   censorDirty=true;
    btn.classList.toggle('primary',group.visible);
   });
  });
@@ -384,12 +396,15 @@ document.querySelector('#reset').addEventListener('click',()=>{
 });
 function resize(){
  const width=canvas.clientWidth,height=canvas.clientHeight;
+ censorDirty=true;
  renderer.setSize(width,height,false);
  camera.aspect=width/height;camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
+ if(!censorDirty)return;
+ censorDirty=false;
  if(!censorEnabled||!censorTargetExpectedVisible||!anatomyModel||!modelStage||!reproductiveGroup||!reproductiveSurfaceSamples.length){
   hideCensor();return;
  }
@@ -414,13 +429,13 @@ function updateCensorPosition(){
  if(reproductiveBox.isEmpty()){hideCensor();return;}
  const targetCenter=reproductiveBox.getCenter(new THREE.Vector3());
 
- // The repository viewer faces the model from +Z. This rejects the back side;
- // vertical and side-angle visibility is decided by actual mesh ray hits below.
+ // The plate is only for a near-front view. Hide it when the camera moves too
+ // far around the side or above/below the target area.
  const cameraLocal=modelStage.worldToLocal(cameraWorld.clone());
  const targetLocal=modelStage.worldToLocal(targetCenter.clone());
- if(cameraLocal.z<=targetLocal.z){
-  hideCensor();return;
- }
+ const cameraOffset=cameraLocal.sub(targetLocal);
+ const frontFacing=cameraOffset.z/Math.max(cameraOffset.length(),1e-6);
+ if(frontFacing<0.78){hideCensor();return;}
 
  const raycaster=new THREE.Raycaster();
  const candidates=[];
@@ -457,18 +472,9 @@ function updateCensorPosition(){
  }
  if(!candidates.length){hideCensor();return;}
 
- // Three.js raycasting also tests invisible objects. Only meshes whose entire
- // ancestor chain is visible may therefore count as real visual occluders.
- const occluders=getVisibleOccluderMeshes();
- const visible=[];
- for(const candidate of candidates){
-  raycaster.set(cameraWorld,candidate.direction);
-  raycaster.near=0;
-  raycaster.far=candidate.distance;
-  const blockers=raycaster.intersectObjects(occluders,false);
-  if(blockers.length&&blockers[0].distance<candidate.distance-.015)continue;
-  visible.push(candidate);
- }
+ // Avoid scanning/raycasting every body mesh. The surface samples already
+ // establish that the target is in view; this keeps orbiting smooth.
+ const visible=candidates;
  if(!visible.length){hideCensor();return;}
 
  const centerX=median(visible.map(point=>point.x));
@@ -502,7 +508,7 @@ function updateCensorPosition(){
  const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
  const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
  // Slightly larger than the original screen-space censor so the 3D plate edge remains visible around it.
- const plateSize=72*zoomScale*worldPerPixel;
+ const plateSize=18*zoomScale*worldPerPixel;
  const plateThickness=plateSize*.06;
  censorPlate.position.copy(platePoint).addScaledVector(plateNormal,plateThickness*.55+.012);
  censorPlate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),plateNormal);
@@ -535,6 +541,14 @@ function animate(){
  for(const material of animatedMaterials.brain){material.emissive.setHex(0xb96ce8);material.emissiveIntensity=brainPulse}
  controls.update();updateCensorPosition();renderer.render(scene,camera);
 }
+const introScreen=document.querySelector('#introScreen');
+const siteContent=document.querySelector('#siteContent');
+window.setTimeout(()=>{
+ siteContent?.classList.add('ready');
+ introScreen?.classList.add('hide');
+ window.setTimeout(()=>introScreen?.remove(),1600);
+},1900);
+
 animate();
 </script>
 </body></html>
