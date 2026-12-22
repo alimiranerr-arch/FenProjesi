@@ -54,6 +54,19 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
  });
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+window.addEventListener('error',function(event){
+ const status=document.getElementById('anatomyLoadStatus');
+ if(status)status.textContent='3D başlatma hatası: '+(event.message||'JavaScript modülü yüklenemedi.');
+ console.error('FenProjesi global error:',event.message,event.filename,event.lineno);
+});
+window.addEventListener('unhandledrejection',function(event){
+ const status=document.getElementById('anatomyLoadStatus');
+ const reason=event.reason&&event.reason.message?event.reason.message:String(event.reason||'Bilinmeyen hata');
+ if(status)status.textContent='3D yükleme hatası: '+reason;
+ console.error('FenProjesi promise error:',event.reason);
+});
+</script>
 </head>
 <body>
 <div class="intro-screen" id="introScreen" role="status" aria-label="Ali Miran Er sunar"><div class="intro-credit"><span class="intro-name">Ali Miran Er</span><span class="intro-presents">sunar</span></div></div>
