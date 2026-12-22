@@ -465,14 +465,14 @@ function runRightArm(){
  raiseButton.disabled=true;raiseButton.textContent='◌ Sinyal iletiliyor…';
  neuroStatus.innerHTML='<strong>1/3 · Motor korteks etkin</strong><br>Beyinden omuriliğe ve sağ kol sinir yoluna sinyal ilerliyor.';
  if(modelSkin)modelSkin.visible=false;
- if(modelBrain)modelBrain.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set(0x9c3c70);o.material.emissiveIntensity=.85;}}});
+ for(const neuralPart of [modelBrain,modelSpinalCord])if(neuralPart)neuralPart.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set(0x9c3c70);o.material.emissiveIntensity=.85;}}});
  if(modelSignal)modelSignal.visible=true;if(modelSignalTube)modelSignalTube.visible=true;
 }
 raiseButton.addEventListener('click',runRightArm);
 
 
 // --- Hazır anatomik 3D model: open-anatomy-3d (CC BY 4.0) ---
-let anatomyModel=null,modelArmPivot=null,modelSkin=null,modelBrain=null,modelSignal=null,modelSignalPath=null,modelSignalTube=null;
+let anatomyModel=null,modelArmPivot=null,modelSkin=null,modelBrain=null,modelSignal=null,modelSignalPath=null,modelSignalTube=null,modelSpinalCord=null;
 const anatomyLoadStatus=document.querySelector('#anatomyLoadStatus');
 const anatomyLayerGroups={};
 const anatomyLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -495,6 +495,7 @@ anatomyLoader.load(anatomyUrl,gltf=>{
   }
  });
  modelBrain=anatomyModel.getObjectByName('brain');
+ modelSpinalCord=anatomyModel.getObjectByName('spinal_cord');
  const brainstem=anatomyModel.getObjectByName('brainstem');
  const cerebellum=anatomyModel.getObjectByName('cerebellum');
  if(modelBrain){
@@ -569,7 +570,7 @@ if(armPhase!=='idle'){
  }else if(armPhase==='holding'&&elapsed>1.25){armPhase='returning';armStart=nt;armFrom=modelArmPivot?modelArmPivot.rotation.z:0;armTo=0;neuroStatus.innerHTML='Kol başlangıç konumuna dönüyor…';}
  else if(armPhase==='returning'){
   const p=Math.min(1,elapsed/1.25),ease=p*p*(3-2*p);if(modelArmPivot)modelArmPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
-  if(p>=1){armPhase='idle';raiseButton.disabled=false;raiseButton.textContent='▶ Tekrar sağ kolu kaldır';neuroStatus.textContent='Beklemede · Hareket tamamlandı; kol başlangıç konumunda.';nerveSignal.visible=false;brainPulse.visible=false;armSignal.visible=false;brainLabel.style.opacity='0';motorRegion.material=motorMat;if(modelSignal)modelSignal.visible=false;if(modelSignalTube)modelSignalTube.visible=false;if(modelSkin)modelSkin.visible=true;if(modelBrain)modelBrain.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.emissive){m.emissive.set(0x000000);m.emissiveIntensity=0;}});}});}
+  if(p>=1){armPhase='idle';raiseButton.disabled=false;raiseButton.textContent='▶ Tekrar sağ kolu kaldır';neuroStatus.textContent='Beklemede · Hareket tamamlandı; kol başlangıç konumunda.';nerveSignal.visible=false;brainPulse.visible=false;armSignal.visible=false;brainLabel.style.opacity='0';motorRegion.material=motorMat;if(modelSignal)modelSignal.visible=false;if(modelSignalTube)modelSignalTube.visible=false;if(modelSkin)modelSkin.visible=true;for(const neuralPart of [modelBrain,modelSpinalCord])if(neuralPart)neuralPart.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.emissive){m.emissive.set(0x000000);m.emissiveIntensity=0;}});}});}
  }
  const wave=.5+.5*Math.sin(nt*12);nerveSignal.scale.setScalar(.045+wave*.025);brainPulse.scale.setScalar(.05+wave*.025);armSignal.scale.setScalar(.04+wave*.02);
 }
