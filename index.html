@@ -68,6 +68,9 @@ function setCensor(enabled){
  censorDirty=true;
  if(censorPlate&&!enabled)censorPlate.visible=false;
  if(reproductiveGroup)reproductiveGroup.visible=!enabled;
+ // Keep enough camera distance for the censor panel to cover the target.
+ controls.minDistance=enabled?7.5:.35;
+ controls.update();
  censorOverlay.classList.toggle('visible',enabled&&!!reproductiveBounds);
  censorOverlay.setAttribute('aria-hidden',String(!enabled));
  censorButton.textContent=enabled?'▧ Sansür: açık':'▧ Sansür: kapalı';
@@ -275,7 +278,7 @@ function frameObjects(objects){
  camera.near=Math.max(.01,distance/100);
  camera.far=Math.max(100,distance*30);
  camera.updateProjectionMatrix();
- controls.minDistance=Math.max(.12,radius*.65);
+ controls.minDistance=Math.max(censorEnabled?7.5:.12,radius*.65);
  controls.maxDistance=Math.max(18,radius*12);
  controls.update();
 }
@@ -296,7 +299,7 @@ function showWholeBody(){
  if(modelStage){
   controls.target.set(0,.15,0);
   camera.position.set(0,1.25,10.8);
-  controls.minDistance=.35;controls.maxDistance=18;controls.update();
+  controls.minDistance=censorEnabled?7.5:.35;controls.maxDistance=18;controls.update();
  }
  setStatus('Hazır anatomi modeli yüklendi · 140 adlandırılmış erkek anatomi yapısı.');
 }
