@@ -342,6 +342,11 @@ html[data-theme="mono"] .legend{background:#111e!important;border-color:#fff8!im
 html[data-theme="mono"] .stage-title h2,html[data-theme="mono"] .stage-title p,
 html[data-theme="mono"] .hint strong{color:#fff!important}
 
+
+html[data-theme="mono"] .stage{background:#222!important}
+html[data-theme="mono"] #view{filter:grayscale(1)!important}
+html[data-theme="mono"] .legend{background:#111!important;color:#fff!important;border-color:#fff!important}
+html[data-theme="mono"] .dot{filter:grayscale(1)!important}
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
@@ -1015,10 +1020,13 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 <script>
 (()=>{
+ const root=document.documentElement;
  const toggle=document.getElementById('themeToggle');
  if(!toggle)return;
  toggle.addEventListener('click',()=>{
-  const enabled=document.documentElement.classList.toggle('mono-mode');
+  const enabled=root.getAttribute('data-theme')!=='mono';
+  if(enabled)root.setAttribute('data-theme','mono');
+  else root.removeAttribute('data-theme');
   toggle.textContent=enabled?'Renkli görünüme dön':'Siyah-beyaz görünüm';
   toggle.setAttribute('aria-pressed',String(enabled));
  });
