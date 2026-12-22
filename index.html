@@ -301,6 +301,45 @@ button:focus-visible,input:focus-visible{outline:3px solid #c16b49;outline-offse
 .control-tab{border-radius:12px}
 .organ{border:1px solid #e9e3d8}
 
+
+/* Köşe düzeltmesi: tüm görünür arayüz öğelerinde tutarlı yuvarlatma */
+header .brand-mark{border-radius:50%!important}
+.stage{border-radius:20px!important;overflow:hidden}
+.stage-title,.hint,.legend,.run-stage-label{border-radius:14px!important}
+.card,.control-nav,.control-tab,.tab,.action,.organ,.neuro-status,
+.neuron-panel,.neuron-svg,.run-meter,.fact,.theme-toggle{
+  border-radius:12px!important
+}
+.organ{overflow:hidden}
+.fact{border-top-left-radius:0!important;border-bottom-left-radius:0!important}
+.header-tools{display:flex;align-items:center;gap:12px}
+.theme-toggle{border:1px solid #aeb8b0;background:#fffdf8;color:#273a32;padding:10px 14px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:#eee9de}
+@media(max-width:650px){.header-tools .top-tag{display:none}.header-tools{gap:0}.theme-toggle{padding:9px 10px;font-size:10px}header{padding:0 12px!important}}
+/* İsteğe bağlı tam siyah-beyaz tema */
+html[data-theme="mono"],html[data-theme="mono"] body{background:#f4f4f4!important;color:#111!important}
+html[data-theme="mono"] header,html[data-theme="mono"] .card,html[data-theme="mono"] .control-nav{background:#fff!important;border-color:#222!important;color:#111!important}
+html[data-theme="mono"] .brand h1,html[data-theme="mono"] .brand p,
+html[data-theme="mono"] .card h3,html[data-theme="mono"] .info-title,
+html[data-theme="mono"] .info-copy,html[data-theme="mono"] .muted,
+html[data-theme="mono"] .footer-note{color:#222!important}
+html[data-theme="mono"] .brand-mark{background:#111!important;color:#fff!important;border-color:#111!important}
+html[data-theme="mono"] .top-tag{background:#fff!important;color:#111!important;border-color:#222!important}
+html[data-theme="mono"] .control-tab,html[data-theme="mono"] .tab,
+html[data-theme="mono"] .action,html[data-theme="mono"] .organ,
+html[data-theme="mono"] .theme-toggle{background:#f4f4f4!important;color:#111!important;border:1px solid #777!important}
+html[data-theme="mono"] .control-tab.active,html[data-theme="mono"] .tab.active,
+html[data-theme="mono"] .action.primary{background:#111!important;color:#fff!important;border-color:#111!important}
+html[data-theme="mono"] .organ b,html[data-theme="mono"] .run-speed output,
+html[data-theme="mono"] .neuro-status strong{color:#111!important}
+html[data-theme="mono"] .fact,html[data-theme="mono"] .neuro-status,
+html[data-theme="mono"] .neuron-panel{background:#eee!important;color:#222!important;border-color:#777!important}
+html[data-theme="mono"] .stage{border:2px solid #111!important}
+html[data-theme="mono"] .stage-title,html[data-theme="mono"] .hint,
+html[data-theme="mono"] .legend{background:#111e!important;border-color:#fff8!important;color:#fff!important}
+html[data-theme="mono"] .stage-title h2,html[data-theme="mono"] .stage-title p,
+html[data-theme="mono"] .hint strong{color:#fff!important}
+
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
@@ -339,7 +378,7 @@ window.addEventListener('unhandledrejection',function(event){
 <body>
 <div class="intro-screen" id="introScreen" role="status" aria-label="Ali Miran Er sunar"><div class="intro-credit"><span class="intro-name">Ali Miran Er</span><span class="intro-presents">sunar</span></div></div><div class="intro-thanks-overlay" id="introThanks" aria-label="Özel teşekkür"><strong>Özel teşekkür</strong><span>Ege Tuna KÖSECİ</span><span>Ahmet Ensar</span></div>
 <div class="site-content" id="siteContent">
-<header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div></header>
+<header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="header-tools"><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div><button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">Siyah-beyaz görünüm</button></div></header>
 <main>
 <section class="stage"><canvas id="view"></canvas><div class="sweat-drop d1"></div><div class="sweat-drop d2"></div><div class="sweat-drop d3"></div><div class="run-stage-label" id="runStageLabel">KOŞU SİMÜLASYONU</div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
 <aside class="side"><nav class="control-nav" aria-label="Kontrol kategorileri"><button class="control-tab active" type="button" data-panel="explore" aria-pressed="true"><span>Keşfet</span><small>Sistemler ve organlar</small></button><button class="control-tab" type="button" data-panel="motion" aria-pressed="false"><span>Simülasyon</span><small>Koşu ve hareket</small></button><button class="control-tab" type="button" data-panel="anatomy" aria-pressed="false"><span>Anatomi</span><small>Katmanlar ve beyin</small></button></nav><div class="control-pages"><div class="control-page active" data-page="explore" ><section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
@@ -968,6 +1007,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   pages.forEach(page=>{const active=page.dataset.page===target;page.hidden=!active;page.classList.toggle('active',active);});
   const scroll=document.querySelector('.control-pages');if(scroll)scroll.scrollTop=0;
  }));
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const toggle=document.getElementById('themeToggle');
+ if(!toggle)return;
+ toggle.addEventListener('click',()=>{
+  const mono=document.documentElement.dataset.theme!=='mono';
+  if(mono){document.documentElement.dataset.theme='mono';toggle.textContent='Renkli görünüme dön';toggle.setAttribute('aria-pressed','true');}
+  else{delete document.documentElement.dataset.theme;toggle.textContent='Siyah-beyaz görünüm';toggle.setAttribute('aria-pressed','false');}
+ });
 });
 </script>
 
