@@ -506,13 +506,22 @@ async function loadRunAssets(){
   const center=bounds.getCenter(new THREE.Vector3());
   treadmillStage.position.set(-center.x,-bounds.min.y,-center.z);
   treadmillStage.scale.setScalar(1.25);
+  // Isolate the belt's texture: some GLB meshes share one material/map.
+  // Never animate a texture used by the frame or side panels.
+  treadmillBeltMaterial=null;
   treadmillGltf.scene.traverse(object=>{
-   if(!object.isMesh)return;
-   if(/belt|tread|band/i.test(object.name)&&object.material?.map){
-    treadmillBeltMaterial=object.material;
-    const map=treadmillBeltMaterial.map;
-    map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;
-   }
+   if(!object.isMesh||!/^(belt|treadmill.?belt|running.?belt|conveyor.?belt|band)$/i.test(object.name.trim()))return;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   const index=materials.findIndex(material=>material?.map);
+   if(index<0)return;
+   const isolatedMaterial=materials[index].clone();
+   isolatedMaterial.map=materials[index].map.clone();
+   isolatedMaterial.map.wrapS=THREE.RepeatWrapping;
+   isolatedMaterial.map.wrapT=THREE.RepeatWrapping;
+   isolatedMaterial.map.needsUpdate=true;
+   materials[index]=isolatedMaterial;
+   object.material=Array.isArray(object.material)?materials:isolatedMaterial;
+   treadmillBeltMaterial=isolatedMaterial;
   });
   runLoaded=true;
   treadmillStage.visible=true;
