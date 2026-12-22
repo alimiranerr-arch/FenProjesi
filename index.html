@@ -333,17 +333,20 @@ function updateCensorPosition(){
  const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
  const bodyCenter=bodyBounds.getCenter(new THREE.Vector3());
  const cameraDirection=cameraWorld.clone().sub(bodyCenter).normalize();
- // A steep overhead/underneath view does not show the front-facing privacy
- // region reliably, so hide the panel instead of leaving it floating on screen.
- if(Math.abs(cameraDirection.y)>0.48){
+ // Evaluate the viewing angle in the imported model's own coordinate system.
+ // Hide the overlay for steep top/bottom views, where the front pelvis area is not visible.
+ const modelOrigin=modelStage.localToWorld(new THREE.Vector3(0,0,0));
+ const modelUp=modelStage.localToWorld(new THREE.Vector3(0,1,0)).sub(modelOrigin).normalize();
+ const verticalView=Math.abs(cameraDirection.dot(modelUp));
+ if(verticalView>0.34){
   censorOverlay.classList.remove('visible');return;
  }
- const viewSide=cameraWorld.sub(bodyCenter);
- viewSide.y=0;
+ const viewSide=cameraWorld.clone().sub(bodyCenter);
+ viewSide.addScaledVector(modelUp,-viewSide.dot(modelUp));
  const frontPoint=modelStage.localToWorld(new THREE.Vector3(0,0,1));
- const modelOrigin=modelStage.localToWorld(new THREE.Vector3(0,0,0));
- const frontDirection=frontPoint.sub(modelOrigin).setY(0).normalize();
- if(viewSide.lengthSq()<1e-8||viewSide.normalize().dot(frontDirection)<0.12){
+ const frontDirection=frontPoint.sub(modelOrigin);
+ frontDirection.addScaledVector(modelUp,-frontDirection.dot(modelUp)).normalize();
+ if(viewSide.lengthSq()<1e-8||viewSide.normalize().dot(frontDirection)<0.28){
   censorOverlay.classList.remove('visible');return;
  }
  const projected=pelvisAnchor.clone().project(camera);
