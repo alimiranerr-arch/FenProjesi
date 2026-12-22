@@ -317,6 +317,8 @@ header .brand-mark{border-radius:50%!important}
 .theme-toggle:hover{background:#eee9de}
 @media(max-width:650px){.header-tools .top-tag{display:none}.header-tools{gap:0}.theme-toggle{padding:9px 10px;font-size:10px}header{padding:0 12px!important}}
 /* İsteğe bağlı tam siyah-beyaz tema */
+html.mono-mode{filter:grayscale(1)!important;background:#fff!important}
+html.mono-mode body{background:#fff!important}
 html[data-theme="mono"],html[data-theme="mono"] body{background:#f4f4f4!important;color:#111!important}
 html[data-theme="mono"] header,html[data-theme="mono"] .card,html[data-theme="mono"] .control-nav{background:#fff!important;border-color:#222!important;color:#111!important}
 html[data-theme="mono"] .brand h1,html[data-theme="mono"] .brand p,
@@ -1012,15 +1014,15 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 <script>
-document.addEventListener('DOMContentLoaded',()=>{
+(()=>{
  const toggle=document.getElementById('themeToggle');
  if(!toggle)return;
  toggle.addEventListener('click',()=>{
-  const mono=document.documentElement.dataset.theme!=='mono';
-  if(mono){document.documentElement.dataset.theme='mono';toggle.textContent='Renkli görünüme dön';toggle.setAttribute('aria-pressed','true');}
-  else{delete document.documentElement.dataset.theme;toggle.textContent='Siyah-beyaz görünüm';toggle.setAttribute('aria-pressed','false');}
+  const enabled=document.documentElement.classList.toggle('mono-mode');
+  toggle.textContent=enabled?'Renkli görünüme dön':'Siyah-beyaz görünüm';
+  toggle.setAttribute('aria-pressed',String(enabled));
  });
-});
+})();
 </script>
 
 </body></html>
