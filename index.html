@@ -45,7 +45,7 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
   const thanks=document.getElementById('introThanks');
   if(thanks)thanks.remove();
   window.setTimeout(()=>intro.remove(),2250);
- },10000);
+ },4500);
  window.addEventListener('error',event=>{
   const status=document.getElementById('anatomyLoadStatus');
   if(status)status.textContent='Uygulama hatası: '+(event.message||'JavaScript yüklenemedi');
