@@ -37,15 +37,18 @@ main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr)
 <aside class="side">
 <section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Maket görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
 <section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
+<section class="card"><h3>HAZIR 3D ANATOMİ MODELİ</h3><div class="muted" id="anatomyLoadStatus">147 yapılı anatomik model yükleniyor…</div><div class="actions" id="anatomyLayers" style="margin-top:10px"><button class="action" data-layer="skin">Deri</button><button class="action" data-layer="skeleton">İskelet</button><button class="action" data-layer="muscles">Kaslar</button><button class="action" data-layer="organs">Organlar</button><button class="action" data-layer="vessels">Damarlar</button><button class="action" data-layer="nerves">Sinirler</button></div><p class="muted" style="margin:9px 0 0">Hazır anatomik model: beyin, beyincik, beyin sapı, omurilik, organlar, damarlar, kaslar ve kemikler ayrı seçilebilir katmanlardır.</p></section>
 <section class="card"><h3>BEYİN VE HAREKET LABORATUVARI</h3><div class="neuro-controls"><div class="muted">Motor korteksten omuriliğe ve sağ kol sinirlerine ilerleyen örnek sinyal akışını izle.</div><button class="action primary" id="raiseRightArm">▶ Sağ kolu kaldır</button><div class="neuro-status" id="neuroStatus" aria-live="polite">Beklemede · Sağ kol hareket komutu bekliyor.</div><div class="muted">Bu aşama, beyin ve sinir iletimini eğitim amacıyla görselleştiren bir simülasyondur; gerçek biyolojik sinyal ölçümü değildir.</div></div></section>
 <section class="card"><h3>ETKİLEŞİM</h3><div class="actions"><button class="action primary" id="breath">▶ Nefes aldır</button><button class="action" id="reset">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Modelin gözleri imleci takip eder ve belirli aralıklarla göz kırpar. Fareyle modeli döndürebilirsin.</p></section>
 <section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
-<div class="footer-note">Eğitim amaçlı şematik 3D model · Tıbbi tanı amacı taşımaz</div>
+<div class="footer-note">Eğitim amaçlı şematik 3D model · Tıbbi tanı amacı taşımaz</div><div class="footer-note">Anatomi modeli: BodyParts3D © DBCLS; HuBMAP ve MakeHuman kaynakları. open-anatomy-3d tarafından uyarlanmıştır · CC BY 4.0 · <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noreferrer" style="color:#8ddde7">Kaynak ve lisans</a></div>
 </aside>
 </main>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.fog=new THREE.Fog(0x102536,13,27);
 const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.25,10.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -457,13 +460,91 @@ const armClock=new THREE.Clock();
 const raiseButton=document.querySelector('#raiseRightArm'),neuroStatus=document.querySelector('#neuroStatus');
 function runRightArm(){
  if(armPhase!=='idle')return;
- armPhase='signal';armStart=armClock.elapsedTime;armFrom=armPivot.rotation.z;armTo=1.22;
+ if(!anatomyModel||!modelArmPivot){neuroStatus.textContent='Anatomik model henüz yüklenmedi. Birkaç saniye sonra tekrar dene.';return;}
+ armPhase='signal';armStart=armClock.elapsedTime;armFrom=modelArmPivot.rotation.z;armTo=-1.05;
  raiseButton.disabled=true;raiseButton.textContent='◌ Sinyal iletiliyor…';
- neuroStatus.innerHTML='<strong>1/3 · Motor korteks etkin</strong><br>Komut omurilik ve sağ kol sinirlerine aktarılıyor.';
- motorRegion.material=mat(0xffe08a,.25);brainLabel.style.opacity='1';
- nerveSignal.visible=true;brainPulse.visible=true;armSignal.visible=true;
+ neuroStatus.innerHTML='<strong>1/3 · Motor korteks etkin</strong><br>Beyinden omuriliğe ve sağ kol sinir yoluna sinyal ilerliyor.';
+ if(modelSkin)modelSkin.visible=false;
+ if(modelBrain)modelBrain.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set(0x9c3c70);o.material.emissiveIntensity=.85;}}});
+ if(modelSignal)modelSignal.visible=true;
 }
 raiseButton.addEventListener('click',runRightArm);
+
+
+// --- Hazır anatomik 3D model: open-anatomy-3d (CC BY 4.0) ---
+let anatomyModel=null,modelArmPivot=null,modelSkin=null,modelBrain=null,modelSignal=null,modelSignalPath=null;
+const anatomyLoadStatus=document.querySelector('#anatomyLoadStatus');
+const anatomyLayerGroups={};
+const anatomyLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const anatomyUrl='https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb';
+anatomyLoader.load(anatomyUrl,gltf=>{
+ anatomyModel=gltf.scene;
+ const modelStage=new THREE.Group();scene.add(modelStage);modelStage.add(anatomyModel);
+ // Model dimensions are metres, Y-up, feet at y=0; scale to the existing stage.
+ modelStage.scale.setScalar(4.2);modelStage.position.set(0,-3.8,0);
+ anatomyModel.updateMatrixWorld(true);
+ for(const layer of ['skin','skeleton','muscles','organs','vessels','nerves']){
+  anatomyLayerGroups[layer]=anatomyModel.getObjectByName(layer);
+ }
+ modelSkin=anatomyModel.getObjectByName('skin');
+ if(modelSkin)modelSkin.traverse(o=>{
+  if(o.isMesh){
+   const materials=Array.isArray(o.material)?o.material:[o.material];
+   const clones=materials.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.22;c.depthWrite=false;return c;});
+   o.material=Array.isArray(o.material)?clones:clones[0];
+  }
+ });
+ modelBrain=anatomyModel.getObjectByName('brain');
+ const brainstem=anatomyModel.getObjectByName('brainstem');
+ const cerebellum=anatomyModel.getObjectByName('cerebellum');
+ if(modelBrain){
+  modelBrain.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set(0x000000);o.material.emissiveIntensity=0;}}});
+ }
+ // Rotate the actual right-arm anatomical meshes together around the right shoulder landmark.
+ const shoulder=new THREE.Vector3(-.1648,1.394,-.0181);
+ const pivot=new THREE.Group();pivot.position.copy(shoulder);anatomyModel.add(pivot);
+ anatomyModel.updateMatrixWorld(true);
+ const keys=['deltoid_r','forearm_muscles_r','hand_muscles_r','shoulder_muscles_r','upper_arm_muscles_r','forearm_r','hand_r','humerus_r','arteries_arm_r','veins_arm_r'];
+ const candidates=keys.map(k=>anatomyModel.getObjectByName(k)).filter(Boolean);
+ const selected=candidates.filter(n=>!candidates.some(p=>p!==n&&p.getObjectByName(n.name)));
+ const saved=selected.map(node=>({node,world:node.matrixWorld.clone()}));
+ const inversePivot=pivot.matrixWorld.clone().invert();
+ for(const item of saved){
+  const local=inversePivot.clone().multiply(item.world);
+  if(item.node.parent)item.node.parent.remove(item.node);
+  pivot.add(item.node);
+  local.decompose(item.node.position,item.node.quaternion,item.node.scale);
+  item.node.updateMatrix();
+ }
+ pivot.rotation.order='XYZ';modelArmPivot=pivot;
+ const glowMat=new THREE.MeshBasicMaterial({color:0x7ef5ff});
+ const signalCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,1.68,.05),new THREE.Vector3(-.025,1.48,.045),
+  new THREE.Vector3(-.035,1.28,.04),new THREE.Vector3(-.08,1.34,.025),
+  new THREE.Vector3(-.1648,1.394,-.0181)
+ ]);
+ const signalTube=new THREE.Mesh(new THREE.TubeGeometry(signalCurve,48,.006,8,false),glowMat);
+ anatomyModel.add(signalTube);
+ modelSignalPath=signalCurve;
+ modelSignal=new THREE.Mesh(new THREE.SphereGeometry(.018,16,12),new THREE.MeshBasicMaterial({color:0x9cf8ff}));
+ modelSignal.visible=false;anatomyModel.add(modelSignal);
+ // Start with the internal anatomy visible through a translucent skin layer.
+ if(anatomyLayerGroups.muscles)anatomyLayerGroups.muscles.visible=false;
+ root.visible=false;neuro.visible=false;
+ anatomyLoadStatus.textContent='Hazır model yüklendi · 147 yapı · beyin, omurilik, organlar, damarlar ve sinirler.';
+ document.querySelectorAll('#anatomyLayers [data-layer]').forEach(btn=>{
+  const layer=btn.dataset.layer,group=anatomyLayerGroups[layer];
+  btn.classList.toggle('primary',!!group&&group.visible);
+  btn.addEventListener('click',()=>{
+   if(!group)return;
+   group.visible=!group.visible;
+   btn.classList.toggle('primary',group.visible);
+  });
+ });
+},undefined,error=>{
+ console.error('Anatomy model load failed',error);
+ anatomyLoadStatus.textContent='Model CDN üzerinden yüklenemedi. İnternet bağlantısını kontrol et; önceki 3D maket korundu.';
+});
 
 const allSystems=[resp,digest];
 const floor=mesh(new THREE.CircleGeometry(4.5,64),mat(0x17364a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-3.8;floor.position.z=-.4;
@@ -480,15 +561,15 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
 if(armPhase!=='idle'){
  const elapsed=nt-armStart;
  if(armPhase==='signal'){
-  const p=Math.min(1,elapsed/1.15);nerveSignal.position.copy(signalPath.getPointAt(p));
+  const p=Math.min(1,elapsed/1.15);if(modelSignal&&modelSignalPath)modelSignal.position.copy(modelSignalPath.getPointAt(p));
   if(p>=1){armPhase='lifting';armStart=nt;neuroStatus.innerHTML='<strong>2/3 · Sinir sinyali ulaştı</strong><br>Omuz ve dirsek eklemleri kontrollü biçimde hareket ediyor.';raiseButton.textContent='↗ Kol kaldırılıyor…';}
  }else if(armPhase==='lifting'){
-  const p=Math.min(1,elapsed/1.35),ease=p*p*(3-2*p);armPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
+  const p=Math.min(1,elapsed/1.35),ease=p*p*(3-2*p);if(modelArmPivot)modelArmPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
   if(p>=1){armPhase='holding';armStart=nt;neuroStatus.innerHTML='<strong>3/3 · Hareket tamamlandı</strong><br>Sağ kol kaldırıldı. Simülasyon kısa süre sonra başlangıç konumuna dönecek.';raiseButton.textContent='✓ Kol kaldırıldı';}
- }else if(armPhase==='holding'&&elapsed>1.25){armPhase='returning';armStart=nt;armFrom=armPivot.rotation.z;armTo=0;neuroStatus.innerHTML='Kol başlangıç konumuna dönüyor…';}
+ }else if(armPhase==='holding'&&elapsed>1.25){armPhase='returning';armStart=nt;armFrom=modelArmPivot?modelArmPivot.rotation.z:0;armTo=0;neuroStatus.innerHTML='Kol başlangıç konumuna dönüyor…';}
  else if(armPhase==='returning'){
-  const p=Math.min(1,elapsed/1.25),ease=p*p*(3-2*p);armPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
-  if(p>=1){armPhase='idle';raiseButton.disabled=false;raiseButton.textContent='▶ Tekrar sağ kolu kaldır';neuroStatus.textContent='Beklemede · Hareket tamamlandı; kol başlangıç konumunda.';nerveSignal.visible=false;brainPulse.visible=false;armSignal.visible=false;brainLabel.style.opacity='0';motorRegion.material=motorMat;}
+  const p=Math.min(1,elapsed/1.25),ease=p*p*(3-2*p);if(modelArmPivot)modelArmPivot.rotation.z=THREE.MathUtils.lerp(armFrom,armTo,ease);
+  if(p>=1){armPhase='idle';raiseButton.disabled=false;raiseButton.textContent='▶ Tekrar sağ kolu kaldır';neuroStatus.textContent='Beklemede · Hareket tamamlandı; kol başlangıç konumunda.';nerveSignal.visible=false;brainPulse.visible=false;armSignal.visible=false;brainLabel.style.opacity='0';motorRegion.material=motorMat;if(modelSignal)modelSignal.visible=false;if(modelSkin)modelSkin.visible=true;}
  }
  const wave=.5+.5*Math.sin(nt*12);nerveSignal.scale.setScalar(.045+wave*.025);brainPulse.scale.setScalar(.05+wave*.025);armSignal.scale.setScalar(.04+wave*.02);
 }
