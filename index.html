@@ -443,7 +443,8 @@ function updateCensorPosition(){
  const verticalFacing=Math.abs(viewOffset.y)/viewLength;
 
  // Show only from the front, not from the back, side, or steep top/bottom angles.
- if(frontFacing<0.62||verticalFacing>0.68){hideCensor();return;}
+ // Keep the censor visible from side angles too; hide only when viewing from behind or almost directly above/below.
+ if(frontFacing< -0.15||verticalFacing>0.92){hideCensor();return;}
 
  const projected=targetCenter.clone().project(camera);
  if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1){
