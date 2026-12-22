@@ -498,8 +498,11 @@ function updateCensorPosition(){
  const towardCamera=cameraWorld.clone().sub(platePoint).normalize();
  if(plateNormal.dot(towardCamera)<0)plateNormal.negate();
  const surfaceDistance=cameraWorld.distanceTo(platePoint);
+ const cameraDistance=camera.position.distanceTo(controls.target);
+ const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
  const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
- const plateSize=148*worldPerPixel;
+ // Slightly larger than the original screen-space censor so the 3D plate edge remains visible around it.
+ const plateSize=148*zoomScale*worldPerPixel;
  const plateThickness=plateSize*.06;
  censorPlate.position.copy(platePoint).addScaledVector(plateNormal,plateThickness*.55+.012);
  censorPlate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),plateNormal);
@@ -510,8 +513,6 @@ function updateCensorPosition(){
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
  const leftOnStage=originX+(centerX*.5+.5)*canvas.clientWidth;
  const topOnStage=originY+(-centerY*.5+.5)*canvas.clientHeight;
- const cameraDistance=camera.position.distanceTo(controls.target);
- const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
  const width=132*zoomScale,height=112*zoomScale;
  const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
  const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+12*zoomScale));
