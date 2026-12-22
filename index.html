@@ -173,6 +173,67 @@ for(const side of [-1,1]){
  sphere(faceDetail,[side*.105,2.45,.582],[.018,.035,.012],mat(0x263e4c,.5),16);
 }
 
+
+// --- Ek anatomik katman: omurga, alveoller, dalak, damar bağlantıları ---
+const spineMat=mat(0xc5d2d0,.58),alveoliMat=mat(0xeaa0a4,.42),softTissue=mat(0xb96c63,.5);
+const skeleton=new THREE.Group();root.add(skeleton);
+// Vertebral column behind the organs, with individual vertebrae and discs.
+for(let i=0;i<15;i++){
+ const y=1.55-i*.245;
+ sphere(skeleton,[0,y,-.34],[.14,.105,.12],spineMat,20);
+ sphere(skeleton,[0,y-.12,-.34],[.105,.035,.095],mat(0x9eaaa9,.65),16);
+ for(const side of [-1,1]){
+  tube(skeleton,[[side*.06,y,-.34],[side*.17,y-.04,-.34],[side*.2,y-.12,-.32]],.025,spineMat);
+ }
+}
+// More visible lung fissures and small airway tips.
+for(const side of [-1,1]){
+ tube(resp,[[side*.22,.46,.48],[side*.48,.27,.53],[side*.77,.18,.46]],.018,mat(0xa94f5b,.5));
+ tube(resp,[[side*.28,-.12,.49],[side*.52,-.28,.51],[side*.73,-.43,.43]],.018,mat(0xa94f5b,.5));
+}
+// Alveoli cluster: a magnified educational cluster near the right lung.
+const alveoli=new THREE.Group();resp.add(alveoli);alveoli.position.set(.93,-.48,.58);
+tube(alveoli,[[0,.18,0],[.12,.08,0],[.2,0,0]],.025,blue);
+for(let i=0;i<11;i++){
+ const a=i*Math.PI*2/11,rad=.105+(i%3)*.025;
+ sphere(alveoli,[.2+Math.cos(a)*rad,Math.sin(a)*rad,0],[.075,.07,.065],alveoliMat,16);
+}
+sphere(alveoli,[.2,0,0],[.08,.075,.07],alveoliMat,16);
+// Kidney hilum and renal vessels.
+for(const side of [-1,1]){
+ tube(kidneys,[[side*.58,-.42,.08],[side*.47,-.42,.16],[side*.32,-.36,.22]],.025,vesselRed);
+ tube(kidneys,[[side*.58,-.48,.08],[side*.46,-.5,.16],[side*.32,-.48,.22]],.022,vesselBlue);
+}
+// Spleen and more distinct liver lobes.
+const spleen=sphere(digest,[-.77,.05,.17],[.13,.29,.12],mat(0x754b62,.5),24);spleen.rotation.z=-.25;
+const liverSmall=sphere(digest,[.58,.22,.18],[.19,.16,.18],mat(0x965044,.5),24);liverSmall.rotation.z=.25;
+// Stomach outlet and duodenal loop are drawn as a continuous curved pathway.
+tube(digest,[[-.17,-.44,.58],[-.03,-.53,.6],[.12,-.55,.58],[.22,-.48,.55],[.18,-.34,.54]],.055,orange2);
+// Colon divisions and rectum.
+tube(digest,[[.62,-.65,.43],[.7,-.95,.43],[.68,-1.28,.43],[.48,-1.48,.43],[.2,-1.5,.43]],.095,orange);
+tube(digest,[[.2,-1.5,.43],[.05,-1.55,.43],[.02,-1.72,.42]],.07,orange2);
+// Fine intestinal folds on the visible front surface.
+for(let i=0;i<7;i++){
+ const y=-.84-i*.075;
+ tube(digest,[[-.25,y,.62],[.02,y+.035,.64],[.28,y-.015,.62]],.012,mat(0xc98756,.52));
+}
+// Salivary glands and pharynx region.
+const glands=new THREE.Group();root.add(glands);
+for(const side of [-1,1]){
+ sphere(glands,[side*.22,2.25,.34],[.09,.12,.08],mat(0xd7a17b,.55),20);
+ tube(glands,[[side*.18,2.2,.4],[side*.12,2.08,.43],[side*.08,1.98,.4]],.014,orange2);
+}
+// The tongue and palate are more clearly defined inside the mouth.
+sphere(faceDetail,[0,2.385,.603],[.105,.018,.018],mat(0xd06e79,.48),20);
+tube(faceDetail,[[-.11,2.42,.58],[0,2.435,.6],[.11,2.42,.58]],.012,white);
+// Small anatomical landmarks along the sternum and costal cartilage.
+for(let i=0;i<5;i++){
+ const y=.96-i*.19;
+ for(const side of [-1,1]){
+  tube(thorax,[[side*.38,y,.52],[side*.24,y-.07,.57],[side*.08,y-.09,.57]],.018,cartilage);
+ }
+}
+
 const allSystems=[resp,digest];
 const floor=mesh(new THREE.CircleGeometry(4.5,64),mat(0x17364a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-3.8;floor.position.z=-.4;
 const grid=new THREE.GridHelper(9,28,0x315568,0x203d50);grid.position.y=-3.78;scene.add(grid);
