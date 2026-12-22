@@ -309,37 +309,43 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- if(!censorEnabled||!reproductiveBounds||!modelStage){censorOverlay.classList.remove('visible');return;}
+ if(!censorEnabled||!reproductiveGroup||!modelStage){censorOverlay.classList.remove('visible');return;}
  const stage=document.querySelector('.stage');
- const rect=stage.getBoundingClientRect();
- // Box3 is already in world coordinates (setFromObject ran after modelStage transforms).
- // Refresh camera matrices before projecting the anatomy bounds.
+ const stageRect=stage.getBoundingClientRect();
+ const canvasRect=canvas.getBoundingClientRect();
+ // Recalculate from the live imported anatomy group each frame; never use a stale
+ // startup bounding box. This keeps the censor aligned while the model is rotated,
+ // zoomed, resized, or moved by OrbitControls.
+ modelStage.updateMatrixWorld(true);
+ reproductiveGroup.updateWorldMatrix(true,true);
+ const bounds=new THREE.Box3().setFromObject(reproductiveGroup);
+ if(bounds.isEmpty()){censorOverlay.classList.remove('visible');return;}
  camera.updateMatrixWorld(true);
- camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
- const center=reproductiveBounds.getCenter(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
  const projectedCenter=center.clone().project(camera);
  if(projectedCenter.z<=-1||projectedCenter.z>=1){censorOverlay.classList.remove('visible');return;}
  const points=[];
  for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
   const p=new THREE.Vector3(
-   x?reproductiveBounds.max.x:reproductiveBounds.min.x,
-   y?reproductiveBounds.max.y:reproductiveBounds.min.y,
-   z?reproductiveBounds.max.z:reproductiveBounds.min.z
+   x?bounds.max.x:bounds.min.x,
+   y?bounds.max.y:bounds.min.y,
+   z?bounds.max.z:bounds.min.z
   ).project(camera);
   if(p.z>-1&&p.z<1)points.push(p);
  }
- const cx=(projectedCenter.x*.5+.5)*rect.width;
- const cy=(-projectedCenter.y*.5+.5)*rect.height;
- let width=96,height=68;
+ const originX=canvasRect.left-stageRect.left-stage.clientLeft;
+ const originY=canvasRect.top-stageRect.top-stage.clientTop;
+ const cx=originX+(projectedCenter.x*.5+.5)*canvas.clientWidth;
+ const cy=originY+(-projectedCenter.y*.5+.5)*canvas.clientHeight;
+ let width=88,height=62;
  if(points.length){
-  const xs=points.map(p=>(p.x*.5+.5)*rect.width);
-  const ys=points.map(p=>(-p.y*.5+.5)*rect.height);
-  width=Math.max(58,Math.min(132,(Math.max(...xs)-Math.min(...xs))*.9));
-  height=Math.max(42,Math.min(88,(Math.max(...ys)-Math.min(...ys))*.9));
+  const xs=points.map(p=>originX+(p.x*.5+.5)*canvas.clientWidth);
+  const ys=points.map(p=>originY+(-p.y*.5+.5)*canvas.clientHeight);
+  width=Math.max(64,Math.min(126,(Math.max(...xs)-Math.min(...xs))*.82));
+  height=Math.max(48,Math.min(82,(Math.max(...ys)-Math.min(...ys))*.82));
  }
- // Clamp the overlay center to the visible stage so it cannot drift outside the model viewer.
- const left=Math.max(width/2,Math.min(rect.width-width/2,cx));
- const top=Math.max(height/2,Math.min(rect.height-height/2,cy));
+ const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,cx));
+ const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,cy));
  censorOverlay.style.left=left+'px';
  censorOverlay.style.top=top+'px';
  censorOverlay.style.width=width+'px';
