@@ -328,8 +328,22 @@ function updateCensorPosition(){
   (bodyBounds.min.z+bodyBounds.max.z)*.5
  );
  camera.updateMatrixWorld(true);
- const projected=pelvisAnchor.project(camera);
- if(projected.z<=-1||projected.z>=1){censorOverlay.classList.remove('visible');return;}
+ // The model faces the initial camera from its +Z side. Hide the censor when
+ // the viewer rotates around to the back of the body, where this region is hidden.
+ const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
+ const bodyCenter=bodyBounds.getCenter(new THREE.Vector3());
+ const viewSide=cameraWorld.sub(bodyCenter);
+ viewSide.y=0;
+ const frontPoint=modelStage.localToWorld(new THREE.Vector3(0,0,1));
+ const modelOrigin=modelStage.localToWorld(new THREE.Vector3(0,0,0));
+ const frontDirection=frontPoint.sub(modelOrigin).setY(0).normalize();
+ if(viewSide.lengthSq()<1e-8||viewSide.normalize().dot(frontDirection)<0.12){
+  censorOverlay.classList.remove('visible');return;
+ }
+ const projected=pelvisAnchor.clone().project(camera);
+ if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1){
+  censorOverlay.classList.remove('visible');return;
+ }
 
  const originX=canvasRect.left-stageRect.left-stage.clientLeft;
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
