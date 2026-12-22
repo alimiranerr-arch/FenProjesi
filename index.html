@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07131f">
+<title>İnsan Vücudu 3D — Solunum ve Sindirim Sistemi</title>
+<style>
+:root{color-scheme:dark;--bg:#07131f;--panel:#102333;--line:#244254;--cyan:#64d9e8;--muted:#9bb2c1;--text:#edf7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#17364a 0,#091824 52%,#050d15 100%);font-family:Inter,system-ui,Segoe UI,sans-serif;color:var(--text);overflow:hidden}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid #294454;background:#081722cc;backdrop-filter:blur(16px);position:relative;z-index:3}
+.brand{display:flex;gap:12px;align-items:center}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#55d6e5,#237eaa);display:grid;place-items:center;color:#06202c;font-weight:900;font-size:20px}.brand h1{font-size:16px;margin:0;letter-spacing:.2px}.brand p{margin:3px 0 0;color:var(--muted);font-size:11px}
+.top-tag{font-size:11px;color:#a9c7d5;border:1px solid #315267;padding:8px 12px;border-radius:30px}
+main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px}
+.stage{position:relative;min-width:0;border:1px solid #294657;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1d3d50 0,#102536 43%,#091722 100%);box-shadow:0 22px 70px #0006}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:20px;top:18px;color:#b4ccd8;font-size:12px;pointer-events:none}.hint strong{color:#fff}
+.stage-title{position:absolute;bottom:20px;left:22px;pointer-events:none}.stage-title span{font-size:10px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase}.stage-title h2{font-size:23px;margin:5px 0}.stage-title p{font-size:12px;color:#a8bdc9;margin:0;max-width:420px;line-height:1.5}
+.legend{position:absolute;right:18px;top:18px;display:grid;gap:8px;font-size:11px;color:#d4e5ec;background:#071722aa;padding:12px;border:1px solid #355164;border-radius:12px;backdrop-filter:blur(8px)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}.card{background:linear-gradient(145deg,#112838ed,#0b1d2aee);border:1px solid #294657;border-radius:17px;padding:16px;box-shadow:0 12px 35px #0002}
+.card h3{margin:0 0 12px;font-size:13px;letter-spacing:.3px}.muted{color:var(--muted);font-size:11px;line-height:1.55}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tab,.action{border:1px solid #35566a;background:#102b3b;color:#dcecf2;border-radius:11px;padding:11px 9px;font-weight:650;font-size:12px;cursor:pointer;transition:.2s}.tab.active{background:linear-gradient(135deg,#1d7185,#18516a);border-color:#65d8e5;color:white;box-shadow:0 5px 20px #36c2d533}.tab:hover,.action:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.organ-list{display:grid;gap:7px}.organ{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:10px;background:#0b1b27;border:1px solid #1e394a;font-size:12px}.organ small{color:#9cb5c2}.organ b{font-size:10px;color:#70dce7;font-weight:600}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action{padding:10px}.action.primary{background:#164c61;border-color:#277e91}
+.info-title{font-size:19px;margin:0 0 7px}.info-copy{font-size:12px;line-height:1.65;color:#b3c8d2;margin:0}.fact{margin-top:12px;padding:10px;border-left:2px solid var(--cyan);background:#0a1c28;border-radius:0 9px 9px 0;font-size:11px;line-height:1.5;color:#c7dce5}
+.footer-note{font-size:10px;color:#7994a4;text-align:center;padding:4px}
+@media(max-width:850px){body{overflow:auto}header{height:65px;padding:0 14px}.top-tag{display:none}main{height:auto;min-height:calc(100dvh - 65px);grid-template-columns:1fr;padding:10px}.stage{height:65vh;min-height:460px}.side{display:grid;grid-template-columns:1fr 1fr}.side .card:last-of-type{grid-column:1/-1}}
+@media(max-width:520px){.side{display:flex}.stage{height:58vh;min-height:420px}.stage-title h2{font-size:18px}.legend{font-size:10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div></header>
+<main>
+<section class="stage"><canvas id="view"></canvas><div class="hint"><strong>3D MAKET</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Organları seç, modeli döndür ve nefes alıp verme hareketini izle.</p></div></section>
+<aside class="side">
+<section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Maket görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
+<section class="card"><h3>ORGANLAR</h3><div class="organ-list" id="organList"><div class="organ"><span>Burun ve ağız</span><b>HAVA GİRİŞİ</b></div><div class="organ"><span>Soluk borusu</span><b>HAVA YOLU</b></div><div class="organ"><span>Akciğerler</span><b>GAZ ALIŞVERİŞİ</b></div><div class="organ"><span>Yemek borusu</span><b>BESİN YOLU</b></div><div class="organ"><span>Mide</span><b>SİNDİRİM</b></div><div class="organ"><span>İnce ve kalın bağırsak</span><b>EMİLİM</b></div></div></section>
+<section class="card"><h3>ETKİLEŞİM</h3><div class="actions"><button class="action primary" id="breath">▶ Nefes aldır</button><button class="action" id="reset">⟲ Görünümü sıfırla</button></div><p class="muted" style="margin:11px 0 0">Modelin gözleri imleci takip eder ve belirli aralıklarla göz kırpar. Fareyle modeli döndürebilirsin.</p></section>
+<section class="card"><h3 id="infoHeading">NASIL ÇALIŞIR?</h3><h2 class="info-title" id="infoTitle">İki sistem, tek vücut</h2><p class="info-copy" id="infoCopy">Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.</p><div class="fact" id="fact">İpucu: Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.</div></section>
+<div class="footer-note">Eğitim amaçlı şematik 3D model · Tıbbi tanı amacı taşımaz</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.fog=new THREE.Fog(0x102536,13,27);
+const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.25,10.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,.15,0);controls.minDistance=6;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.86;
+scene.add(new THREE.HemisphereLight(0xbdeeff,0x172332,2));const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(4,7,8);scene.add(key);const rim=new THREE.PointLight(0x48c8e8,24,14);rim.position.set(-4,2,3);scene.add(rim);const warm=new THREE.PointLight(0xff986e,12,12);warm.position.set(3,-1,3);scene.add(warm);
+const root=new THREE.Group();scene.add(root);
+const mat=(color,rough=.48,metal=0,opacity=1,transparent=false)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,opacity,transparent,depthWrite:!transparent});
+const skin=mat(0x9edce5,.32,.05,.14,true),skinEdge=mat(0x8bcbd7,.3,.1,.28,true),bone=mat(0xd7e2df,.42),red=mat(0xc95b69,.38),red2=mat(0xe87982,.32),blue=mat(0x578da9,.4),orange=mat(0xe7a45e,.35),orange2=mat(0xf0bd78,.4),dark=mat(0x743f39,.55),white=mat(0xf2f4ed,.2),iris=mat(0x398c9c,.25),pupil=mat(0x101b25,.18),mouthMat=mat(0x75464a,.5);
+function mesh(g,m,parent=root){const o=new THREE.Mesh(g,m);parent.add(o);return o}
+function sphere(parent,pos,scale,m,seg=32){const o=mesh(new THREE.SphereGeometry(1,seg,24),m,parent);o.position.set(...pos);o.scale.set(...scale);return o}
+function tube(parent,points,r,m){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,Math.max(24,points.length*8),r,10,false),m,parent)}
+function limb(a,b,r1,r2,m,parent=root){const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),24),m,parent);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o}
+// Torso and head shell
+sphere(root,[0,.45,0],[1.18,1.68,.52],skin,48);sphere(root,[0,-1.05,0],[.82,.92,.43],skin,48);sphere(root,[0,2.48,0],[.62,.72,.53],skin,48);
+limb([-1.02,1.48,0],[-1.55,-.1,0],.25,.18,skinEdge);limb([1.02,1.48,0],[1.55,-.1,0],.25,.18,skinEdge);
+limb([-.48,-1.7,0],[-.55,-3.55,0],.34,.22,skinEdge);limb([.48,-1.7,0],[.55,-3.55,0],.34,.22,skinEdge);
+sphere(root,[0,1.52,.02],[.95,.45,.48],skinEdge);
+ // neck
+limb([0,1.78,0],[0,2.05,0],.26,.24,skinEdge);
+// Eyes: front faces +Z
+const eyes=[];for(const x of [-.235,.235]){sphere(root,[x,2.58,.466],[.16,.115,.07],white);const irisBall=sphere(root,[x,2.58,.526],[.071,.075,.035],iris);const pup=sphere(root,[x,2.58,.554],[.034,.044,.018],pupil);sphere(root,[x-.018,2.61,.572],[.012,.012,.008],white);eyes.push({iris:irisBall,pupil:pup,x})}
+tube(root,[[-.19,2.29,.49],[0,2.25,.54],[.19,2.29,.49]],.025,mouthMat);
+sphere(root,[0,2.39,.51],[.055,.08,.045],skinEdge);
+// respiratory system
+const resp=new THREE.Group();root.add(resp);
+tube(resp,[[0,1.95,.12],[0,1.55,.18],[0,1.1,.2],[0,.8,.22]],.105,blue);
+for(let side of [-1,1]){
+ tube(resp,[[0,.85,.22],[side*.22,.65,.25],[side*.42,.38,.27],[side*.48,.05,.28]],.065,blue);
+ const lung=sphere(resp,[side*.52,.05,.23],[.43,.83,.29],red2,40);lung.rotation.z=side*-.08;
+ // bronchial branches
+ for(let j=0;j<3;j++)tube(resp,[[side*.45,.35-j*.12,.43],[side*(.58+j*.08),.12-j*.22,.43],[side*(.66+j*.06),-.18-j*.2,.4]],.018,red);
+}
+// diaphragm
+const diaphragm=sphere(resp,[0,-.65,.08],[.9,.12,.38],mat(0xc58b70,.6));
+// digestive system
+const digest=new THREE.Group();root.add(digest);
+tube(digest,[[.16,1.9,.27],[.18,1.3,.3],[.2,.75,.32],[.16,.1,.35],[-.05,-.35,.38]],.075,orange2);
+const stomach=sphere(digest,[-.42,-.25,.37],[.39,.48,.27],orange,40);stomach.rotation.z=-.45;
+tube(digest,[[-.35,-.58,.4],[-.48,-.85,.4],[-.2,-1.05,.4],[.25,-1.03,.4],[.47,-.8,.4],[.35,-.56,.4]],.105,orange2);
+const bowel=new THREE.Group();digest.add(bowel);
+const outerPts=[[-.52,-.55,.42],[-.62,-.78,.42],[-.62,-1.25,.42],[-.42,-1.42,.42],[.42,-1.42,.42],[.62,-1.22,.42],[.62,-.72,.42],[.48,-.55,.42]];
+tube(bowel,outerPts,.105,orange);
+for(let i=0;i<4;i++){const y=-.72-i*.16;tube(bowel,[[-.35,y,.46],[.1,y+.06,.48],[.38,y-.04,.46]],.045,orange2)}
+// Liver and pancreas
+const liver=sphere(digest,[.42,.15,.28],[.48,.22,.25],mat(0x9e5848,.48),32);liver.rotation.z=.18;
+const pancreas=sphere(digest,[-.2,-.36,.54],[.32,.09,.1],mat(0xd98c72,.5));
+const allSystems=[resp,digest];
+const floor=mesh(new THREE.CircleGeometry(4.5,64),mat(0x17364a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-3.8;floor.position.z=-.4;
+const grid=new THREE.GridHelper(9,28,0x315568,0x203d50);grid.position.y=-3.78;scene.add(grid);
+const mouse={x:0,y:0};canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width-.5)*2;mouse.y=-((e.clientY-r.top)/r.height-.5)*2});
+let breathing=false,breathStart=0,active='all';const clock=new THREE.Clock();
+function setSystem(s){active=s;resp.visible=s==='all'||s==='resp';digest.visible=s==='all'||s==='digest';root.children[0].visible=s!=='shell';root.children[1].visible=s!=='shell';root.children[2].visible=s!=='shell';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.system===s));const titles={all:['Vücudun içini keşfet','Organları seç, modeli döndür ve nefes alıp verme hareketini izle.'],resp:['Solunum sistemi','Hava burun ve ağızdan girer; soluk borusundan akciğerlere ulaşır.'],digest:['Sindirim sistemi','Besinler yemek borusu, mide ve bağırsaklarda ilerleyerek sindirilir.'],shell:['Şeffaf maket görünümü','Vücudun dış hatlarını ve organların yerleşimini incele.']};document.querySelector('#stageHeading').textContent=titles[s][0];document.querySelector('#stageSub').textContent=titles[s][1];const copy={all:['İki sistem, tek vücut','Solunum sistemi oksijenin vücuda alınmasını ve karbondioksitin uzaklaştırılmasını sağlar. Sindirim sistemi besinleri parçalayarak vücudun kullanabileceği küçük moleküllere dönüştürür.','Akciğerler nefes alırken genişler, nefes verirken eski hacmine yaklaşır.'],resp:['Solunumun yolu','Hava burun veya ağızdan alınır. Yutak ve gırtlaktan geçerek soluk borusuna, oradan bronşlarla akciğerlere ulaşır. Akciğerlerde gaz alışverişi gerçekleşir.','Oksijen kana geçer; karbondioksit kandan alveollere geçerek dışarı verilir.'],digest:['Besinin yolculuğu','Besin ağızda parçalanır, yemek borusuyla mideye taşınır. İnce bağırsakta sindirim tamamlanır ve besin maddelerinin çoğu emilir.','Kalın bağırsak suyun emilmesine yardımcı olur. Karaciğer de sindirime yardımcı safra üretir.'],shell:['Koruyucu dış yapı','Bu görünümde organlardan çok vücudun genel formuna odaklanabilirsin. Diğer sekmelerde sistemleri yeniden görünür yapabilirsin.','Model eğitim amacıyla basitleştirilmiştir; gerçek anatomi çok daha ayrıntılıdır.']};document.querySelector('#infoTitle').textContent=copy[s][0];document.querySelector('#infoCopy').textContent=copy[s][1];document.querySelector('#fact').textContent=copy[s][2]}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setSystem(b.dataset.system)));
+document.querySelector('#breath').addEventListener('click',()=>{breathing=!breathing;document.querySelector('#breath').textContent=breathing?'Ⅱ Durdur':'▶ Nefes aldır';if(breathing)breathStart=clock.elapsedTime});
+document.querySelector('#reset').addEventListener('click',()=>{controls.reset();camera.position.set(0,1.25,10.8);controls.target.set(0,.15,0)});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+let blink=0,nextBlink=2.5;
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();controls.update();if(breathing){const pulse=Math.sin((t-breathStart)*Math.PI*1.25);resp.scale.set(1+pulse*.035,1+pulse*.025,1+pulse*.025);diaphragm.position.y=-.65-pulse*.045}else{resp.scale.lerp(new THREE.Vector3(1,1,1),.06)}
+for(const e of eyes){const dx=THREE.MathUtils.clamp(mouse.x*.07,-.065,.065),dy=THREE.MathUtils.clamp(mouse.y*.055,-.045,.045);e.iris.position.x=THREE.MathUtils.lerp(e.iris.position.x,e.x+dx,.12);e.pupil.position.x=THREE.MathUtils.lerp(e.pupil.position.x,e.x+dx,.12);e.iris.position.y=THREE.MathUtils.lerp(e.iris.position.y,2.58+dy,.12);e.pupil.position.y=THREE.MathUtils.lerp(e.pupil.position.y,2.58+dy,.12)}
+if(t>nextBlink&&blink<=0){blink=.16;nextBlink=t+2.8+Math.random()*2.7}if(blink>0){blink-=.016;eyes.forEach(e=>{e.iris.scale.y=Math.max(.008,.075*(1-Math.max(0,blink)/.16));e.pupil.scale.y=Math.max(.005,.044*(1-Math.max(0,blink)/.16))})}else eyes.forEach(e=>{e.iris.scale.y=THREE.MathUtils.lerp(e.iris.scale.y,.075,.35);e.pupil.scale.y=THREE.MathUtils.lerp(e.pupil.scale.y,.044,.35)});
+renderer.render(scene,camera)}animate();setSystem('all');
+</script>
+</body></html>
