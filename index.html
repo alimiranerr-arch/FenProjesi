@@ -458,9 +458,21 @@ async function loadRunAssets(){
  if(runLoaded||treadmillLoading)return;
  treadmillLoading=true;setRunStatus('Koşucu ve koşu bandı modelleri yükleniyor…');
  try{
-  const [treadmillGltf,runnerGltf]=await Promise.all([
-   loader.loadAsync(treadmillUrl),loader.loadAsync(runnerUrl)
-  ]);
+  let treadmillGltf,runnerGltf;
+  try{
+   setRunStatus('Gerçek koşu bandı modeli yükleniyor…');
+   treadmillGltf=await loader.loadAsync(treadmillUrl);
+  }catch(error){
+   console.error('Treadmill GLB failed:',treadmillUrl,error);
+   throw new Error('Koşu bandı modeli indirilemedi: '+(error?.message||error));
+  }
+  try{
+   setRunStatus('Riglenmiş koşucu modeli yükleniyor…');
+   runnerGltf=await loader.loadAsync(runnerUrl);
+  }catch(error){
+   console.error('Runner GLB failed:',runnerUrl,error);
+   throw new Error('Koşucu modeli indirilemedi: '+(error?.message||error));
+  }
   treadmillStage=new THREE.Group();treadmillStage.add(treadmillGltf.scene);scene.add(treadmillStage);
   // Source treadmill is a real-world GLB with its own named belt mesh.
   const belt=treadmillGltf.scene.getObjectByName('Belt');
@@ -483,7 +495,7 @@ async function loadRunAssets(){
   runLoaded=true;setRunStatus('Hazır: riglenmiş koşucu, gerçek koşu bandı ve Idle/Walk/Run animasyonları yüklendi.');
  }catch(error){
   console.error('Running simulation assets failed',error);
-  setRunStatus('3D koşu modelleri yüklenemedi. Bağlantıyı kontrol edip tekrar dene.');
+  setRunStatus(error?.message||'3D koşu modelleri yüklenemedi. Ayrıntı tarayıcı konsolunda.');
  }finally{treadmillLoading=false}
 }
 async function startRunSimulation(){
