@@ -309,64 +309,61 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- if(!censorEnabled||!anatomyModel||!modelStage){censorOverlay.classList.remove('visible');return;}
+ if(!censorEnabled||!anatomyModel||!modelStage||!reproductiveGroup){censorOverlay.classList.remove('visible');return;}
  const stage=document.querySelector('.stage');
  const stageRect=stage.getBoundingClientRect();
  const canvasRect=canvas.getBoundingClientRect();
 
- // The source reproductive node's own bounds are unreliable for screen placement.
- // Anchor the censor to the pelvis position estimated from the full imported body's
- // live world-space bounds instead. This anchor follows camera rotation/zoom/pan.
+ // Use the actual imported reproductive mesh, not an estimated pelvis point.
+ // Temporarily expose it for raycasting only; restore its hidden state immediately.
  modelStage.updateMatrixWorld(true);
- anatomyModel.updateWorldMatrix(true,true);
- const bodyBounds=new THREE.Box3().setFromObject(anatomyModel);
- if(bodyBounds.isEmpty()){censorOverlay.classList.remove('visible');return;}
- const bodySize=bodyBounds.getSize(new THREE.Vector3());
- const pelvisAnchor=new THREE.Vector3(
-  (bodyBounds.min.x+bodyBounds.max.x)*.5,
-  bodyBounds.min.y+bodySize.y*.515,
-  (bodyBounds.min.z+bodyBounds.max.z)*.5
- );
+ anatomyModel.updateMatrixWorld(true);
  camera.updateMatrixWorld(true);
- // The model faces the initial camera from its +Z side. Hide the censor when
- // the viewer rotates around to the back of the body, where this region is hidden.
  const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
- const bodyCenter=bodyBounds.getCenter(new THREE.Vector3());
- const cameraDirection=cameraWorld.clone().sub(bodyCenter).normalize();
- // Evaluate the viewing angle in the imported model's own coordinate system.
- // Hide the overlay for steep top/bottom views, where the front pelvis area is not visible.
- const modelOrigin=modelStage.localToWorld(new THREE.Vector3(0,0,0));
- const modelUp=modelStage.localToWorld(new THREE.Vector3(0,1,0)).sub(modelOrigin).normalize();
- const verticalView=Math.abs(cameraDirection.dot(modelUp));
- if(verticalView>0.34){
-  censorOverlay.classList.remove('visible');return;
- }
- const viewSide=cameraWorld.clone().sub(bodyCenter);
- viewSide.addScaledVector(modelUp,-viewSide.dot(modelUp));
- const frontPoint=modelStage.localToWorld(new THREE.Vector3(0,0,1));
- const frontDirection=frontPoint.sub(modelOrigin);
- frontDirection.addScaledVector(modelUp,-frontDirection.dot(modelUp)).normalize();
- if(viewSide.lengthSq()<1e-8||viewSide.normalize().dot(frontDirection)<0.28){
-  censorOverlay.classList.remove('visible');return;
- }
- const projected=pelvisAnchor.clone().project(camera);
+ reproductiveGroup.visible=true;
+ reproductiveGroup.updateWorldMatrix(true,true);
+ const reproductiveBox=new THREE.Box3().setFromObject(reproductiveGroup);
+ if(reproductiveBox.isEmpty()){reproductiveGroup.visible=false;censorOverlay.classList.remove('visible');return;}
+ const target=reproductiveBox.getCenter(new THREE.Vector3());
+ const direction=target.clone().sub(cameraWorld).normalize();
+ const raycaster=new THREE.Raycaster(cameraWorld,direction,0,cameraWorld.distanceTo(target)+2);
+ const reproductiveHits=raycaster.intersectObject(reproductiveGroup,true);
+ reproductiveGroup.visible=false;
+ if(!reproductiveHits.length){censorOverlay.classList.remove('visible');return;}
+ const targetHit=reproductiveHits[0];
+ const normalMatrix=new THREE.Matrix3().getNormalMatrix(targetHit.object.matrixWorld);
+ const worldNormal=targetHit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
+ const towardCamera=cameraWorld.clone().sub(targetHit.point).normalize();
+ // If the mesh surface is edge-on/back-facing to the camera, do not show the panel.
+ if(worldNormal.dot(towardCamera)<0.08){censorOverlay.classList.remove('visible');return;}
+
+ // Check whether another visible anatomical structure blocks the view.
+ const blockers=raycaster.intersectObject(anatomyModel,true).filter(hit=>{
+  if(hit.object===targetHit.object)return false;
+  if(layerGroups.skin && (hit.object===layerGroups.skin || layerGroups.skin.getObjectById(hit.object.id)))return false;
+  let node=hit.object;
+  while(node&&node!==anatomyModel){
+   if(node===reproductiveGroup)return false;
+   if(layerGroups.skin&&node===layerGroups.skin)return false;
+   node=node.parent;
+  }
+  return hit.distance<targetHit.distance-0.015;
+ });
+ if(blockers.length){censorOverlay.classList.remove('visible');return;}
+
+ const projected=targetHit.point.clone().project(camera);
  if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1){
   censorOverlay.classList.remove('visible');return;
  }
-
  const originX=canvasRect.left-stageRect.left-stage.clientLeft;
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
  const leftOnStage=originX+(projected.x*.5+.5)*canvas.clientWidth;
  const topOnStage=originY+(-projected.y*.5+.5)*canvas.clientHeight;
-
- // Scale the privacy panel with camera zoom so it continues covering
- // the same screen-space anatomy area as the body gets closer.
  const cameraDistance=camera.position.distanceTo(controls.target);
  const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
  const width=132*zoomScale,height=112*zoomScale;
- const offset=12*zoomScale;
  const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
- const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+offset));
+ const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+12*zoomScale));
  censorOverlay.style.left=left+'px';
  censorOverlay.style.top=top+'px';
  censorOverlay.style.width=width+'px';
