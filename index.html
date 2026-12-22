@@ -403,12 +403,11 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- if(!censorDirty)return;
  const now=performance.now();
  if(now-lastCensorUpdate<120)return;
  lastCensorUpdate=now;
  censorDirty=false;
- if(!censorEnabled||!censorTargetExpectedVisible||!anatomyModel||!modelStage||!reproductiveGroup||!reproductiveSurfaceSamples.length){
+ if(!censorEnabled||!censorTargetExpectedVisible||!anatomyModel||!modelStage||!reproductiveGroup||!reproductiveBounds){
   hideCensor();return;
  }
  const stage=document.querySelector('.stage');
@@ -419,7 +418,7 @@ function updateCensorPosition(){
  anatomyModel.updateMatrixWorld(true);
  camera.updateMatrixWorld(true);
 
- // The censor itself hides this node, so only its parent layers are checked here.
+ // If a parent anatomy layer is hidden, there is nothing to censor.
  let parent=reproductiveGroup.parent;
  while(parent){
   if(!parent.visible){hideCensor();return;}
@@ -427,106 +426,45 @@ function updateCensorPosition(){
   parent=parent.parent;
  }
 
+ // Use the imported reproductive group's bounding-box center directly.
+ // This avoids sparse triangle samples failing to find the target.
+ const targetBox=new THREE.Box3().setFromObject(reproductiveGroup);
+ if(targetBox.isEmpty()){hideCensor();return;}
+ const targetCenter=targetBox.getCenter(new THREE.Vector3());
  const cameraWorld=camera.getWorldPosition(new THREE.Vector3());
- const reproductiveBox=new THREE.Box3().setFromObject(reproductiveGroup);
- if(reproductiveBox.isEmpty()){hideCensor();return;}
- const targetCenter=reproductiveBox.getCenter(new THREE.Vector3());
-
- // The plate is only for a near-front view. Hide it when the camera moves too
- // far around the side or above/below the target area.
  const cameraLocal=modelStage.worldToLocal(cameraWorld.clone());
  const targetLocal=modelStage.worldToLocal(targetCenter.clone());
- const cameraOffset=cameraLocal.sub(targetLocal);
- const frontFacing=cameraOffset.z/Math.max(cameraOffset.length(),1e-6);
- if(frontFacing<0.78){hideCensor();return;}
+ const viewOffset=cameraLocal.sub(targetLocal);
+ const viewLength=Math.max(viewOffset.length(),1e-6);
+ const frontFacing=viewOffset.z/viewLength;
+ const verticalFacing=Math.abs(viewOffset.y)/viewLength;
 
- const raycaster=new THREE.Raycaster();
- const candidates=[];
- reproductiveGroup.visible=true;
- try{
-  for(const sample of reproductiveSurfaceSamples){
-   const direction=sample.clone().sub(cameraWorld);
-   const sampleDistance=direction.length();
-   if(!Number.isFinite(sampleDistance)||sampleDistance<.001)continue;
-   direction.normalize();
-   raycaster.set(cameraWorld,direction);
-   raycaster.near=0;
-   raycaster.far=sampleDistance+.05;
-   const hit=raycaster.intersectObject(reproductiveGroup,true)[0];
-   if(!hit)continue;
-   const projected=hit.point.clone().project(camera);
-   if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
-   const hitNormal=hit.face
-    ?hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize()
-    :new THREE.Vector3(0,0,1);
-   const toViewer=cameraWorld.clone().sub(hit.point).normalize();
-   if(hitNormal.dot(toViewer)<0)hitNormal.negate();
-   candidates.push({
-    direction:direction.clone(),
-    distance:hit.distance,
-    x:projected.x,
-    y:projected.y,
-    hitPoint:hit.point.clone(),
-    hitNormal
-   });
-  }
- }finally{
-  reproductiveGroup.visible=false;
+ // Show only from the front, not from the back, side, or steep top/bottom angles.
+ if(frontFacing<0.62||verticalFacing>0.68){hideCensor();return;}
+
+ const projected=targetCenter.clone().project(camera);
+ if(projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1){
+  hideCensor();return;
  }
- if(!candidates.length){hideCensor();return;}
 
- // Avoid scanning/raycasting every body mesh. The surface samples already
- // establish that the target is in view; this keeps orbiting smooth.
- const visible=candidates;
- if(!visible.length){hideCensor();return;}
-
- const centerX=median(visible.map(point=>point.x));
- const centerY=median(visible.map(point=>point.y));
- const chosen=visible.reduce((best,point)=>{
-  const current=(point.x-centerX)**2+(point.y-centerY)**2;
-  const previous=(best.x-centerX)**2+(best.y-centerY)**2;
-  return current<previous?point:best;
- },visible[0]);
-
- // Put the real 3D square on the outer skin where possible, along the same
- // camera ray that reaches the hidden anatomy region.
- let platePoint=chosen.hitPoint.clone();
- let plateNormal=chosen.hitNormal.clone();
- if(layerGroups.skin&&isEffectivelyVisible(layerGroups.skin)){
-  raycaster.set(cameraWorld,chosen.direction);
-  raycaster.near=0;
-  raycaster.far=chosen.distance+.05;
-  const skinHit=raycaster.intersectObject(layerGroups.skin,true)[0];
-  if(skinHit){
-   platePoint.copy(skinHit.point);
-   if(skinHit.face){
-    plateNormal.copy(skinHit.face.normal).applyMatrix3(new THREE.Matrix3().getNormalMatrix(skinHit.object.matrixWorld)).normalize();
-   }
-  }
- }
- const towardCamera=cameraWorld.clone().sub(platePoint).normalize();
- if(plateNormal.dot(towardCamera)<0)plateNormal.negate();
- const surfaceDistance=cameraWorld.distanceTo(platePoint);
  const cameraDistance=camera.position.distanceTo(controls.target);
  const zoomScale=THREE.MathUtils.clamp(10.8/Math.max(cameraDistance,.1),.7,3.2);
+ const surfaceDistance=cameraWorld.distanceTo(targetCenter);
  const worldPerPixel=(2*surfaceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)))/Math.max(canvas.clientHeight,1);
- // Slightly larger than the original screen-space censor so the 3D plate edge remains visible around it.
  const plateSize=18*zoomScale*worldPerPixel;
- const plateThickness=plateSize*.06;
- censorPlate.position.copy(platePoint).addScaledVector(plateNormal,plateThickness*.55+.012);
- censorPlate.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),plateNormal);
+ const towardCamera=cameraWorld.clone().sub(targetCenter).normalize();
+ censorPlate.position.copy(targetCenter).addScaledVector(towardCamera,.035);
+ censorPlate.quaternion.copy(camera.quaternion);
  censorPlate.scale.set(plateSize,plateSize,plateSize);
  censorPlate.visible=true;
 
  const originX=canvasRect.left-stageRect.left-stage.clientLeft;
  const originY=canvasRect.top-stageRect.top-stage.clientTop;
- const leftOnStage=originX+(centerX*.5+.5)*canvas.clientWidth;
- const topOnStage=originY+(-centerY*.5+.5)*canvas.clientHeight;
+ const leftOnStage=originX+(projected.x*.5+.5)*canvas.clientWidth;
+ const topOnStage=originY+(-projected.y*.5+.5)*canvas.clientHeight;
  const width=132*zoomScale,height=112*zoomScale;
- const left=Math.max(width/2,Math.min(stage.clientWidth-width/2,leftOnStage));
- const top=Math.max(height/2,Math.min(stage.clientHeight-height/2,topOnStage+12*zoomScale));
- censorOverlay.style.left=left+'px';
- censorOverlay.style.top=top+'px';
+ censorOverlay.style.left=leftOnStage+'px';
+ censorOverlay.style.top=topOnStage+'px';
  censorOverlay.style.width=width+'px';
  censorOverlay.style.height=height+'px';
  censorOverlay.classList.add('visible');
