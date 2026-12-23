@@ -29,6 +29,13 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
 .license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
 @media(max-width:850px){body{overflow:auto}header{height:60px;padding:0 12px}.brand p{display:none}main{height:auto;min-height:calc(100dvh - 60px);grid-template-columns:1fr;padding:9px}.stage{height:62vh;min-height:420px}.sidebar{overflow:visible}.systems{grid-template-columns:repeat(3,1fr)}}
+
+/* Reference anatomy system PNG gallery */
+.reference-gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reference-shot{display:block;min-width:0;border:1px solid #294657;border-radius:10px;overflow:hidden;background:#091923;color:#dcebf0;text-decoration:none}
+.reference-shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#e8edf0}
+.reference-shot span{display:block;padding:7px 8px;font-size:10px;font-weight:700;color:#cce2e8}
+.reference-shot:hover{border-color:var(--cyan);transform:translateY(-1px)}
 </style>
 </head>
 <body>
@@ -38,6 +45,13 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Örn. heart, brain, liver, lung…" autocomplete="off"><div id="results"></div><p class="muted">Arama İngilizce anatomik adlarla yapılır. Bir sonucu seçerek modelde vurgulayabilirsin.</p></section>
 <section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
+
+<section class="card"><h2>Sistem görünümleri</h2><p class="muted">Yüklediğin dört anatomik sistem görselini incele. Görsele tıklayarak büyük açabilirsin.</p><div class="reference-gallery">
+<a class="reference-shot" href="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(1).png" target="_blank" rel="noreferrer"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(1).png" alt="Sistem görünümü 1" loading="lazy"><span>Görünüm 1</span></a>
+<a class="reference-shot" href="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(2).png" target="_blank" rel="noreferrer"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(2).png" alt="Sistem görünümü 2" loading="lazy"><span>Görünüm 2</span></a>
+<a class="reference-shot" href="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(3).png" target="_blank" rel="noreferrer"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(3).png" alt="Sistem görünümü 3" loading="lazy"><span>Görünüm 3</span></a>
+<a class="reference-shot" href="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(4).png" target="_blank" rel="noreferrer"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(4).png" alt="Sistem görünümü 4" loading="lazy"><span>Görünüm 4</span></a>
+</div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
 <section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
