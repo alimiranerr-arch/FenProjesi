@@ -655,7 +655,7 @@ const structurePalette={
  brain:0xb875d9,brainstem:0x9c72c9,cerebellum:0xe49bd1,spinal_cord:0xf2d36b,cranial_nerves:0xffdf58,
  heart:0xef3f55,aorta:0xd93645,arteries_abdomen:0xd93645,arteries_thorax:0xd93645,arteries_head:0xd93645,arteries_arm_l:0xd93645,arteries_arm_r:0xd93645,arteries_leg_l:0xd93645,arteries_leg_r:0xd93645,arteries_pelvis:0xd93645,carotid_l:0xd93645,carotid_r:0xd93645,coronary_arteries:0xff695b,
  vena_cava_inferior:0x438fe0,vena_cava_superior:0x438fe0,veins_abdomen:0x438fe0,veins_thorax:0x438fe0,veins_arm_l:0x438fe0,veins_arm_r:0x438fe0,veins_leg_l:0x438fe0,veins_leg_r:0x438fe0,
- lung_l:0xef8fa7,lung_r:0xef8fa7,trachea:0x66c3df,larynx:0x80d4e6,pharynx:0x9cdae5,
+ lung_l:0xef8fa7,lung_r:0xef8fa7,bronchi:0xd98e86,pulmonary_vessels:0xb86b9d,trachea:0x66c3df,larynx:0x80d4e6,pharynx:0x9cdae5,diaphragm:0xc97868,intercostals_l:0xb95768,intercostals_r:0xb95768,
  esophagus:0xd99a63,stomach:0xf0a45d,liver:0x995044,gallbladder:0x75b96d,pancreas:0xf0c080,small_intestine:0xe9a06b,colon:0xc97959,
  kidney_l:0xb65b68,kidney_r:0xb65b68,bladder:0xdba66d
 };
@@ -831,9 +831,9 @@ loadAnatomyModel().then(gltf=>{
  // Start with the respiratory structures exposed so the breathing animation is visible.
  document.querySelectorAll('.tab').forEach(button=>button.classList.toggle('active',button.dataset.system==='resp'));
  document.querySelector('#stageHeading').textContent='Solunum sistemi';
- document.querySelector('#stageSub').textContent='Gerçek akciğerleri döndür, yakınlaştır ve nefes hareketini izle.';
- focusStructures(['pharynx','larynx','trachea','lung_l','lung_r'],'Solunum sistemi');
- document.querySelector('#motionStatus').textContent='Akciğerler görünür durumda; ritmik nefes animasyonu çalışıyor.';
+ document.querySelector('#stageSub').textContent='Akciğer lobları, bronşlar, akciğer damarları ve diyaframı birlikte incele.';
+ focusStructures(['pharynx','larynx','trachea','bronchi','lung_l','lung_r','pulmonary_vessels','diaphragm','intercostals_l','intercostals_r','ribs_l','ribs_r'],'Solunum sistemi');
+ document.querySelector('#motionStatus').textContent='Akciğerler, bronşlar ve solunum kasları görünür; ritmik nefes animasyonu çalışıyor.';
  document.querySelector('#skinToggle').addEventListener('click',()=>{
   const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;censorDirty=true;
   const button=document.querySelector('#skinToggle');button.textContent=skin.visible?'◉ Gerçek deri: açık':'◯ Gerçek deri: kapalı';button.classList.toggle('primary',skin.visible);
@@ -1029,7 +1029,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
  document.querySelector('#stageSub').textContent=titles[system][1];
  if(system==='all'){showWholeBody();return}
  if(system==='shell'){focusStructures(['skin'],'Deri');return}
- if(system==='resp'){focusStructures(['pharynx','larynx','trachea','lung_l','lung_r'],'Solunum sistemi');return}
+ if(system==='resp'){focusStructures(['pharynx','larynx','trachea','bronchi','lung_l','lung_r','pulmonary_vessels','diaphragm','intercostals_l','intercostals_r','ribs_l','ribs_r'],'Solunum sistemi');return}
  if(system==='digest'){focusStructures(['esophagus','stomach','liver','gallbladder','pancreas','small_intestine','colon'],'Sindirim sistemi');return}
 }));
 
