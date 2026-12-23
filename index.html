@@ -829,21 +829,25 @@ loadAnatomyModel().then(async gltf=>{
   const targetBox=new THREE.Box3();
   if(left)targetBox.expandByObject(left);
   if(right)targetBox.expandByObject(right);
-  const sourceBox=new THREE.Box3().setFromObject(externalLungModel);
+  // Measure the actual imported GLB scene, not its still-empty parent group.
+  const sourceBox=new THREE.Box3().setFromObject(lungMesh);
   if(!targetBox.isEmpty()&&!sourceBox.isEmpty()){
    const targetSize=targetBox.getSize(new THREE.Vector3()).divideScalar(modelStage.scale.x);
    const sourceSize=sourceBox.getSize(new THREE.Vector3());
    const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
    const targetCenter=modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()));
    const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
-   externalLungBaseScale=new THREE.Vector3(scale,scale,scale);
+   // Keep the fitted mesh scale on the child; the parent remains unit-scaled
+   // so the breathing animation applies only a small relative expansion.
+   externalLungBaseScale=new THREE.Vector3(1,1,1);
    lungMesh.scale.setScalar(scale);
    lungMesh.position.copy(sourceCenter.multiplyScalar(-scale));
-   externalLungModel.position.copy(targetCenter);
    externalLungModel.add(lungMesh);
+   externalLungModel.position.copy(targetCenter);
    modelStage.add(externalLungModel);
+   modelStage.updateMatrixWorld(true);
    externalLungModel.visible=false;
-   console.info('Complete external lung model loaded and fitted to the respiratory anatomy.');
+   console.info('Complete external lung GLB loaded; source bounds:',sourceSize,'fit scale:',scale);
   }else{
    externalLungModel=null;
    console.warn('Complete lung model has empty source or target bounds.');
@@ -1110,9 +1114,17 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- const showTarget=!!reproductiveTargetInView;
- if(reproductiveGroup)reproductiveGroup.visible=showTarget&&!censorEnabled;
- if(censorPlate)censorPlate.visible=showTarget&&censorEnabled;
+ let partInsideView=false;
+ if(reproductiveBounds&&reproductiveTargetInView){
+  camera.updateMatrixWorld(true);
+  const viewProjection=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  const frustum=new THREE.Frustum().setFromProjectionMatrix(viewProjection);
+  partInsideView=frustum.intersectsBox(reproductiveBounds);
+ }
+ // The privacy cover follows the camera frustum: it is absent when the
+ // protected anatomy is outside the current view, and returns when reframed.
+ if(reproductiveGroup)reproductiveGroup.visible=partInsideView&&!censorEnabled;
+ if(censorPlate)censorPlate.visible=partInsideView&&censorEnabled;
 }
 function setCensor(enabled){
  censorEnabled=enabled;
