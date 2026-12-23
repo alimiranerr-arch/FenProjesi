@@ -832,7 +832,7 @@ loadAnatomyModel().then(gltf=>{
  document.querySelectorAll('.tab').forEach(button=>button.classList.toggle('active',button.dataset.system==='resp'));
  document.querySelector('#stageHeading').textContent='Solunum sistemi';
  document.querySelector('#stageSub').textContent='Akciğer lobları, bronşlar, akciğer damarları ve diyaframı birlikte incele.';
- focusStructures(['pharynx','larynx','trachea','bronchi','lung_l','lung_r','pulmonary_vessels','diaphragm','intercostals_l','intercostals_r','ribs_l','ribs_r'],'Solunum sistemi');
+ focusStructures(['trachea','bronchi','lung_l','lung_r'],'Solunum sistemi');
  document.querySelector('#motionStatus').textContent='Akciğerler, bronşlar ve solunum kasları görünür; ritmik nefes animasyonu çalışıyor.';
  document.querySelector('#skinToggle').addEventListener('click',()=>{
   const skin=layerGroups.skin;if(!skin)return;skin.visible=!skin.visible;censorDirty=true;
@@ -1029,7 +1029,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
  document.querySelector('#stageSub').textContent=titles[system][1];
  if(system==='all'){showWholeBody();return}
  if(system==='shell'){focusStructures(['skin'],'Deri');return}
- if(system==='resp'){focusStructures(['pharynx','larynx','trachea','bronchi','lung_l','lung_r','pulmonary_vessels','diaphragm','intercostals_l','intercostals_r','ribs_l','ribs_r'],'Solunum sistemi');return}
+ if(system==='resp'){focusStructures(['trachea','bronchi','lung_l','lung_r'],'Solunum sistemi');return}
  if(system==='digest'){focusStructures(['esophagus','stomach','liver','gallbladder','pancreas','small_intestine','colon'],'Sindirim sistemi');return}
 }));
 
