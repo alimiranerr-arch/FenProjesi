@@ -755,6 +755,7 @@ window.fenLabSetMotion=enabled=>setMotion(enabled);
 function showWholeBody(){
  censorDirty=true;
  restoreAll();
+ if(externalLungModel)externalLungModel.visible=true;
  reproductiveTargetInView=true;
  updateCensorPosition();
  if(modelStage){
@@ -845,6 +846,13 @@ loadAnatomyModel().then(async gltf=>{
   if(left)targetBox.expandByObject(left);
   if(right)targetBox.expandByObject(right);
   const hasAtlasTarget=!targetBox.isEmpty();
+  // Remove the original atlas lungs completely. The selected Innerscene GLB
+  // is their replacement, not an additional model layered over them.
+  for(const oldLung of [left,right]){
+   if(oldLung?.parent)oldLung.parent.remove(oldLung);
+  }
+  layerGroups.lung_l=null;
+  layerGroups.lung_r=null;
   const targetSize=hasAtlasTarget
    ?targetBox.getSize(new THREE.Vector3()).divideScalar(modelStage.scale.x).multiplyScalar(1.18)
    :new THREE.Vector3(.72,.9,.62);
@@ -882,11 +890,8 @@ loadAnatomyModel().then(async gltf=>{
  // Subtle warm tint on the existing imported outer-skin material only.
  if(skinGroup)skinGroup.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.color)m.map=null;m.vertexColors=false;m.color.set('#c58f70');m.needsUpdate=true;}}});
  for(const [key,color] of Object.entries(structurePalette))tintStructure(key,color);
- for(const key of ['lung_l','lung_r']){
-  const lung=getStructure(key);
-  if(lung)breathingParts.push({object:lung,baseScale:lung.scale.clone()});
- }
- collectAnimatedMaterials(['lung_l','lung_r','trachea'],animatedMaterials.lungs);
+ // The replacement GLB has its own breathing animation; retain only the trachea pulse.
+ collectAnimatedMaterials(['trachea'],animatedMaterials.lungs);
  collectAnimatedMaterials(['heart'],animatedMaterials.heart);
  collectAnimatedMaterials(['cranial_nerves','spinal_cord'],animatedMaterials.nerves);
  collectAnimatedMaterials(['brain','cerebellum','brainstem'],animatedMaterials.brain);
