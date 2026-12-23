@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a20">
+  <title>Human Atlas · FenProjesi</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif;background:#101a20;color:#edf4f5}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;height:100%;overflow:hidden}
+    header{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:#15242b;border-bottom:1px solid #30434b}
+    header a{color:#a9dce0;text-decoration:none}
+    header strong{font-size:14px;letter-spacing:.04em}
+    header span{font-size:12px;color:#a8bac0}
+    main{height:calc(100% - 58px);position:relative}
+    iframe{display:block;width:100%;height:100%;border:0;background:#101a20}
+    .fallback{position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#101a20}
+    .fallback p{max-width:540px;color:#bdcbd0;line-height:1.6}
+    .fallback a{justify-self:center;padding:12px 18px;border-radius:8px;background:#d8edf0;color:#10242b;text-decoration:none;font-weight:700}
+    .credits{position:fixed;bottom:8px;left:12px;z-index:2;padding:5px 8px;border-radius:5px;background:#101a20dd;color:#c2d0d4;font-size:10px}
+    .credits a{color:#b5e0e3}
+    @media(max-width:600px){header{height:52px;padding:0 12px}header span{display:none}main{height:calc(100% - 52px)}.credits{font-size:9px;max-width:85vw}}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>FENPROJESİ · HUMAN ATLAS</strong>
+    <span>3D anatomi keşif alanı</span>
+    <a href="./">Ana projeye dön</a>
+  </header>
+  <main>
+    <iframe
+      src="https://human-atlas-seven.vercel.app/"
+      title="Human Atlas interaktif 3D anatomi görüntüleyicisi"
+      allow="fullscreen; xr-spatial-tracking"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin">
+    </iframe>
+    <section class="fallback">
+      <strong>3D atlas yeni sekmede açılabilir</strong>
+      <p>Görüntüleyici bu sayfanın içine gömülmeyi engelliyorsa aşağıdaki bağlantıdan doğrudan açabilirsin.</p>
+      <a href="https://human-atlas-seven.vercel.app/" target="_blank" rel="noopener noreferrer">Human Atlas'ı aç</a>
+    </section>
+  </main>
+  <div class="credits">
+    Kaynak: <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener noreferrer">ashemag/human-atlas</a> · Uygulama kodu MIT · BodyParts3D anatomi verisi CC BY 4.0
+  </div>
+  <script>
+    const frame = document.querySelector('iframe');
+    const fallback = document.querySelector('.fallback');
+    frame.addEventListener('load', () => { fallback.style.display = 'none'; });
+    window.setTimeout(() => {
+      if (!frame.contentWindow) fallback.style.display = 'grid';
+    }, 5000);
+  </script>
+</body>
+</html>
