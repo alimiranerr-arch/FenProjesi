@@ -1176,10 +1176,16 @@ function animate(now=0){
   document.querySelector('.stage').classList.remove('running-hard');
  }
  const breath=motionEnabled?(0.12+Math.max(0,Math.sin(t*1.7))*.28):0;
- const lungExpansion=motionEnabled?Math.sin(t*1.7)*.035:0;
+ // One shared four-second breathing cycle keeps both lungs perfectly synchronized:
+ // inhale expands outward, exhale returns smoothly to the resting shape.
+ const breathPhase=(1-Math.cos(t*Math.PI/2))/2;
  if(externalLungModel&&externalLungBaseScale){
-  const pulse=motionEnabled?Math.sin(t*1.7)*.045:0;
-  externalLungModel.scale.set(externalLungBaseScale.x*(1+pulse),externalLungBaseScale.y*(1+pulse*1.25),externalLungBaseScale.z*(1+pulse));
+  const expansion=motionEnabled?breathPhase*.065:0;
+  externalLungModel.scale.set(
+   externalLungBaseScale.x*(1+expansion),
+   externalLungBaseScale.y*(1+expansion*.025),
+   externalLungBaseScale.z*(1+expansion*.8)
+  );
  }
  for(const part of breathingParts){
   // Make the breathing motion clearly visible in the respiratory close-up.
