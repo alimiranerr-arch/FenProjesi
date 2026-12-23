@@ -1313,7 +1313,7 @@ if(canvas){
  const title=document.getElementById('respiratoryModelTitle');
  const buttons=[...document.querySelectorAll('[data-respiratory-model]')];
  const assets={
-  bronchi:{title:'Akciğerler, soluk borusu ve bronşlar',url:'https://cdn.mint.gg/owned-artifacts/45c20a575435405cf5592b4bc5ae2dcd8c17fe805dde4573109c03888db29c88'},
+  bronchi:{title:'Innerscene · Akciğerler ve soluk borusu',url:'https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download'},
   lungCutaway:{title:'Akciğer dış yapısı, bronşlar ve damarların kesiti',url:'https://cdn.mint.gg/owned-artifacts/51b83bf5e8701203a25ad6ec10fd5aeb02b34f8772903e92d3bae2b3bed06805'},
   alveoli:{title:'Alveol kesecikleri ve çevresindeki kılcal damarlar',url:'https://cdn.mint.gg/owned-artifacts/0214f85b4ed77f98d2e0402961350d946816caaf8a4f3f67fba4a490c882a5e5'},
   inhale:{title:'Nefes alma: diyafram aşağı iner',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download'},
@@ -1346,7 +1346,8 @@ if(canvas){
  const fill=new THREE.DirectionalLight(0x9bcfff,1.4);fill.position.set(-4,1,-3);scene.add(fill);
  const loader=new GLTFLoader();
  const cache=new Map();
- let activeModel=null,activeKey='bronchi',frameRequest=0;
+ let activeModel=null,activeKey='bronchi',activeModelBaseScale=null,frameRequest=0;
+ const breathingClock=new THREE.Clock();
  function resize(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -1376,8 +1377,8 @@ if(canvas){
   });
   if(activeModel){scene.remove(activeModel);activeModel=null}
   if(cache.has(key)){
-   activeModel=cache.get(key);scene.add(activeModel);frameModel(activeModel);
-   setStatus('Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.');return;
+   activeModel=cache.get(key);scene.add(activeModel);frameModel(activeModel);activeModelBaseScale=activeModel.scale.clone();
+   setStatus(key==='bronchi'?'Akciğerler yüklendi · Senkron nefes animasyonu açık.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.');return;
   }
   setStatus('3D model yükleniyor…');
   loader.load(asset.url,gltf=>{
@@ -1385,7 +1386,7 @@ if(canvas){
    cache.set(key,root);
    if(activeKey!==key)return;
    activeModel=root;scene.add(root);
-   try{frameModel(root);setStatus('Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.')}
+   try{frameModel(root);activeModelBaseScale=root.scale.clone();setStatus(key==='bronchi'?'Akciğerler yüklendi · Senkron nefes animasyonu açık.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.')}
    catch(error){setStatus('Model yerleşimi yapılamadı: '+error.message)}
   },event=>{
    if(activeKey===key&&event.total>0)setStatus('3D model yükleniyor: '+Math.round(event.loaded/event.total*100)+'%');
@@ -1402,7 +1403,13 @@ if(canvas){
  });
  function render(){
   frameRequest=requestAnimationFrame(render);
-  controls.update();renderer.render(scene,camera);
+  controls.update();
+  if(activeKey==='bronchi'&&activeModel&&activeModelBaseScale){
+   const phase=(1-Math.cos(breathingClock.getElapsedTime()*Math.PI/2))/2;
+   const expansion=.065*phase;
+   activeModel.scale.set(activeModelBaseScale.x*(1+expansion),activeModelBaseScale.y*(1+expansion*.025),activeModelBaseScale.z*(1+expansion*.8));
+  }
+  renderer.render(scene,camera);
  }
  render();
  selectModel('bronchi');
