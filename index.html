@@ -1348,6 +1348,34 @@ if(canvas){
  const cache=new Map();
  let activeModel=null,activeKey='bronchi',activeModelBaseScale=null,frameRequest=0;
  const breathingClock=new THREE.Clock();
+ let lungMotionTargets=[];
+ function collectLungMotionTargets(root){
+  const named=[];
+  root.traverse(node=>{
+   if(!node.isMesh)return;
+   const n=(node.name||'').toLowerCase();
+   if(/lung|pulmonary|left.?lobe|right.?lobe|akciğer/.test(n))named.push(node);
+  });
+  if(named.length){
+   return named.map(node=>({node,base:node.scale.clone(),position:node.position.clone()}));
+  }
+  const meshes=[];
+  root.updateMatrixWorld(true);
+  root.traverse(node=>{
+   if(!node.isMesh||!node.geometry)return;
+   const box=new THREE.Box3().setFromObject(node);
+   if(box.isEmpty())return;
+   const size=box.getSize(new THREE.Vector3());
+   const center=box.getCenter(new THREE.Vector3());
+   meshes.push({node,box,size,center,volume:size.x*size.y*size.z});
+  });
+  // Prefer the two substantial lateral meshes; exclude narrow central airway parts.
+  const candidates=meshes.filter(m=>m.size.x>m.size.y*.22&&m.size.z>m.size.y*.12)
+   .sort((a,b)=>b.volume-a.volume).slice(0,8);
+  const sides=[candidates.filter(m=>m.center.x<0).sort((a,b)=>b.volume-a.volume)[0],
+               candidates.filter(m=>m.center.x>=0).sort((a,b)=>b.volume-a.volume)[0]].filter(Boolean);
+  return sides.map(m=>({node:m.node,base:m.node.scale.clone(),position:m.node.position.clone()}));
+ }
  function resize(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -1377,8 +1405,8 @@ if(canvas){
   });
   if(activeModel){scene.remove(activeModel);activeModel=null}
   if(cache.has(key)){
-   activeModel=cache.get(key);scene.add(activeModel);frameModel(activeModel);activeModelBaseScale=activeModel.scale.clone();
-   setStatus(key==='bronchi'?'Akciğerler yüklendi · Senkron nefes animasyonu açık.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.');return;
+   activeModel=cache.get(key);scene.add(activeModel);frameModel(activeModel);activeModelBaseScale=activeModel.scale.clone();lungMotionTargets=key==='bronchi'?collectLungMotionTargets(activeModel):[];
+   setStatus(key==='bronchi'?'Akciğer modeli yüklendi · İki taraf senkron nefes hareketinde.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.');return;
   }
   setStatus('3D model yükleniyor…');
   loader.load(asset.url,gltf=>{
@@ -1386,7 +1414,7 @@ if(canvas){
    cache.set(key,root);
    if(activeKey!==key)return;
    activeModel=root;scene.add(root);
-   try{frameModel(root);activeModelBaseScale=root.scale.clone();setStatus(key==='bronchi'?'Akciğerler yüklendi · Senkron nefes animasyonu açık.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.')}
+   try{frameModel(root);activeModelBaseScale=root.scale.clone();lungMotionTargets=key==='bronchi'?collectLungMotionTargets(root):[];setStatus(key==='bronchi'?'Akciğer modeli yüklendi · İki taraf senkron nefes hareketinde.':'Model yüklendi · Fareyle döndür, tekerlekle yakınlaştır.')}
    catch(error){setStatus('Model yerleşimi yapılamadı: '+error.message)}
   },event=>{
    if(activeKey===key&&event.total>0)setStatus('3D model yükleniyor: '+Math.round(event.loaded/event.total*100)+'%');
@@ -1405,15 +1433,19 @@ if(canvas){
   frameRequest=requestAnimationFrame(render);
   controls.update();
   if(activeKey==='bronchi'&&activeModel&&activeModelBaseScale){
-   // One shared breathing cycle keeps both lungs moving together.
-   // The larger amplitude makes inhalation/exhalation clearly visible.
-   const phase=(Math.sin(breathingClock.getElapsedTime()*Math.PI*2/3-Math.PI/2)+1)/2;
-   const expansion=.25*phase;
-   activeModel.scale.set(
-    activeModelBaseScale.x*(1+expansion),
-    activeModelBaseScale.y*(1+expansion*.12),
-    activeModelBaseScale.z*(1+expansion*.28)
-   );
+   // One shared cycle drives both separately named/lateral lung meshes.
+   const phase=(1-Math.cos(breathingClock.getElapsedTime()*Math.PI*2/3.6))/2;
+   const expansion=.34*phase;
+   if(lungMotionTargets.length){
+    activeModel.scale.copy(activeModelBaseScale);
+    for(const target of lungMotionTargets){
+     target.node.scale.set(target.base.x*(1+expansion),target.base.y*(1+expansion*.10),target.base.z*(1+expansion*.30));
+     target.node.position.copy(target.position);
+    }
+   }else{
+    // Fallback for a source GLB that combines both lungs into one mesh.
+    activeModel.scale.set(activeModelBaseScale.x*(1+expansion),activeModelBaseScale.y*(1+expansion*.10),activeModelBaseScale.z*(1+expansion*.30));
+   }
   }
   renderer.render(scene,camera);
  }
