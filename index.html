@@ -1180,11 +1180,11 @@ function animate(now=0){
  // inhale expands outward, exhale returns smoothly to the resting shape.
  const breathPhase=(1-Math.cos(t*Math.PI/2))/2;
  if(externalLungModel&&externalLungBaseScale){
-  const expansion=motionEnabled?breathPhase*.065:0;
+  const expansion=motionEnabled?breathPhase*.24:0;
   externalLungModel.scale.set(
    externalLungBaseScale.x*(1+expansion),
-   externalLungBaseScale.y*(1+expansion*.025),
-   externalLungBaseScale.z*(1+expansion*.8)
+   externalLungBaseScale.y*(1+expansion*.12),
+   externalLungBaseScale.z*(1+expansion*.32)
   );
  }
  for(const part of breathingParts){
@@ -1408,11 +1408,11 @@ if(canvas){
    // One shared breathing cycle keeps both lungs moving together.
    // The larger amplitude makes inhalation/exhalation clearly visible.
    const phase=(Math.sin(breathingClock.getElapsedTime()*Math.PI*2/3-Math.PI/2)+1)/2;
-   const expansion=.20*phase;
+   const expansion=.25*phase;
    activeModel.scale.set(
     activeModelBaseScale.x*(1+expansion),
-    activeModelBaseScale.y*(1+expansion*.06),
-    activeModelBaseScale.z*(1+expansion*.14)
+    activeModelBaseScale.y*(1+expansion*.12),
+    activeModelBaseScale.z*(1+expansion*.28)
    );
   }
   renderer.render(scene,camera);
