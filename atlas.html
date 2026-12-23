@@ -1,58 +1,171 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101a20">
-  <title>Human Atlas · FenProjesi</title>
-  <style>
-    :root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif;background:#101a20;color:#edf4f5}
-    *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;height:100%;overflow:hidden}
-    header{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:#15242b;border-bottom:1px solid #30434b}
-    header a{color:#a9dce0;text-decoration:none}
-    header strong{font-size:14px;letter-spacing:.04em}
-    header span{font-size:12px;color:#a8bac0}
-    main{height:calc(100% - 58px);position:relative}
-    iframe{display:block;width:100%;height:100%;border:0;background:#101a20}
-    .fallback{position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#101a20}
-    .fallback p{max-width:540px;color:#bdcbd0;line-height:1.6}
-    .fallback a{justify-self:center;padding:12px 18px;border-radius:8px;background:#d8edf0;color:#10242b;text-decoration:none;font-weight:700}
-    .credits{position:fixed;bottom:8px;left:12px;z-index:2;padding:5px 8px;border-radius:5px;background:#101a20dd;color:#c2d0d4;font-size:10px}
-    .credits a{color:#b5e0e3}
-    @media(max-width:600px){header{height:52px;padding:0 12px}header span{display:none}main{height:calc(100% - 52px)}.credits{font-size:9px;max-width:85vw}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1722">
+<title>3D İnsan Anatomisi Atlası | İnsan Vücudu 3D Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#09131d;--panel:#101f2c;--line:#294253;--text:#eaf4f7;--muted:#9cb2bf;--cyan:#69dce8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% 30%,#183548,#08131d 65%);color:var(--text);font-family:Inter,system-ui,Segoe UI,sans-serif;overflow:hidden}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#08151feF;position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#65e0e8,#267a9a);display:grid;place-items:center;color:#06202a;font-weight:900;font-size:20px}.brand h1{font-size:15px;margin:0}.brand p{font-size:10px;color:var(--muted);margin:3px 0 0}
+a{color:#aeeaf0}.home{border:1px solid #315367;background:#102b3b;border-radius:10px;padding:9px 12px;text-decoration:none;font-size:12px;font-weight:700}
+main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px}
+#stage{position:relative;min-width:0;min-height:0;border:1px solid #2b4a5b;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#e5e9eb,#b9c3c9 75%);box-shadow:0 20px 60px #0005}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:17px;top:15px;color:#243746;background:#ffffffc9;border:1px solid #fff;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a1723ed;z-index:4;padding:25px;text-align:center}
+.loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}
+.sidebar{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
+.card{background:linear-gradient(145deg,#142938f5,#0c1b27f5);border:1px solid #294657;border-radius:14px;padding:14px;box-shadow:0 9px 28px #0002}
+.card h2{font-size:13px;margin:0 0 11px;letter-spacing:.2px}.muted{font-size:11px;color:var(--muted);line-height:1.55}
+.search{width:100%;border:1px solid #355569;background:#091923;color:#edf7fa;border-radius:9px;padding:10px 11px;font:inherit;font-size:12px;outline:none}.search:focus{border-color:#65dce8}
+.systems{display:grid;grid-template-columns:1fr 1fr;gap:7px}.sys{display:flex;align-items:center;gap:7px;min-width:0;border:1px solid #263f4e;background:#0b1b27;border-radius:8px;padding:8px;font-size:10px;color:#d9e9ee}.sys input{accent-color:#66dbe7}.swatch{width:8px;height:8px;border-radius:50%;flex:none}.sys span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.btn{border:1px solid #36566a;background:#102b3b;color:#e0f0f4;border-radius:9px;padding:9px 8px;font-size:11px;font-weight:700;cursor:pointer}.btn:hover{border-color:var(--cyan)}.btn.primary{background:#15536a;border-color:#398da0}.btn:disabled{opacity:.5;cursor:not-allowed}
+.range-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c6d9e0}.range-row output{color:#83e4ed;font-weight:800}input[type=range]{width:100%;accent-color:#64dbe7;margin:10px 0 0}
+#results{display:grid;gap:5px;max-height:180px;overflow:auto;margin-top:8px}.result{border:1px solid #263f4e;background:#0b1b27;border-radius:8px;padding:8px 9px;text-align:left;color:#dcebf0;font-size:11px;cursor:pointer}.result:hover{border-color:#65dce8}
+#selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
+.license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
+@media(max-width:850px){body{overflow:auto}header{height:60px;padding:0 12px}.brand p{display:none}main{height:auto;min-height:calc(100dvh - 60px);grid-template-columns:1fr;padding:9px}.stage{height:62vh;min-height:420px}.sidebar{overflow:visible}.systems{grid-template-columns:repeat(3,1fr)}}
+</style>
 </head>
 <body>
-  <header>
-    <strong>FENPROJESİ · HUMAN ATLAS</strong>
-    <span>3D anatomi keşif alanı</span>
-    <a href="./">Ana projeye dön</a>
-  </header>
-  <main>
-    <iframe
-      src="https://human-atlas-seven.vercel.app/"
-      title="Human Atlas interaktif 3D anatomi görüntüleyicisi"
-      allow="fullscreen; xr-spatial-tracking"
-      allowfullscreen
-      referrerpolicy="strict-origin-when-cross-origin">
-    </iframe>
-    <section class="fallback">
-      <strong>3D atlas yeni sekmede açılabilir</strong>
-      <p>Görüntüleyici bu sayfanın içine gömülmeyi engelliyorsa aşağıdaki bağlantıdan doğrudan açabilirsin.</p>
-      <a href="https://human-atlas-seven.vercel.app/" target="_blank" rel="noopener noreferrer">Human Atlas'ı aç</a>
-    </section>
-  </main>
-  <div class="credits">
-    Kaynak: <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener noreferrer">ashemag/human-atlas</a> · Uygulama kodu MIT · BodyParts3D anatomi verisi CC BY 4.0
-  </div>
-  <script>
-    const frame = document.querySelector('iframe');
-    const fallback = document.querySelector('.fallback');
-    frame.addEventListener('load', () => { fallback.style.display = 'none'; });
-    window.setTimeout(() => {
-      if (!frame.contentWindow) fallback.style.display = 'grid';
-    }, 5000);
-  </script>
+<header><div class="brand"><div class="mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>2.234 seçilebilir anatomik yapı · BodyParts3D</p></div></div><a class="home" href="./index.html">← Ana sayfa</a></header>
+<main>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<aside class="sidebar">
+<section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Örn. heart, brain, liver, lung…" autocomplete="off"><div id="results"></div><p class="muted">Arama İngilizce anatomik adlarla yapılır. Bir sonucu seçerek modelde vurgulayabilirsin.</p></section>
+<section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
+<section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
+<section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
+<section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js';
+
+const systems=[
+{id:'skeletal',name:'İskelet',color:'#e2d9ba'},
+{id:'muscular',name:'Kaslar',color:'#a85b50'},
+{id:'cardiac',name:'Kalp',color:'#b96760'},
+{id:'sensory',name:'Duyu organları',color:'#b0c8ce'},
+{id:'arterial',name:'Atardamarlar',color:'#c05245'},
+{id:'venous',name:'Toplardamarlar',color:'#527c9f'},
+{id:'nervous',name:'Sinir sistemi',color:'#d8b565'},
+{id:'respiratory',name:'Solunum',color:'#b98991'},
+{id:'digestive',name:'Sindirim',color:'#b8916b'},
+{id:'urinary',name:'Üriner',color:'#b47961'},
+{id:'lymphatic',name:'Lenfatik',color:'#879f7c'},
+{id:'endocrine',name:'Endokrin',color:'#c5a09a'},
+{id:'reproductive',name:'Üreme',color:'#bda098'},
+{id:'integumentary',name:'Vücut yüzeyi',color:'#ba9b7d'},
+{id:'connective',name:'Bağ dokusu',color:'#aec3bb'}
+];
+const stage=document.getElementById('stage'),canvas=document.getElementById('view');
+const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#cbd3d8');
+const camera=new THREE.PerspectiveCamera(35,1,.001,100);
+camera.position.set(1.25,1.12,3.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+scene.add(new THREE.HemisphereLight(0xffffff,0x88939b,1.4));
+const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(-2,4,3);scene.add(key);
+const rim=new THREE.DirectionalLight(0xe8f1ff,1.5);rim.position.set(2,2,-3);scene.add(rim);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.84,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=.08;controls.maxDistance=20;
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
+let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
+for(const s of systems){materials.set(s.id,new THREE.MeshStandardMaterial({color:s.color,roughness:.58,metalness:.04,side:THREE.DoubleSide}));bySystem.set(s.id,[]);}
+const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430a',roughness:.42,side:THREE.DoubleSide});
+function setStatus(message){loadcopy.textContent=message}
+function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
+function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
+function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;mesh.position.set(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);}}
+function describe(part){
+ document.getElementById('selectedName').textContent=part.name;
+ document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
+ document.getElementById('selectedCopy').textContent='Bu yapı BodyParts3D 4.0 anatomik referans modelinde ayrı bir mesh olarak bulunur. Modelden seçildi; sistem görünürlüğünü ve ayırma düzeyini değiştirerek konumunu inceleyebilirsin.';
+}
+function selectPart(mesh){
+ if(selected&&selected!==mesh)selected.material=materials.get(selected.userData.part.system);
+ selected=mesh||null;
+ if(selected){selected.material=highlight;describe(selected.userData.part);}
+ else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';}
+ updateVisibility();
+}
+function createSystemsUI(){
+ const root=document.getElementById('systems');
+ for(const s of systems){
+  const label=document.createElement('label');label.className='sys';
+  const input=document.createElement('input');input.type='checkbox';input.checked=true;input.dataset.system=s.id;
+  input.addEventListener('change',()=>{if(input.checked)visible.add(s.id);else visible.delete(s.id);updateVisibility();});
+  const sw=document.createElement('i');sw.className='swatch';sw.style.background=s.color;
+  const name=document.createElement('span');name.textContent=s.name;
+  label.append(input,sw,name);root.append(label);
+ }
+}
+function renderResults(query){
+ const root=document.getElementById('results');root.replaceChildren();
+ if(!atlas||!query.trim())return;
+ const term=query.trim().toLowerCase();
+ const matches=atlas.parts.filter(p=>p.name.toLowerCase().includes(term)||p.id.toLowerCase().includes(term)).slice(0,30);
+ for(const p of matches){
+  const b=document.createElement('button');b.className='result';b.textContent=p.name+' · '+p.id;
+  b.addEventListener('click',()=>{const mesh=meshes.find(m=>m.userData.part.id===p.id);if(mesh){if(!visible.has(p.system)){visible.add(p.system);const box=document.querySelector('input[data-system="'+p.system+'"]');if(box)box.checked=true;}isolate=false;document.getElementById('isolate').classList.remove('primary');selectPart(mesh);controls.target.copy(mesh.userData.center);const direction=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();camera.position.copy(controls.target).addScaledVector(direction,.55);controls.update();}});
+  root.append(b);
+ }
+ if(!matches.length){const p=document.createElement('p');p.className='muted';p.textContent='Eşleşen yapı bulunamadı.';root.append(p);}
+}
+function decodePayload(payload,expected){
+ const bytes=new Uint8Array(payload);
+ if(bytes.length>2&&bytes[0]===31&&bytes[1]===139){
+  if(typeof DecompressionStream==='undefined')throw new Error('Bu tarayıcı gzip açmayı desteklemiyor.');
+  return new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(buf=>{if(buf.byteLength!==expected)throw new Error('Anatomi paketi eksik indirildi.');return buf;});
+ }
+ if(payload.byteLength!==expected)throw new Error('Anatomi paketi eksik indirildi.');
+ return Promise.resolve(payload);
+}
+async function loadChunk(index){
+ const chunk=atlas.chunks[index],response=await fetch(chunk.gzip||chunk.url);
+ if(!response.ok)throw new Error('Model paketi indirilemedi ('+(index+1)+'/'+atlas.chunks.length+').');
+ const payload=await response.arrayBuffer(),buffer=await decodePayload(payload,chunk.bytes);
+ const list=atlas.parts.filter(p=>p.chunk===index);
+ for(const p of list){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(buffer,p.positions,p.vertexCount*3),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Int16Array(buffer,p.normals,p.vertexCount*3),3,true));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer,p.indices,p.indexCount),1));
+  g.boundingBox=new THREE.Box3(new THREE.Vector3(...p.bounds[0]),new THREE.Vector3(...p.bounds[1]));g.computeBoundingSphere();
+  const center=new THREE.Vector3().fromArray(p.bounds[0]).add(new THREE.Vector3().fromArray(p.bounds[1])).multiplyScalar(.5);
+  const mesh=new THREE.Mesh(g,materials.get(p.system));mesh.userData.part=p;mesh.userData.center=center;mesh.frustumCulled=false;
+  scene.add(mesh);meshes.push(mesh);bySystem.get(p.system).push(mesh);
+ }
+}
+function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const observer=new ResizeObserver(resize);observer.observe(stage);resize();
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down=null;return;}
+ down=null;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(meshes,false);if(hits.length)selectPart(hits[0].object);
+});
+document.getElementById('showAll').addEventListener('click',()=>{visible.clear();systems.forEach(s=>visible.add(s.id));document.querySelectorAll('input[data-system]').forEach(x=>x.checked=true);isolate=false;updateVisibility();});
+document.getElementById('hideAll').addEventListener('click',()=>{visible.clear();document.querySelectorAll('input[data-system]').forEach(x=>x.checked=false);updateVisibility();});
+document.getElementById('reset').addEventListener('click',()=>{controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();document.getElementById('explode').value=0;explode=0;document.getElementById('explodeValue').textContent='0%';applyExplode();});
+document.getElementById('isolate').addEventListener('click',()=>{if(!selected)return;isolate=!isolate;document.getElementById('isolate').classList.toggle('primary',isolate);updateVisibility();});
+document.getElementById('explode').addEventListener('input',e=>{explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
+document.getElementById('search').addEventListener('input',e=>renderResults(e.target.value));
+createSystemsUI();
+try{
+ setStatus('Anatomi kataloğu yükleniyor…');const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
+ let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
+ await Promise.all(workers);updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+}catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+animate();
+window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
+</script>
 </body>
 </html>
