@@ -563,7 +563,7 @@ warmLight.position.set(3,-1,3);scene.add(warmLight);
 
 // Only repository-sourced GLB anatomy is displayed. No procedural body,
 // organ, brain, vessel, nerve, or placeholder meshes are created here.
-let anatomyModel=null,modelStage=null;
+let anatomyModel=null,modelStage=null,externalLungModel=null;
 let treadmillStage=null,runnerRoot=null,runnerMixer=null,runnerActions={},activeRunAction=null,treadmillBeltMaterial=null,runChestBone=null,runHeadBone=null,runChestBase=0,runHeadBase=0,runSimulation=false,runLoaded=false,runFatigue=0,runSpeed=6;
 const layerNames=['skin','skeleton','muscles','organs','vessels','nerves'];
 const layerGroups={};
@@ -732,6 +732,18 @@ function focusStructures(keys,label){
  if(!anatomyModel){setStatus('Anatomik model henüz yüklenmedi.');return}
  const objects=isolateStructures(keys);
  if(reproductiveGroup)reproductiveGroup.visible=false;
+ if(label==='Solunum sistemi'&&externalLungModel){
+  // Use the separately sourced, complete lung mesh instead of the base atlas's
+  // incomplete lung fragments. The atlas chest cage is not part of this view.
+  for(const key of ['lung_l','lung_r','bronchi','trachea']){
+   const source=getStructure(key);if(source)source.visible=false;
+  }
+  externalLungModel.visible=true;
+  frameObjects([externalLungModel]);
+  setStatus('Solunum sistemi · Tam dış akciğer modeli ve bronş ağacı gösteriliyor.');
+  return;
+ }
+ if(externalLungModel)externalLungModel.visible=false;
  if(!objects.length){setStatus(label+' yapısı kaynak modelde bulunamadı.');return}
  frameObjects(objects);
  setStatus(label+' · Kaynak modeldeki gerçek anatomi yapısı gösteriliyor.');
@@ -771,7 +783,7 @@ async function loadAnatomyModel(){
  }
  throw lastError||new Error('Tüm model kaynakları başarısız oldu.');
 }
-loadAnatomyModel().then(gltf=>{
+loadAnatomyModel().then(async gltf=>{
  anatomyModel=gltf.scene;
  modelStage=new THREE.Group();
  scene.add(modelStage);
@@ -803,6 +815,37 @@ loadAnatomyModel().then(gltf=>{
  }
 
  for(const name of layerNames)layerGroups[name]=anatomyModel.getObjectByName(name)||null;
+ // Replace the base atlas lung fragments with a complete, independently sourced
+ // anatomical lung GLB. The imported mesh is fitted proportionally to the atlas
+ // lung position; no geometry is generated or reshaped.
+ try{
+  const lungGltf=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/45c20a575435405cf5592b4bc5ae2dcd8c17fe805dde4573109c03888db29c88');
+  externalLungModel=lungGltf.scene;
+  const left=getStructure('lung_l'),right=getStructure('lung_r');
+  const targetBox=new THREE.Box3();
+  if(left)targetBox.expandByObject(left);
+  if(right)targetBox.expandByObject(right);
+  const sourceBox=new THREE.Box3().setFromObject(externalLungModel);
+  if(!targetBox.isEmpty()&&!sourceBox.isEmpty()){
+   const targetSize=targetBox.getSize(new THREE.Vector3());
+   const sourceSize=sourceBox.getSize(new THREE.Vector3());
+   const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
+   const targetCenter=modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()));
+   const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
+   externalLungModel.scale.setScalar(scale);
+   externalLungModel.position.copy(targetCenter).sub(sourceCenter.multiplyScalar(scale));
+   modelStage.add(externalLungModel);
+   externalLungModel.visible=false;
+   console.info('Complete external lung model loaded and fitted to the respiratory anatomy.');
+  }else{
+   externalLungModel=null;
+   console.warn('Complete lung model has empty source or target bounds.');
+  }
+ }catch(lungError){
+  externalLungModel=null;
+  console.warn('Complete external lung model could not be loaded:',lungError);
+  setStatus('Tam akciğer modeli yüklenemedi; ana anatomi modeli kullanılacak.');
+ }
  const skinGroup=layerGroups.skin;
  if(skinGroup)skinGroup.traverse(o=>{
   if(!o.isMesh)return;
