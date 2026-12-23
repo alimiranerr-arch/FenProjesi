@@ -836,7 +836,7 @@ loadAnatomyModel().then(async gltf=>{
    const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
    const targetCenter=modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()));
    const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
-   externalLungBaseScale.set(scale,scale,scale);
+   externalLungBaseScale=new THREE.Vector3(scale,scale,scale);
    lungMesh.scale.setScalar(scale);
    lungMesh.position.copy(sourceCenter.multiplyScalar(-scale));
    externalLungModel.position.copy(targetCenter);
