@@ -818,12 +818,11 @@ loadAnatomyModel().then(async gltf=>{
  }
 
  for(const name of layerNames)layerGroups[name]=anatomyModel.getObjectByName(name)||null;
- // Load a complete, repository-sourced lung model. Try two independent CDN routes.
- // The imported GLB is measured directly; no empty parent group is used for bounds.
+ // Load the user-selected Innerscene lungs + trachea GLB (CC0).
+ // Measure the imported scene itself before fitting it to the atlas lung position.
  try{
   const lungSources=[
-   'https://cdn.jsdelivr.net/gh/freedom12321/MedPath_3D@a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb',
-   'https://raw.githubusercontent.com/freedom12321/MedPath_3D/a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb'
+   'https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download'
   ];
   let lungGltf=null,lastLungError=null;
   for(const sourceUrl of lungSources){
