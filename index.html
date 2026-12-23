@@ -36,6 +36,13 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 .reference-shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#e8edf0}
 .reference-shot span{display:block;padding:7px 8px;font-size:10px;font-weight:700;color:#cce2e8}
 .reference-shot:hover{border-color:var(--cyan);transform:translateY(-1px)}
+/* Compact, bounded navigation thumbnails: never render source PNGs at native size. */
+.system-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.system-nav button{display:block;width:100%;min-width:0;aspect-ratio:16/9;padding:5px;border:1px solid #294657;border-radius:10px;background:#07131d;overflow:hidden;cursor:pointer}
+.system-nav button img{display:block;width:100%;height:100%;object-fit:contain}
+.system-nav button:hover,.system-nav button.active{border-color:var(--cyan);box-shadow:0 0 0 1px #69dce855}
+#stage{background:radial-gradient(ellipse at 50% 42%,#183548,#07131d 76%)}
+@media(max-width:850px){#stage{height:62vh;min-height:420px}}
 </style>
 </head>
 <body>
@@ -80,7 +87,7 @@ const systems=[
 ];
 const stage=document.getElementById('stage'),canvas=document.getElementById('view');
 const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#cbd3d8');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
 camera.position.set(1.25,1.12,3.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
