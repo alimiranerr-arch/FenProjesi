@@ -818,44 +818,55 @@ loadAnatomyModel().then(async gltf=>{
  }
 
  for(const name of layerNames)layerGroups[name]=anatomyModel.getObjectByName(name)||null;
- // Replace the base atlas lung fragments with a complete, independently sourced
- // anatomical lung GLB. The imported mesh is fitted proportionally to the atlas
- // lung position; no geometry is generated or reshaped.
+ // Load a complete, repository-sourced lung model. Try two independent CDN routes.
+ // The imported GLB is measured directly; no empty parent group is used for bounds.
  try{
-  const lungGltf=await loader.loadAsync('https://raw.githubusercontent.com/freedom12321/MedPath_3D/a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb');
+  const lungSources=[
+   'https://cdn.jsdelivr.net/gh/freedom12321/MedPath_3D@a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb',
+   'https://raw.githubusercontent.com/freedom12321/MedPath_3D/a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb'
+  ];
+  let lungGltf=null,lastLungError=null;
+  for(const sourceUrl of lungSources){
+   try{
+    setStatus('Hazır dış akciğer modeli yükleniyor…');
+    lungGltf=await loader.loadAsync(sourceUrl);
+    console.info('External lung asset loaded:',sourceUrl);
+    break;
+   }catch(error){lastLungError=error;console.warn('Lung source failed:',sourceUrl,error);}
+  }
+  if(!lungGltf)throw lastLungError||new Error('Akciğer dosyası iki kaynaktan da yüklenemedi.');
   const lungMesh=lungGltf.scene;
-  externalLungModel=new THREE.Group();
+  lungMesh.updateMatrixWorld(true);
+  const sourceBox=new THREE.Box3().setFromObject(lungMesh);
+  if(sourceBox.isEmpty())throw new Error('İndirilen GLB dosyasında görünür model geometrisi bulunamadı.');
+  const sourceSize=sourceBox.getSize(new THREE.Vector3());
+  const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
   const left=getStructure('lung_l'),right=getStructure('lung_r');
   const targetBox=new THREE.Box3();
   if(left)targetBox.expandByObject(left);
   if(right)targetBox.expandByObject(right);
-  // Measure the actual imported GLB scene, not its still-empty parent group.
-  const sourceBox=new THREE.Box3().setFromObject(lungMesh);
-  if(!targetBox.isEmpty()&&!sourceBox.isEmpty()){
-   const targetSize=targetBox.getSize(new THREE.Vector3()).divideScalar(modelStage.scale.x);
-   const sourceSize=sourceBox.getSize(new THREE.Vector3());
-   const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
-   const targetCenter=modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()));
-   const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
-   // Keep the fitted mesh scale on the child; the parent remains unit-scaled
-   // so the breathing animation applies only a small relative expansion.
-   externalLungBaseScale=new THREE.Vector3(1,1,1);
-   lungMesh.scale.setScalar(scale);
-   lungMesh.position.copy(sourceCenter.multiplyScalar(-scale));
-   externalLungModel.add(lungMesh);
-   externalLungModel.position.copy(targetCenter);
-   modelStage.add(externalLungModel);
-   modelStage.updateMatrixWorld(true);
-   externalLungModel.visible=false;
-   console.info('Complete external lung GLB loaded; source bounds:',sourceSize,'fit scale:',scale);
-  }else{
-   externalLungModel=null;
-   console.warn('Complete lung model has empty source or target bounds.');
-  }
+  const hasAtlasTarget=!targetBox.isEmpty();
+  const targetSize=hasAtlasTarget
+   ?targetBox.getSize(new THREE.Vector3()).divideScalar(modelStage.scale.x).multiplyScalar(1.18)
+   :new THREE.Vector3(.72,.9,.62);
+  const targetCenter=hasAtlasTarget
+   ?modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()))
+   :new THREE.Vector3(0,.05,0);
+  const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
+  externalLungModel=new THREE.Group();
+  externalLungBaseScale=new THREE.Vector3(1,1,1);
+  lungMesh.scale.setScalar(scale);
+  lungMesh.position.copy(sourceCenter).multiplyScalar(-scale);
+  externalLungModel.add(lungMesh);
+  externalLungModel.position.copy(targetCenter);
+  modelStage.add(externalLungModel);
+  modelStage.updateMatrixWorld(true);
+  externalLungModel.visible=false;
+  console.info('External lung fitted:',{sourceSize:sourceSize.toArray(),targetSize:targetSize.toArray(),scale,hasAtlasTarget});
  }catch(lungError){
   externalLungModel=null;
-  console.warn('Complete external lung model could not be loaded:',lungError);
-  setStatus('Tam akciğer modeli yüklenemedi; ana anatomi modeli kullanılacak.');
+  console.error('Complete external lung model could not be loaded:',lungError);
+  setStatus('Tam dış akciğer modeli yüklenemedi: '+(lungError?.message||'model kaynağına erişilemedi'));
  }
  const skinGroup=layerGroups.skin;
  if(skinGroup)skinGroup.traverse(o=>{
