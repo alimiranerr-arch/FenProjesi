@@ -1405,9 +1405,15 @@ if(canvas){
   frameRequest=requestAnimationFrame(render);
   controls.update();
   if(activeKey==='bronchi'&&activeModel&&activeModelBaseScale){
-   const phase=(1-Math.cos(breathingClock.getElapsedTime()*Math.PI/2))/2;
-   const expansion=.065*phase;
-   activeModel.scale.set(activeModelBaseScale.x*(1+expansion),activeModelBaseScale.y*(1+expansion*.025),activeModelBaseScale.z*(1+expansion*.8));
+   // One shared breathing cycle keeps both lungs moving together.
+   // The larger amplitude makes inhalation/exhalation clearly visible.
+   const phase=(Math.sin(breathingClock.getElapsedTime()*Math.PI*2/3-Math.PI/2)+1)/2;
+   const expansion=.20*phase;
+   activeModel.scale.set(
+    activeModelBaseScale.x*(1+expansion),
+    activeModelBaseScale.y*(1+expansion*.06),
+    activeModelBaseScale.z*(1+expansion*.14)
+   );
   }
   renderer.render(scene,camera);
  }
