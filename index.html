@@ -487,8 +487,9 @@ window.addEventListener('unhandledrejection',function(event){
   <div><h3>SOLUNUM SİSTEMİ · GERÇEK 3D MODELLER</h3><p class="muted">Modeli seç, fareyle döndür ve tekerlekle yakınlaştır. Her görünüm ayrı bir gerçek anatomi modelidir.</p></div>
  </div>
  <div class="lung-model-select" role="group" aria-label="Solunum sistemi 3D model seçimi">
-  <button class="action primary" type="button" data-respiratory-model="bronchi" aria-pressed="true">Akciğer ve bronş ağacı</button>
-  <button class="action" type="button" data-respiratory-model="alveoli" aria-pressed="false">Alveoller ve kılcallar</button>
+  <button class="action primary" type="button" data-respiratory-model="bronchi" aria-pressed="true">Akciğerlerin tamamı</button>
+  <button class="action" type="button" data-respiratory-model="lungCutaway" aria-pressed="false">Akciğer dış yapısı ve kesiti</button>
+  <button class="action" type="button" data-respiratory-model="alveoli" aria-pressed="false">Alveol yakın planı</button>
   <button class="action" type="button" data-respiratory-model="inhale" aria-pressed="false">Nefes alma</button>
   <button class="action" type="button" data-respiratory-model="exhale" aria-pressed="false">Nefes verme</button>
  </div>
@@ -1225,7 +1226,8 @@ if(canvas){
  const buttons=[...document.querySelectorAll('[data-respiratory-model]')];
  const assets={
   bronchi:{title:'Akciğerler, soluk borusu ve bronşlar',url:'https://cdn.mint.gg/owned-artifacts/45c20a575435405cf5592b4bc5ae2dcd8c17fe805dde4573109c03888db29c88'},
-  alveoli:{title:'Alveol kesecikleri',url:'https://cdn.mint.gg/owned-artifacts/0214f85b4ed77f98d2e0402961350d946816caaf8a4f3f67fba4a490c882a5e5'},
+  lungCutaway:{title:'Akciğer dış yapısı, bronşlar ve damarların kesiti',url:'https://cdn.mint.gg/owned-artifacts/51b83bf5e8701203a25ad6ec10fd5aeb02b34f8772903e92d3bae2b3bed06805'},
+  alveoli:{title:'Alveol kesecikleri ve çevresindeki kılcal damarlar',url:'https://cdn.mint.gg/owned-artifacts/0214f85b4ed77f98d2e0402961350d946816caaf8a4f3f67fba4a490c882a5e5'},
   inhale:{title:'Nefes alma: diyafram aşağı iner',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download'},
   exhale:{title:'Nefes verme: diyafram yukarı çıkar',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-exhale-69e2f729/download'}
  };
