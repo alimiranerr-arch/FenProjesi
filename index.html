@@ -522,7 +522,7 @@ import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 
 const canvas=document.querySelector('#view');
 document.querySelector('#censorToggle').addEventListener('click',()=>setCensor(!censorEnabled));
-let reproductiveGroup=null,reproductiveBounds=null,censorPlate=null,censorDirty=true,censorEnabled=true;
+let reproductiveGroup=null,reproductiveBounds=null,censorPlate=null,censorDirty=true,censorEnabled=true,reproductiveTargetInView=true,externalLungBaseScale=null;
 
 
 const scene=new THREE.Scene();
@@ -731,6 +731,8 @@ function focusStructures(keys,label){
  censorDirty=true;
  if(!anatomyModel){setStatus('Anatomik model henüz yüklenmedi.');return}
  const objects=isolateStructures(keys);
+ reproductiveTargetInView=!!(reproductiveGroup&&keys.some(key=>{const node=getStructure(key);return key==='reproductive'||node===reproductiveGroup||(node&&reproductiveGroup.getObjectById(node.id)===node)}));
+ updateCensorPosition();
  if(reproductiveGroup)reproductiveGroup.visible=false;
  if(label==='Solunum sistemi'&&externalLungModel){
   // Use the separately sourced, complete lung mesh instead of the base atlas's
@@ -753,7 +755,8 @@ window.fenLabSetMotion=enabled=>setMotion(enabled);
 function showWholeBody(){
  censorDirty=true;
  restoreAll();
- if(reproductiveGroup)reproductiveGroup.visible=false;
+ reproductiveTargetInView=true;
+ updateCensorPosition();
  if(modelStage){
   controls.target.set(0,.15,0);
   camera.position.set(0,1.25,10.8);
@@ -820,7 +823,8 @@ loadAnatomyModel().then(async gltf=>{
  // lung position; no geometry is generated or reshaped.
  try{
   const lungGltf=await loader.loadAsync('https://raw.githubusercontent.com/freedom12321/MedPath_3D/a86aa90a35ba5b06b50f6ed93920b81f721072bf/public/models/lungs.glb');
-  externalLungModel=lungGltf.scene;
+  const lungMesh=lungGltf.scene;
+  externalLungModel=new THREE.Group();
   const left=getStructure('lung_l'),right=getStructure('lung_r');
   const targetBox=new THREE.Box3();
   if(left)targetBox.expandByObject(left);
@@ -832,8 +836,11 @@ loadAnatomyModel().then(async gltf=>{
    const scale=Math.min(targetSize.x/sourceSize.x,targetSize.y/sourceSize.y,targetSize.z/sourceSize.z);
    const targetCenter=modelStage.worldToLocal(targetBox.getCenter(new THREE.Vector3()));
    const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
-   externalLungModel.scale.setScalar(scale);
-   externalLungModel.position.copy(targetCenter).sub(sourceCenter.multiplyScalar(scale));
+   externalLungBaseScale.set(scale,scale,scale);
+   lungMesh.scale.setScalar(scale);
+   lungMesh.position.copy(sourceCenter.multiplyScalar(-scale));
+   externalLungModel.position.copy(targetCenter);
+   externalLungModel.add(lungMesh);
    modelStage.add(externalLungModel);
    externalLungModel.visible=false;
    console.info('Complete external lung model loaded and fitted to the respiratory anatomy.');
@@ -1103,8 +1110,9 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
- if(reproductiveGroup)reproductiveGroup.visible=!censorEnabled;
- if(censorPlate)censorPlate.visible=censorEnabled;
+ const showTarget=!!reproductiveTargetInView;
+ if(reproductiveGroup)reproductiveGroup.visible=showTarget&&!censorEnabled;
+ if(censorPlate)censorPlate.visible=showTarget&&censorEnabled;
 }
 function setCensor(enabled){
  censorEnabled=enabled;
@@ -1141,7 +1149,11 @@ function animate(now=0){
   document.querySelector('.stage').classList.remove('running-hard');
  }
  const breath=motionEnabled?(0.12+Math.max(0,Math.sin(t*1.7))*.28):0;
- const lungExpansion=motionEnabled?Math.sin(t*1.7)*.025:0;
+ const lungExpansion=motionEnabled?Math.sin(t*1.7)*.035:0;
+ if(externalLungModel&&externalLungBaseScale){
+  const pulse=motionEnabled?Math.sin(t*1.7)*.045:0;
+  externalLungModel.scale.set(externalLungBaseScale.x*(1+pulse),externalLungBaseScale.y*(1+pulse*1.25),externalLungBaseScale.z*(1+pulse));
+ }
  for(const part of breathingParts){
   // Make the breathing motion clearly visible in the respiratory close-up.
   const pulse=motionEnabled?Math.sin(t*1.7)*.075:0;
