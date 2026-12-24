@@ -24,6 +24,12 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #intro-thanks{position:absolute;right:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,38px);text-align:right;opacity:1;color:#fff}
 #intro-thanks span{display:block;font-size:10px;letter-spacing:2px;font-weight:800;margin-bottom:6px}
 #intro-thanks strong{font-size:13px;font-weight:650}
+#loading.compact{inset:auto 14px 14px auto;width:min(270px,calc(100% - 28px));padding:12px;background:#091722ed;border:1px solid #2b4a5b;border-radius:12px;place-items:stretch;text-align:left}
+#loading.compact .loadbox{width:100%}
+#loading.compact .loadtitle{font-size:12px;margin:0}
+#loading.compact .loadcopy{display:block;font-size:10px;line-height:1.35;margin-top:4px}
+#loading.compact .bar{height:5px;margin:7px 0 5px}
+#loading.compact .loadpct{font-size:10px;text-align:right}
 /* Açılış yazıları animasyonsuz, sabit gösterilir. */
 .sidebar{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
 .card{background:linear-gradient(145deg,#142938f5,#0c1b27f5);border:1px solid #294657;border-radius:14px;padding:14px;box-shadow:0 9px 28px #0002}
@@ -52,6 +58,9 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
   <div id="intro-title"><strong>ALİ MİRAN ER</strong><span>sunar</span></div>
   <div id="intro-thanks"><span>ÖZEL TEŞEKKÜRLER</span><strong>Yiğit Ahmet · Muratcan</strong></div>
 </div>
+<script>
+(()=>{const intro=document.getElementById('intro-screen');if(!intro)return;intro.style.display='grid';window.setTimeout(()=>{intro.style.display='none';},5000);})();
+</script>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><a class="home" href="./lab.html">← Eğitim laboratuvarı</a></header>
 <main>
 <section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
@@ -91,9 +100,15 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </aside>
 </main>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
+(async function startAtlas(){
+try{
+ const [THREE,controlsModule,gltfModule]=await Promise.all([
+  import('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js'),
+  import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js'),
+  import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js')
+ ]);
+ const {OrbitControls}=controlsModule;
+ const {GLTFLoader}=gltfModule;
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -663,16 +678,30 @@ document.querySelectorAll('.system-nav button').forEach(button=>{
  });
 });
 
-let introTimer=null;function showIntroScreen(){const introScreen=document.getElementById('intro-screen');if(!introScreen||introTimer!==null)return;introScreen.style.display='grid';introTimer=setTimeout(()=>{introScreen.style.display='none';},5000);}
-try{
- setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
- let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);showIntroScreen();setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
-}catch(error){console.error(error);showIntroScreen();setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
+try{
+ setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
+ if(!Array.isArray(atlas.chunks)||atlas.chunks.length===0)throw new Error('Anatomi paket listesi boş.');
+ let cursor=0,loaded=0;
+ // Önce temel anatomiyi getir ve 3D sahneyi hemen görünür yap.
+ await loadChunk(cursor++);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));
+ setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');
+ loading.classList.add('compact');
+ const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
+ await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+}catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
+}catch(error){
+ console.error('3D anatomi başlatılamadı:',error);
+ const loading=document.getElementById('loading'),copy=document.getElementById('loadcopy'),pct=document.getElementById('loadpct'),title=document.querySelector('.loadtitle');
+ if(loading)loading.style.display='grid';
+ if(title)title.textContent='3D anatomi başlatılamadı';
+ if(copy)copy.textContent=(error&&error.message)?error.message:'Three.js veya WebGL başlatılamadı. Tarayıcı konsolunu kontrol et.';
+ if(pct)pct.textContent='HATA';
+}
+})();
 </script>
 </body>
 </html>
