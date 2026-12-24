@@ -186,7 +186,7 @@ const foodStages=[
  {key:'duodenum',label:'Onikiparmak bağırsağı',match:/^duodenum$/i,explain:{carb:'Pankreas amilazı karbonhidratların sindirimini sürdürür.',protein:'Pankreas enzimleri proteinleri daha küçük parçalara ayırır.',fat:'Safra yağları küçük damlacıklara ayırır; pankreas lipazı yağları parçalar.',mixed:'Safra ve pankreas enzimleri karbonhidrat, protein ve yağ sindirimine katılır.'}},
  {key:'jejunum',label:'Boş bağırsak',match:/jejunum/i,explain:'İnce bağırsakta oluşan küçük besin moleküllerinin önemli bölümü bağırsak duvarından emilir.'},
  {key:'ileum',label:'Kıvrım bağırsağı',match:/ileum/i,explain:'Emilim devam eder; örneğin B12 vitamini ve safra tuzlarının emiliminde bu bölüm önemlidir.'},
- {key:'colon',label:'Kalın bağırsak',match:/colon/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
+ {key:'colon',label:'Kalın bağırsak',match:/^(ascending|descending|transverse) colon$/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
 let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0;
@@ -235,7 +235,7 @@ async function feedFood(){
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
   foodRunning=false;foodPaused=false;foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
-  visible.add('digestive');visible.add('respiratory');
+  visible.add('digestive');visible.add('respiratory');visible.add('skeletal');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
   if(foodParticle){scene.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
