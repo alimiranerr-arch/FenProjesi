@@ -399,24 +399,32 @@ async function createFoodFragments(sourceModel,count=7){
   if(indexed)geometry.dispose();
  });
  if(!records.length)throw new Error('Besin modelinde parçalanabilecek üçgen bulunamadı.');
- const size=max.clone().sub(min);if(size.x===0)size.x=1;if(size.y===0)size.y=1;if(size.z===0)size.z=1;
- const seeds=[[-.42,0,0],[.42,0,0],[0,-.42,0],[0,.42,0],[0,0,-.42],[0,0,.42],[0,0,0]];
+ const size=max.clone().sub(min);
+ const dimensions=[size.x,size.y,size.z].map(v=>Math.max(v,1e-6));
+ const axes=[0,1,2].sort((a,b)=>dimensions[b]-dimensions[a]);
+ const coordinate=(point,axis)=>axis===0?point.x:axis===1?point.y:point.z;
+ // En uzun eksen boyunca eşit sayıda üçgeni 7 ayrı parçaya dağıt.
+ // Böylece ekmek modelinde bazı lokmaların hiç oluşmaması önlenir.
+ records.sort((a,b)=>{
+  const score=record=>{
+   const p=record.center.clone().sub(min);
+   return coordinate(p,axes[0])/dimensions[axes[0]]
+    +.22*coordinate(p,axes[1])/dimensions[axes[1]]
+    +.12*coordinate(p,axes[2])/dimensions[axes[2]];
+  };
+  return score(a)-score(b);
+ });
  const buckets=Array.from({length:count},()=>new Map());
  const centers=Array.from({length:count},()=>new THREE.Vector3());
  const totals=Array(count).fill(0);
- for(const record of records){
-  const p=record.center.clone().sub(min).divide(size).subScalar(.5);
-  let best=0,bestDistance=Infinity;
-  for(let i=0;i<count;i++){
-   const seed=seeds[i%seeds.length],dx=p.x-seed[0],dy=p.y-seed[1],dz=p.z-seed[2],distance=dx*dx+dy*dy+dz*dz;
-   if(distance<bestDistance){bestDistance=distance;best=i;}
-  }
-  record.piece=best;centers[best].add(record.center);totals[best]++;
+ records.forEach((record,index)=>{
+  const piece=Math.min(count-1,Math.floor(index*count/records.length));
+  record.piece=piece;centers[piece].add(record.center);totals[piece]++;
   const key=record.mesh.uuid+':'+record.materialIndex;
-  if(!buckets[best].has(key))buckets[best].set(key,{mesh:record.mesh,materialIndex:record.materialIndex,attrs:Object.fromEntries(Object.entries(record.vertices[0]).map(([name,value])=>[name,[]]))});
-  const bucket=buckets[best].get(key);
+  if(!buckets[piece].has(key))buckets[piece].set(key,{mesh:record.mesh,materialIndex:record.materialIndex,attrs:Object.fromEntries(Object.entries(record.vertices[0]).map(([name,value])=>[name,[]]))});
+  const bucket=buckets[piece].get(key);
   for(const vertex of record.vertices)for(const [name,data] of Object.entries(vertex))bucket.attrs[name].push(...data);
- }
+ });
  const pieces=[];
  for(let i=0;i<count;i++){
   if(!totals[i])continue;
