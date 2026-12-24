@@ -16,6 +16,9 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #stage{position:relative;min-width:0;min-height:0;border:1px solid #2b4a5b;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#e5e9eb,#b9c3c9 75%);box-shadow:0 20px 60px #0005}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:17px;top:15px;color:#243746;background:#ffffffc9;border:1px solid #fff;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
+.censor-toggle{position:absolute;right:16px;top:14px;z-index:3;border:1px solid #63717a;border-radius:9px;background:#080b0deF;color:#fff;padding:9px 12px;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.2px;cursor:pointer;box-shadow:0 4px 14px #0006}
+.censor-toggle:hover{border-color:#fff;background:#171c20}
+.censor-toggle[aria-pressed="true"]{background:#252a2e;border-color:#d4dce0}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a1723ed;z-index:4;padding:25px;text-align:center}
 .loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}#intro-screen{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:#000;color:#fff;pointer-events:none;opacity:1;transition:opacity 1.8s ease}
 #intro-title{text-align:center;padding:24px;display:flex;flex-direction:column;align-items:center;gap:5px;opacity:1}
@@ -63,7 +66,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </script>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><a class="home" href="./lab.html">← Eğitim laboratuvarı</a></header>
 <main>
-<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><button id="censorToggle" class="censor-toggle" type="button" aria-pressed="false">Sansürü aç</button><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
@@ -164,6 +167,15 @@ const systems=[
 const stage=document.getElementById('stage'),canvas=document.getElementById('view');
 const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
+let censorEnabled=false;
+const censorPanel=new THREE.Mesh(
+ new THREE.BoxGeometry(.32,.24,.006),
+ new THREE.MeshBasicMaterial({color:0x050505,side:THREE.DoubleSide,depthTest:true,depthWrite:false})
+);
+censorPanel.position.set(0,.84,.112);
+censorPanel.renderOrder=20;
+censorPanel.visible=false;
+scene.add(censorPanel);
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
 camera.position.set(1.25,1.12,3.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -181,6 +193,14 @@ import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitCo
  controls=activeControls;
 }).catch(error=>console.warn('Kamera kontrolleri yüklenemedi; anatomi görüntülemesi devam ediyor.',error));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const censorToggle=document.getElementById('censorToggle');
+censorToggle.addEventListener('click',()=>{
+ censorEnabled=!censorEnabled;
+ censorPanel.visible=censorEnabled;
+ censorToggle.textContent=censorEnabled?'Sansürü kaldır':'Sansürü aç';
+ censorToggle.setAttribute('aria-pressed',String(censorEnabled));
+ updateVisibility();
+});
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
 let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),mandibleRestPosition=new THREE.Vector3(),foodBaseScale=.105;
@@ -211,7 +231,7 @@ function materialForPart(part){
 const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430a',roughness:.42,side:THREE.DoubleSide});
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
-function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
+function updateVisibility(){for(const mesh of meshes){const allowed=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);mesh.visible=allowed&&!(censorEnabled&&mesh.userData.part.system==='reproductive');}}
 const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null,mandibleSkinRestNormals=null;
 function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandibleRestPosition.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);mandiblePivot.position.copy(mandibleRestPosition);}}
 function splitLowerFaceSkin(){
