@@ -434,7 +434,13 @@ async function createFoodFragments(sourceModel,count=7){
    const geometry=new THREE.BufferGeometry();
    for(const [name,data] of Object.entries(bucket.attrs)){
     const itemSize=bucket.mesh.geometry.getAttribute(name)?.itemSize||3;
-    geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,itemSize));
+    const localData=data.slice();
+    if(name==='position'){
+     for(let vertex=0;vertex<localData.length;vertex+=3){
+      localData[vertex]-=center.x;localData[vertex+1]-=center.y;localData[vertex+2]-=center.z;
+     }
+    }
+    geometry.setAttribute(name,new THREE.Float32BufferAttribute(localData,itemSize));
    }
    geometry.computeBoundingBox();geometry.computeBoundingSphere();
    const material=Array.isArray(bucket.mesh.material)?bucket.mesh.material[bucket.materialIndex]:bucket.mesh.material;
@@ -529,31 +535,35 @@ function updateFoodSimulation(delta){
   if(foodWholePiece)foodWholePiece.visible=false;
   foodPieces.forEach(piece=>piece.visible=true);
   // Tek parça model yalnızca ağıza ulaştıktan sonra 7 lokmaya dönüşür.
+  const mashProgress=THREE.MathUtils.smoothstep(chewTime,foodChewDuration*.12,foodChewDuration*.92);
+  const mashScale=THREE.MathUtils.lerp(1,.48,mashProgress);
+  const pureeCenter=new THREE.Vector3(0,0,0);
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
-   const spread=longestFoodScale*.035*(1+.65*cycle);
-   piece.position.copy(rest.position).addScaledVector(rest.direction,spread*cycle);
-   piece.position.x+=Math.sin(phase)*spread*.16;
-   piece.position.y+=Math.cos(phase*1.13)*spread*.16;
-   piece.position.z+=Math.sin(phase*.8)*spread*.16;
-   piece.rotation.set(rest.rotation.x+Math.sin(phase)*.12,rest.rotation.y+Math.cos(phase)*.1,rest.rotation.z+Math.sin(phase*1.2)*.12);
-   piece.scale.copy(rest.scale).multiplyScalar(1+.035*cycle);
+   const spread=longestFoodScale*.035*(1+.45*cycle)*(1-mashProgress);
+   const target=rest.position.clone().lerp(pureeCenter,mashProgress);
+   piece.position.copy(target).addScaledVector(rest.direction,spread*cycle);
+   piece.position.x+=Math.sin(phase)*spread*.12;
+   piece.position.y+=Math.cos(phase*1.13)*spread*.12;
+   piece.position.z+=Math.sin(phase*.8)*spread*.12;
+   piece.rotation.set(rest.rotation.x*(1-mashProgress)+Math.sin(phase)*.035,rest.rotation.y*(1-mashProgress)+Math.cos(phase)*.035,rest.rotation.z*(1-mashProgress)+Math.sin(phase*1.2)*.035);
+   piece.scale.copy(rest.scale).multiplyScalar(mashScale);
   });
   setJawMotion(cycle);
-  document.getElementById('foodExplanation').textContent='Çiğneme: ağıza tek parça giren besin şimdi 7 küçük lokmaya ayrılıyor; lokmalar çene ritmiyle hareket ediyor.';
+  document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: ekmek lokmaları ezilip birbirine yaklaşıyor.':'Püreleşme: ezilmiş lokmalar tek, yumuşak bir besin kütlesinde birleşiyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
   setJawMotion(0);
   foodParticle.scale.setScalar(foodBaseScale);
   if(foodWholePiece)foodWholePiece.visible=false;
   foodPieces.forEach(piece=>piece.visible=true);
+  // Yutma başlarken lokmalar tekrar ayrılmaz; püre kütlesi birlikte ilerler.
   foodPieces.forEach((piece,i)=>{
-   const rest=foodPieceRest[i];
-   piece.position.lerp(rest.position,.12);
-   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,rest.rotation.x,.12);
-   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,rest.rotation.y,.12);
-   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.12);
-   piece.scale.lerp(rest.scale,.12);
+   piece.position.lerp(new THREE.Vector3(0,0,0),.12);
+   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,0,.12);
+   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,0,.12);
+   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,0,.12);
+   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.12);
   });
   travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration)/foodDuration);
   foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
