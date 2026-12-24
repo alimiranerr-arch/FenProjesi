@@ -17,7 +17,14 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:17px;top:15px;color:#243746;background:#ffffffc9;border:1px solid #fff;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a1723ed;z-index:4;padding:25px;text-align:center}
-.loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}.special-thanks{margin:15px auto 0;padding:10px 14px;width:fit-content;border:1px solid #315568;border-radius:10px;background:#102737;color:#dff7fa}.special-thanks span,.special-thanks strong{display:block}.special-thanks span{font-size:9px;letter-spacing:1.5px;color:#80cbd5;font-weight:800}.special-thanks strong{margin-top:5px;font-size:12px}
+.loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}#intro-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;color:#111;animation:intro-background 4.8s ease forwards;pointer-events:none}
+#intro-title{font-size:clamp(24px,5vw,48px);font-weight:800;letter-spacing:.025em;text-align:center;padding:24px;opacity:0;animation:intro-title 4.8s ease forwards}
+#intro-thanks{position:absolute;right:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,38px);text-align:right;opacity:0;animation:intro-thanks 4.8s ease forwards}
+#intro-thanks span{display:block;font-size:10px;letter-spacing:2px;font-weight:800;margin-bottom:6px}
+#intro-thanks strong{font-size:13px;font-weight:650}
+@keyframes intro-background{0%,12%{background:#000}72%,88%{background:#fff}100%{background:#fff;opacity:0;visibility:hidden}}
+@keyframes intro-title{0%,16%{opacity:0;transform:translateY(10px);color:#fff}34%,76%{opacity:1;transform:translateY(0);color:#111}100%{opacity:0;color:#111}}
+@keyframes intro-thanks{0%,35%{opacity:0;color:#fff}52%,78%{opacity:1;color:#333}100%{opacity:0;color:#333}}
 .sidebar{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
 .card{background:linear-gradient(145deg,#142938f5,#0c1b27f5);border:1px solid #294657;border-radius:14px;padding:14px;box-shadow:0 9px 28px #0002}
 .card h2{font-size:13px;margin:0 0 11px;letter-spacing:.2px}.muted{font-size:11px;color:var(--muted);line-height:1.55}
@@ -41,9 +48,13 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </style>
 </head>
 <body>
+<div id="intro-screen" aria-label="Açılış">
+  <div id="intro-title">Ali Miran Er sunar</div>
+  <div id="intro-thanks"><span>ÖZEL TEŞEKKÜRLER</span><strong>Yiğit Ahmet · Muratcan</strong></div>
+</div>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><a class="home" href="./lab.html">← Eğitim laboratuvarı</a></header>
 <main>
-<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="special-thanks"><span>ÖZEL TEŞEKKÜRLER</span><strong>Yiğit Ahmet · Muratcan</strong></div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
