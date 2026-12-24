@@ -603,9 +603,23 @@ function decodePayload(payload,expected){
  return Promise.resolve(payload);
 }
 async function loadChunk(index){
- const chunk=atlas.chunks[index],response=await fetch(chunk.gzip||chunk.url);
- if(!response.ok)throw new Error('Model paketi indirilemedi ('+(index+1)+'/'+atlas.chunks.length+').');
- const payload=await response.arrayBuffer(),buffer=await decodePayload(payload,chunk.bytes);
+ const chunk=atlas.chunks[index];
+ let payload=null,lastError=null;
+ // Gzip paketini dene; ağ/CDN sorunu olursa orijinal pakete geri dön.
+ for(const url of [...new Set([chunk.gzip,chunk.url].filter(Boolean))]){
+  try{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   let response;
+   try{response=await fetch(url,{signal:controller.signal,cache:'force-cache'});}
+   finally{clearTimeout(timeout);}
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   payload=await response.arrayBuffer();
+   if(url===chunk.url&&payload.byteLength!==chunk.bytes)throw new Error('Model paketi boyutu beklenenden farklı.');
+   break;
+  }catch(error){lastError=error;}
+ }
+ if(!payload)throw new Error('Model paketi indirilemedi ('+(index+1)+'/'+atlas.chunks.length+'): '+(lastError?.message||'ağ hatası'));
+ const buffer=await decodePayload(payload,chunk.bytes);
  const list=atlas.parts.filter(p=>p.chunk===index);
  for(const p of list){
   const g=new THREE.BufferGeometry();
@@ -651,7 +665,7 @@ document.querySelectorAll('.system-nav button').forEach(button=>{
 
 let introTimer=null;function showIntroScreen(){const introScreen=document.getElementById('intro-screen');if(!introScreen||introTimer!==null)return;introScreen.style.display='grid';introTimer=setTimeout(()=>{introScreen.style.display='none';},5000);}
 try{
- setStatus('Anatomi kataloğu yükleniyor…');const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
+ setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
  let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
  await Promise.all(workers);showIntroScreen();setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);showIntroScreen();setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
