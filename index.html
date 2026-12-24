@@ -191,7 +191,7 @@ const foodStages=[
  {key:'colon',label:'Kalın bağırsak',match:/^(ascending|descending|transverse) colon$/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
-let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0;
+let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
 const foodApproachDuration=1.2,foodChewDuration=2.8;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
@@ -228,7 +228,7 @@ function setFoodStage(index,food){
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
- foodLoadToken++;foodRunning=false;foodPaused=false;
+ foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;if(mandiblePivot)mandiblePivot.rotation.x=0;
  document.getElementById('foodExplanation').textContent='Yeni 3D besin seçildi. Sindirim yolculuğunu başlatabilirsin.';
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
@@ -237,7 +237,7 @@ async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
-  foodRunning=false;foodPaused=false;foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
+  foodRunning=false;foodPaused=false;foodSwallowStarted=false;if(mandiblePivot)mandiblePivot.rotation.x=0;foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
   visible.add('digestive');visible.add('respiratory');visible.add('skeletal');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
@@ -302,6 +302,7 @@ function updateFoodSimulation(delta){
   if(mandiblePivot)mandiblePivot.rotation.x=.025+.15*cycle;
   document.getElementById('foodExplanation').textContent='Çiğneme: alt çene açılıp kapanıyor, besin ağızda mekanik olarak küçültülüyor.';
  }else{
+  if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
   if(mandiblePivot)mandiblePivot.rotation.x=0;
   foodParticle.scale.setScalar(foodBaseScale);
   travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration)/foodDuration);
