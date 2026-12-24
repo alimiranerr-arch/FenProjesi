@@ -22,12 +22,12 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #intro-thanks{position:absolute;right:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,38px);text-align:right;opacity:1;color:#fff}
 #intro-thanks span{display:block;font-size:10px;letter-spacing:2px;font-weight:800;margin-bottom:6px}
 #intro-thanks strong{font-size:13px;font-weight:650}
-#intro-screen.intro-play{animation:intro-background 4.8s ease forwards}
-#intro-screen.intro-play #intro-title{animation:intro-title 4.8s ease forwards}
-#intro-screen.intro-play #intro-thanks{animation:intro-thanks 4.8s ease forwards}
-@keyframes intro-background{0%{background:rgba(0,0,0,1)}72%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0);opacity:0;visibility:hidden}}
-@keyframes intro-title{0%{opacity:1;transform:translateY(0);color:#fff}100%{opacity:0;transform:translateY(-8px);color:#fff}}
-@keyframes intro-thanks{0%{opacity:1;color:#fff}100%{opacity:0;color:#fff}}
+#intro-screen.intro-play{animation:intro-background 8s ease forwards}
+#intro-screen.intro-play #intro-title{animation:intro-title 8s ease forwards}
+#intro-screen.intro-play #intro-thanks{animation:intro-thanks 8s ease forwards}
+@keyframes intro-background{0%,78%{background:rgba(0,0,0,1)}90%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0);opacity:0;visibility:hidden}}
+@keyframes intro-title{0%,82%{opacity:1;transform:translateY(0);color:#fff}100%{opacity:0;transform:translateY(-8px);color:#fff}}
+@keyframes intro-thanks{0%,82%{opacity:1;color:#fff}100%{opacity:0;color:#fff}}
 .sidebar{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
 .card{background:linear-gradient(145deg,#142938f5,#0c1b27f5);border:1px solid #294657;border-radius:14px;padding:14px;box-shadow:0 9px 28px #0002}
 .card h2{font-size:13px;margin:0 0 11px;letter-spacing:.2px}.muted{font-size:11px;color:var(--muted);line-height:1.55}
