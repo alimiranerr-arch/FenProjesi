@@ -17,14 +17,17 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:17px;top:15px;color:#243746;background:#ffffffc9;border:1px solid #fff;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a1723ed;z-index:4;padding:25px;text-align:center}
-.loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}#intro-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;color:#111;animation:intro-background 4.8s ease forwards;pointer-events:none}
-#intro-title{font-size:clamp(24px,5vw,48px);font-weight:800;letter-spacing:.025em;text-align:center;padding:24px;opacity:0;animation:intro-title 4.8s ease forwards}
-#intro-thanks{position:absolute;right:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,38px);text-align:right;opacity:0;animation:intro-thanks 4.8s ease forwards}
+.loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}#intro-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;color:#fff;pointer-events:none}
+#intro-title{font-size:clamp(24px,5vw,48px);font-weight:800;letter-spacing:.025em;text-align:center;padding:24px;opacity:1}
+#intro-thanks{position:absolute;right:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,38px);text-align:right;opacity:1;color:#fff}
 #intro-thanks span{display:block;font-size:10px;letter-spacing:2px;font-weight:800;margin-bottom:6px}
 #intro-thanks strong{font-size:13px;font-weight:650}
-@keyframes intro-background{0%,12%{background:rgba(0,0,0,1)}72%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0);opacity:0;visibility:hidden}}
-@keyframes intro-title{0%,16%{opacity:0;transform:translateY(10px);color:#fff}34%,76%{opacity:1;transform:translateY(0);color:#fff}100%{opacity:0;color:#fff}}
-@keyframes intro-thanks{0%,35%{opacity:0;color:#fff}52%,78%{opacity:1;color:#fff}100%{opacity:0;color:#fff}}
+#intro-screen.intro-play{animation:intro-background 4.8s ease forwards}
+#intro-screen.intro-play #intro-title{animation:intro-title 4.8s ease forwards}
+#intro-screen.intro-play #intro-thanks{animation:intro-thanks 4.8s ease forwards}
+@keyframes intro-background{0%{background:rgba(0,0,0,1)}72%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0);opacity:0;visibility:hidden}}
+@keyframes intro-title{0%{opacity:1;transform:translateY(0);color:#fff}100%{opacity:0;transform:translateY(-8px);color:#fff}}
+@keyframes intro-thanks{0%{opacity:1;color:#fff}100%{opacity:0;color:#fff}}
 .sidebar{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
 .card{background:linear-gradient(145deg,#142938f5,#0c1b27f5);border:1px solid #294657;border-radius:14px;padding:14px;box-shadow:0 9px 28px #0002}
 .card h2{font-size:13px;margin:0 0 11px;letter-spacing:.2px}.muted{font-size:11px;color:var(--muted);line-height:1.55}
@@ -652,7 +655,7 @@ document.querySelectorAll('.system-nav button').forEach(button=>{
 try{
  setStatus('Anatomi kataloğu yükleniyor…');const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
  let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+ await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('intro-screen').classList.add('intro-play');document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
