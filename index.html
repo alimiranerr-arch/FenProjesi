@@ -356,7 +356,88 @@ document.getElementById('foodChoices').addEventListener('click',event=>{
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
 });
-async function feedFood(){
+async function createFoodFragments(sourceModel,count=7){
+ sourceModel.updateMatrixWorld(true);
+ const rootInverse=sourceModel.matrixWorld.clone().invert();
+ const records=[];
+ let min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+ sourceModel.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.geometry?.getAttribute('position'))return;
+  const sourceGeometry=mesh.geometry,indexed=sourceGeometry.index;
+  const geometry=indexed?sourceGeometry.toNonIndexed():sourceGeometry;
+  const relative=new THREE.Matrix4().multiplyMatrices(rootInverse,mesh.matrixWorld);
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(relative);
+  const attrs=geometry.attributes,pos=attrs.position;
+  const groups=geometry.groups.length?geometry.groups:[{start:0,count:pos.count,materialIndex:0}];
+  const materialAt=tri=>{
+   const offset=tri*3,group=groups.find(g=>offset>=g.start&&offset<g.start+g.count);
+   return group?.materialIndex||0;
+  };
+  for(let tri=0;tri<pos.count/3;tri++){
+   const vertices=[];
+   let center=new THREE.Vector3();
+   for(let v=0;v<3;v++){
+    const vi=tri*3+v,values={};
+    for(const [name,attr] of Object.entries(attrs)){
+     const data=[];
+     for(let k=0;k<attr.itemSize;k++)data.push(attr.getComponent(vi,k));
+     if(name==='position'){
+      const p=new THREE.Vector3(data[0],data[1],data[2]).applyMatrix4(relative);
+      data[0]=p.x;data[1]=p.y;data[2]=p.z;center.add(p);
+     }else if(name==='normal'){
+      const n=new THREE.Vector3(data[0],data[1],data[2]).applyMatrix3(normalMatrix).normalize();
+      data[0]=n.x;data[1]=n.y;data[2]=n.z;
+     }
+     values[name]=data;
+    }
+    vertices.push(values);
+   }
+   center.multiplyScalar(1/3);
+   min.min(center);max.max(center);
+   records.push({mesh,materialIndex:materialAt(tri),vertices,center});
+  }
+  if(indexed)geometry.dispose();
+ });
+ if(!records.length)throw new Error('Besin modelinde parçalanabilecek üçgen bulunamadı.');
+ const size=max.clone().sub(min);if(size.x===0)size.x=1;if(size.y===0)size.y=1;if(size.z===0)size.z=1;
+ const seeds=[[-.42,0,0],[.42,0,0],[0,-.42,0],[0,.42,0],[0,0,-.42],[0,0,.42],[0,0,0]];
+ const buckets=Array.from({length:count},()=>new Map());
+ const centers=Array.from({length:count},()=>new THREE.Vector3());
+ const totals=Array(count).fill(0);
+ for(const record of records){
+  const p=record.center.clone().sub(min).divide(size).subScalar(.5);
+  let best=0,bestDistance=Infinity;
+  for(let i=0;i<count;i++){
+   const seed=seeds[i%seeds.length],dx=p.x-seed[0],dy=p.y-seed[1],dz=p.z-seed[2],distance=dx*dx+dy*dy+dz*dz;
+   if(distance<bestDistance){bestDistance=distance;best=i;}
+  }
+  record.piece=best;centers[best].add(record.center);totals[best]++;
+  const key=record.mesh.uuid+':'+record.materialIndex;
+  if(!buckets[best].has(key))buckets[best].set(key,{mesh:record.mesh,materialIndex:record.materialIndex,attrs:Object.fromEntries(Object.entries(record.vertices[0]).map(([name,value])=>[name,[]]))});
+  const bucket=buckets[best].get(key);
+  for(const vertex of record.vertices)for(const [name,data] of Object.entries(vertex))bucket.attrs[name].push(...data);
+ }
+ const pieces=[];
+ for(let i=0;i<count;i++){
+  if(!totals[i])continue;
+  const center=centers[i].multiplyScalar(1/totals[i]),piece=new THREE.Group();
+  piece.position.copy(center);
+  for(const bucket of buckets[i].values()){
+   const geometry=new THREE.BufferGeometry();
+   for(const [name,data] of Object.entries(bucket.attrs)){
+    const itemSize=bucket.mesh.geometry.getAttribute(name)?.itemSize||3;
+    geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,itemSize));
+   }
+   geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   const material=Array.isArray(bucket.mesh.material)?bucket.mesh.material[bucket.materialIndex]:bucket.mesh.material;
+   const fragment=new THREE.Mesh(geometry,material);
+   fragment.castShadow=false;fragment.receiveShadow=false;piece.add(fragment);
+  }
+  pieces.push(piece);
+ }
+ return pieces;
+}
+function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
@@ -384,22 +465,13 @@ async function feedFood(){
   foodWholePiece.visible=true;
   foodWholePiece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
   model.add(foodWholePiece);
-  // Lokmaları modelin kendi ölçüsüne göre geniş aralıklı yerleştir; küçük koordinatlar
-  // önceki sürümde parçaların üst üste binmesine neden oluyordu.
-  const biteLayout=[
-   [-.46,.20,.02],[.46,.18,-.04],[-.32,-.34,.20],[.34,-.36,-.18],
-   [-.10,.45,-.28],[.08,-.48,.28],[.02,.02,.52]
-  ].map(([x,y,z])=>[x*longest,y*longest,z*longest]);
-  foodPieces=[];foodPieceRest=[];
-  for(let i=0;i<biteLayout.length;i++){
-   const piece=sourceModel.clone(true);
-   piece.scale.setScalar(.32);
-   piece.position.set(...biteLayout[i]);
-   piece.rotation.set((i%3)*.17,(i%4)*.23,(i%2)*.19);
-   piece.visible=false;
-   piece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
-   model.add(piece);foodPieces.push(piece);
-   foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone()});
+  // Gerçek parçalanma: her lokma, orijinal GLB modelinin farklı üçgenlerinden oluşturulur.
+  foodPieces=createFoodFragments(sourceModel,7);
+  foodPieceRest=[];
+  for(const piece of foodPieces){
+   piece.visible=false;model.add(piece);
+   const direction=piece.position.clone().normalize();
+   foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone(),direction});
   }
   foodParticle=model;
   const mouth=foodPath[0].point.clone();
@@ -451,8 +523,11 @@ function updateFoodSimulation(delta){
   // Tek parça model yalnızca ağıza ulaştıktan sonra 7 lokmaya dönüşür.
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
-   const spread=longestFoodScale*.055*(1+.45*cycle);
-   piece.position.set(rest.position.x+Math.sin(phase)*spread,rest.position.y+Math.cos(phase*1.13)*spread,rest.position.z+Math.sin(phase*.8)*spread);
+   const spread=longestFoodScale*.035*(1+.65*cycle);
+   piece.position.copy(rest.position).addScaledVector(rest.direction,spread*cycle);
+   piece.position.x+=Math.sin(phase)*spread*.16;
+   piece.position.y+=Math.cos(phase*1.13)*spread*.16;
+   piece.position.z+=Math.sin(phase*.8)*spread*.16;
    piece.rotation.set(rest.rotation.x+Math.sin(phase)*.12,rest.rotation.y+Math.cos(phase)*.1,rest.rotation.z+Math.sin(phase*1.2)*.12);
    piece.scale.copy(rest.scale).multiplyScalar(1+.035*cycle);
   });
