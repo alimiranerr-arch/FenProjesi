@@ -525,7 +525,7 @@ async function createFoodFragments(sourceModel,count=7){
  }
  return pieces;
 }
-function feedFood(){
+async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
