@@ -117,10 +117,10 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
  },12000);
  window.__atlasMarkStarted=()=>{started=true;clearTimeout(timer);};
  window.addEventListener('error',event=>{
-  if(event.target&&event.target!==window){
-   const source=event.target.src||event.target.href||'3D modül dosyası';
-   showFailure('Kaynak yüklenemedi: '+source);
-  }else if(event.message){
+  if(event.target?.tagName==='SCRIPT'){
+   const source=event.target.src||'3D modül dosyası';
+   showFailure('3D kodu yüklenemedi: '+source);
+  }else if(event.target===window&&event.message){
    showFailure('JavaScript hatası: '+event.message);
   }
  },true);
