@@ -314,7 +314,7 @@ const foodStages=[
  {key:'colon',label:'Kalın bağırsak',match:/^(ascending|descending|transverse) colon$/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
-let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
+let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],longestFoodScale=1,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
 const foodApproachDuration=1.2,foodChewDuration=2.8;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
@@ -376,7 +376,7 @@ async function feedFood(){
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
   sourceModel.position.sub(center);
-  const longest=Math.max(size.x,size.y,size.z)||1;
+  const longest=Math.max(size.x,size.y,size.z)||1;longestFoodScale=longest;
   // Besin ağza gelene kadar tek modeldir; çiğneme başlayınca lokmalara geçilir.
   const model=new THREE.Group();
   model.scale.setScalar(.105/longest);
@@ -384,13 +384,16 @@ async function feedFood(){
   foodWholePiece.visible=true;
   foodWholePiece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
   model.add(foodWholePiece);
+  // Lokmaları modelin kendi ölçüsüne göre geniş aralıklı yerleştir; küçük koordinatlar
+  // önceki sürümde parçaların üst üste binmesine neden oluyordu.
   const biteLayout=[
-   [-.19,.10,.08],[.16,.12,-.06],[-.08,-.13,.13],[.18,-.09,.10],[-.17,-.05,-.12],[.02,.19,-.14],[.02,-.18,-.04]
-  ];
+   [-.46,.20,.02],[.46,.18,-.04],[-.32,-.34,.20],[.34,-.36,-.18],
+   [-.10,.45,-.28],[.08,-.48,.28],[.02,.02,.52]
+  ].map(([x,y,z])=>[x*longest,y*longest,z*longest]);
   foodPieces=[];foodPieceRest=[];
   for(let i=0;i<biteLayout.length;i++){
    const piece=sourceModel.clone(true);
-   piece.scale.setScalar(.43);
+   piece.scale.setScalar(.32);
    piece.position.set(...biteLayout[i]);
    piece.rotation.set((i%3)*.17,(i%4)*.23,(i%2)*.19);
    piece.visible=false;
@@ -448,7 +451,7 @@ function updateFoodSimulation(delta){
   // Tek parça model yalnızca ağıza ulaştıktan sonra 7 lokmaya dönüşür.
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
-   const spread=.012+.012*cycle;
+   const spread=longestFoodScale*.055*(1+.45*cycle);
    piece.position.set(rest.position.x+Math.sin(phase)*spread,rest.position.y+Math.cos(phase*1.13)*spread,rest.position.z+Math.sin(phase*.8)*spread);
    piece.rotation.set(rest.rotation.x+Math.sin(phase)*.12,rest.rotation.y+Math.cos(phase)*.1,rest.rotation.z+Math.sin(phase*1.2)*.12);
    piece.scale.copy(rest.scale).multiplyScalar(1+.035*cycle);
