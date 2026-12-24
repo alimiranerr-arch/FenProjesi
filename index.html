@@ -189,7 +189,7 @@ const foodStages=[
  {key:'colon',label:'Kalın bağırsak',match:/colon/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
-let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;
+let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
  protein:'https://hidencod.github.io/tge-assets/packs/food-kit/egg-cooked.glb',
@@ -230,6 +230,7 @@ document.getElementById('foodChoices').addEventListener('click',event=>{
 async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
+  const loadToken=++foodLoadToken;
   foodRunning=false;foodPaused=false;foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
   visible.add('digestive');visible.add('respiratory');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
@@ -240,14 +241,14 @@ async function feedFood(){
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('feedFood').disabled=true;
   const gltf=await foodModelLoader.loadAsync(foodModelUrls[food]);
-  const model=gltf.scene;
-  if(document.getElementById('foodType').value!==food)return;
-  const bounds=new THREE.Box3().setFromObject(model);
+  const sourceModel=gltf.scene;
+  if(loadToken!==foodLoadToken)return;
+  const bounds=new THREE.Box3().setFromObject(sourceModel);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  model.position.sub(center);
+  sourceModel.position.sub(center);
   const longest=Math.max(size.x,size.y,size.z)||1;
-  model.scale.setScalar(.105/longest);
+  const model=new THREE.Group();model.add(sourceModel);model.scale.setScalar(.105/longest);
   model.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
   foodParticle=model;
   const mouth=foodPath[0].point.clone();
