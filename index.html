@@ -54,10 +54,10 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card"><h2>Sistem gezinme</h2><p class="muted">Bir görünüm seçerek 3D modelde ilgili anatomik sistemi göster.</p><div class="system-nav">
-<button type="button" data-view="body" aria-label="Tüm vücut"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(1).png" alt="Vücut"></button>
-<button type="button" data-view="respiratory" aria-label="Solunum sistemi"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(2).png" alt="Solunum"></button>
-<button type="button" data-view="digestive" aria-label="Sindirim sistemi"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(3).png" alt="Sindirim"></button>
-<button type="button" data-view="integumentary" aria-label="Deri sistemi"><img src="./Sistem%20g%C3%B6r%C3%BCn%C3%BCmleri%20(4).png" alt="Deri"></button>
+<button type="button" data-view="body" aria-label="Tüm vücut">VÜCUT</button>
+<button type="button" data-view="respiratory" aria-label="Solunum sistemi">SOLUNUM</button>
+<button type="button" data-view="digestive" aria-label="Sindirim sistemi">SİNDİRİM</button>
+<button type="button" data-view="integumentary" aria-label="Deri sistemi">DERİ</button>
 </div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
