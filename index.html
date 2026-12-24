@@ -144,7 +144,7 @@ const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
-const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null;
+const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null,mandibleSkinRestNormals=null;
 function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandibleRestPosition.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);mandiblePivot.position.copy(mandibleRestPosition);}}
 function splitLowerFaceSkin(){
  const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
@@ -191,6 +191,7 @@ function splitLowerFaceSkin(){
  if(!jawPositions.length)return;
  mandibleSkinMesh=new THREE.Mesh(jawGeometry,skin.material);
  mandibleSkinRestPositions=Float32Array.from(jawGeometry.getAttribute('position').array);
+ mandibleSkinRestNormals=Float32Array.from(jawGeometry.getAttribute('normal').array);
  mandibleSkinMesh.userData.part={...skin.userData.part,id:'FJ2810-jaw-section',name:'Lower face skin (split at lip midline)',system:'integumentary'};
  mandibleSkinMesh.userData.center=new THREE.Vector3(0,1.52,.055);
  mandibleSkinMesh.userData.baseMaterial=skin.userData.baseMaterial;
@@ -219,12 +220,11 @@ function setJawMotion(amount){
   const fold=(1-v)*.0018;
   for(let i=0;i<attr.count;i++){
    const k=i*3,x=mandibleSkinRestPositions[k],y=mandibleSkinRestPositions[k+1],z=mandibleSkinRestPositions[k+2];
-   const nx=mandibleSkinRestPositions[k],ny=mandibleSkinRestPositions[k+1];
-   const normal=mandibleSkinMesh.geometry.getAttribute('normal');
+   const normal=mandibleSkinRestNormals;
    const envelope=Math.exp(-Math.pow((y-1.505)/.018,2))*Math.exp(-Math.pow(x/.066,4));
    const wave=Math.sin((y-1.482)*430+Math.abs(x)*24);
    const displacement=fold*envelope*wave;
-   attr.setXYZ(i,x+normal.getX(i)*displacement,y+normal.getY(i)*displacement,z+normal.getZ(i)*displacement);
+   attr.setXYZ(i,x+normal[k]*displacement,y+normal[k+1]*displacement,z+normal[k+2]*displacement);
   }
   attr.needsUpdate=true;
   mandibleSkinMesh.geometry.computeVertexNormals();
