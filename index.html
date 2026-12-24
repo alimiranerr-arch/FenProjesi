@@ -102,13 +102,15 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <script type="module">
 (async function startAtlas(){
 try{
- const [THREE,controlsModule,gltfModule]=await Promise.all([
-  import('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js'),
-  import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js'),
-  import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js')
- ]);
- const {OrbitControls}=controlsModule;
- const {GLTFLoader}=gltfModule;
+ const earlyPct=document.getElementById('loadpct'),earlyBar=document.getElementById('progress'),earlyCopy=document.getElementById('loadcopy');
+ if(earlyPct)earlyPct.textContent='1%';
+ if(earlyBar)earlyBar.style.width='1%';
+ if(earlyCopy)earlyCopy.textContent='3D motoru başlatılıyor…';
+ const loadModule=(url,label)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error(label+' bağlantısı zaman aşımına uğradı.')),15000);
+  import(url).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
+ });
+ const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -137,7 +139,15 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace
 scene.add(new THREE.HemisphereLight(0xffffff,0x88939b,1.4));
 const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(-2,4,3);scene.add(key);
 const rim=new THREE.DirectionalLight(0xe8f1ff,1.5);rim.position.set(2,2,-3);scene.add(rim);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.84,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=.08;controls.maxDistance=20;
+const controlsTarget=new THREE.Vector3(0,.84,0);
+let controls={target:controlsTarget,update(){},dispose(){}};
+// Kamera kontrolleri anatomi yüklemesini bekletmez; hazır olduğunda etkinleşir.
+import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js').then(({OrbitControls})=>{
+ if(disposed)return;
+ const activeControls=new OrbitControls(camera,renderer.domElement);
+ activeControls.target.copy(controlsTarget);activeControls.enableDamping=true;activeControls.dampingFactor=.08;activeControls.minDistance=.08;activeControls.maxDistance=20;
+ controls=activeControls;
+}).catch(error=>console.warn('Kamera kontrolleri yüklenemedi; anatomi görüntülemesi devam ediyor.',error));
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
@@ -348,7 +358,13 @@ const foodModelUrls={
  fat:'https://hidencod.github.io/tge-assets/packs/food-kit/advocado-half.glb',
  mixed:'https://hidencod.github.io/tge-assets/packs/food-kit/sandwich.glb'
 };
-const foodModelLoader=new GLTFLoader();
+let foodModelLoaderPromise=null;
+function getFoodModelLoader(){
+ if(!foodModelLoaderPromise)foodModelLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js')
+  .then(({GLTFLoader})=>new GLTFLoader())
+  .catch(error=>{foodModelLoaderPromise=null;throw error;});
+ return foodModelLoaderPromise;
+}
 function stagePoint(stage){
  const matches=meshes.filter(m=>stage.match.test(m.userData.part.name));
  if(!matches.length)return null;
@@ -490,6 +506,7 @@ function feedFood(){
   document.getElementById('foodExplanation').textContent='Gerçek 3D besin modeli yükleniyor…';
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('feedFood').disabled=true;
+  const foodModelLoader=await getFoodModelLoader();
   const gltf=await foodModelLoader.loadAsync(foodModelUrls[food]);
   const sourceModel=gltf.scene;
   if(loadToken!==foodLoadToken)return;
