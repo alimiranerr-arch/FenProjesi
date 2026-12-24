@@ -62,7 +62,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <div class="food-watch" style="grid-column:1/-1"><div class="food-watch-title">3D sindirim takibi</div>
 <div class="range-row"><span id="foodStage">Henüz besin verilmedi</span><output id="foodProgress">0%</output></div>
 <div class="bar" style="margin:8px 0"><span id="foodBar" style="width:0%"></span></div>
-<p id="foodExplanation" class="muted" aria-live="polite">Bir besin seçip başlattığında 2D haritadaki konumu aşama aşama değişecek.</p>
+<p id="foodExplanation" class="muted" aria-live="polite">Bir besin seçip başlattığında gerçek 3D model, anatomik sindirim yolu boyunca ilerleyecek.</p>
 </div></div>
 <div class="actions"><button class="btn primary" id="feedFood" type="button">Seçili besini ver</button><button class="btn" id="pauseFood" type="button" disabled>Duraklat</button></div>
 <p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
@@ -225,6 +225,9 @@ function setFoodStage(index,food){
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
+ foodLoadToken++;foodRunning=false;foodPaused=false;
+ document.getElementById('foodExplanation').textContent='Yeni 3D besin seçildi. Sindirim yolculuğunu başlatabilirsin.';
+ document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
 });
 async function feedFood(){
