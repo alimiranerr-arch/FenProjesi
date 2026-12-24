@@ -37,7 +37,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #stage{background:radial-gradient(ellipse at 50% 42%,#183548,#07131d 76%)}
 @media(max-width:850px){#stage{height:62vh;min-height:420px}}
 
-.food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-map-wrap,.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:8px;min-width:0}.food-map-title,.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-map-wrap svg{display:block;width:100%;max-height:245px}.food-map-current{font-size:10px;text-align:center;color:#e8d58b}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
+.food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:10px;min-width:0}.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
 </style>
 </head>
 <body>
@@ -48,37 +48,24 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
 <h2>Gerçek besinle sindirim simülasyonu</h2>
-<p class="muted">Fotoğraflı besinlerden birini seç. Seçtiğin besinin görseli 3D modelde ağızdan sindirim kanalına doğru ilerler.</p>
+<p class="muted">Kenney Food Kit içinden gerçek GLB modelleri seç. 3D besin, anatomi modelinin üzerinde sindirim yolunu takip eder.</p>
 <div class="food-choices" id="foodChoices">
-<button class="food-choice active" type="button" data-food="carb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bread_and_fried_rice.jpg?width=360" alt="Ekmek ve pilav"><span>Ekmek / pilav</span><small>Karbonhidrat</small></button>
-<button class="food-choice" type="button" data-food="protein"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Boiled_eggs_.jpg?width=360" alt="Haşlanmış yumurta"><span>Yumurta</span><small>Protein</small></button>
-<button class="food-choice" type="button" data-food="fat"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Sliced_Avocado_Toast.jpg?width=360" alt="Avokadolu tost"><span>Avokadolu tost</span><small>Yağ içeriği</small></button>
-<button class="food-choice" type="button" data-food="mixed"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Turkish_Eggs_with_Sourdough_Toast.jpg?width=360" alt="Yoğurtlu Türk yumurtası ve ekmek"><span>Karışık öğün</span><small>Karbonhidrat + protein + yağ</small></button>
+<button class="food-choice active" type="button" data-food="carb"><img src="https://hidencod.github.io/tge-assets/packs/food-kit/thumbs/bread.webp" alt="3D ekmek modeli"><span>Ekmek</span><small>Karbonhidrat · 3D model</small></button>
+<button class="food-choice" type="button" data-food="protein"><img src="https://hidencod.github.io/tge-assets/packs/food-kit/thumbs/egg-cooked.webp" alt="3D pişmiş yumurta modeli"><span>Yumurta</span><small>Protein · 3D model</small></button>
+<button class="food-choice" type="button" data-food="fat"><img src="https://hidencod.github.io/tge-assets/packs/food-kit/thumbs/advocado-half.webp" alt="3D avokado modeli"><span>Avokado</span><small>Yağ · 3D model</small></button>
+<button class="food-choice" type="button" data-food="mixed"><img src="https://hidencod.github.io/tge-assets/packs/food-kit/thumbs/sandwich.webp" alt="3D sandviç modeli"><span>Sandviç</span><small>Karışık öğün · 3D model</small></button>
 </div>
 <select id="foodType" class="search" aria-label="Seçilen besin türü" style="display:none">
 <option value="carb">Ekmek / pilav</option><option value="protein">Yumurta</option><option value="fat">Avokadolu tost</option><option value="mixed">Karışık öğün</option>
 </select>
 <div class="food-monitor">
-<div class="food-map-wrap"><div class="food-map-title">2D sindirim haritası</div>
-<svg id="foodMap" viewBox="0 0 220 340" role="img" aria-label="Besinin sindirim sistemindeki konumunu gösteren iki boyutlu şema">
-<path d="M102 22 C91 22 88 31 93 39 C98 46 111 46 116 39 C121 31 114 22 102 22Z" fill="#d99a87" stroke="#f0b8a5" stroke-width="2"/>
-<path d="M104 45 L104 132" stroke="#e9a58f" stroke-width="12" stroke-linecap="round"/>
-<path d="M104 45 L104 132" stroke="#743f49" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 5"/>
-<path d="M104 128 C75 122 62 145 72 166 C83 187 121 184 136 163 C149 143 131 127 104 128Z" fill="#bd6d72" stroke="#f0a0a0" stroke-width="3"/>
-<path d="M78 197 C51 183 47 207 53 229 C58 251 50 276 72 282 L147 282 C169 275 161 250 167 229 C174 205 164 184 144 197 C129 208 92 208 78 197Z" fill="none" stroke="#d99a67" stroke-width="13" stroke-linecap="round"/>
-<path d="M78 211 C91 198 127 202 137 217 C147 231 119 239 89 232 C66 227 73 249 101 249 C130 249 146 258 130 269 C115 280 86 262 90 251" fill="none" stroke="#edbd79" stroke-width="8" stroke-linecap="round"/>
-<path d="M110 282 L110 309" stroke="#d99a67" stroke-width="12" stroke-linecap="round"/>
-<g fill="#9bb3c0" font-size="10" font-family="sans-serif"><text x="124" y="33">Ağız</text><text x="118" y="86">Yemek borusu</text><text x="145" y="151">Mide</text><text x="8" y="239">İnce bağırsak</text><text x="8" y="293">Kalın bağırsak</text><text x="121" y="310">Rektum</text></g>
-<circle id="foodMapDot" cx="104" cy="30" r="8" fill="#f5d76e" stroke="#fff" stroke-width="2"><animate attributeName="r" values="7;9;7" dur="1.2s" repeatCount="indefinite"/></circle>
-</svg><div class="food-map-current" id="foodMapCurrent">Besin henüz verilmedi</div>
-</div>
-<div class="food-watch"><div class="food-watch-title">Sindirim takibi</div>
+<div class="food-watch" style="grid-column:1/-1"><div class="food-watch-title">3D sindirim takibi</div>
 <div class="range-row"><span id="foodStage">Henüz besin verilmedi</span><output id="foodProgress">0%</output></div>
 <div class="bar" style="margin:8px 0"><span id="foodBar" style="width:0%"></span></div>
 <p id="foodExplanation" class="muted" aria-live="polite">Bir besin seçip başlattığında 2D haritadaki konumu aşama aşama değişecek.</p>
 </div></div>
 <div class="actions"><button class="btn primary" id="feedFood" type="button">Seçili besini ver</button><button class="btn" id="pauseFood" type="button" disabled>Duraklat</button></div>
-<p class="license">Besin fotoğrafları Wikimedia Commons kullanıcılarının açık lisanslı görselleridir: <a href="https://commons.wikimedia.org/wiki/File:Bread_and_fried_rice.jpg" target="_blank" rel="noreferrer">ekmek/pilav</a>, <a href="https://commons.wikimedia.org/wiki/File:Boiled_eggs_.jpg" target="_blank" rel="noreferrer">yumurta</a>, <a href="https://commons.wikimedia.org/wiki/File:Sliced_Avocado_Toast.jpg" target="_blank" rel="noreferrer">avokado</a>, <a href="https://commons.wikimedia.org/wiki/File:Turkish_Eggs_with_Sourdough_Toast.jpg" target="_blank" rel="noreferrer">karışık öğün</a>.</p>
+<p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
 </section><section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card"><h2>Sistem gezinme</h2><p class="muted">Bir görünüm seçerek 3D modelde ilgili anatomik sistemi göster.</p><div class="system-nav">
@@ -95,6 +82,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -202,15 +190,13 @@ const foodStages=[
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
 let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;
-const foodColors={carb:0xe7a94b,protein:0x64a9e8,fat:0xe8d36b,mixed:0x8bc98a};
-const foodImageUrls={
- carb:'https://commons.wikimedia.org/wiki/Special:FilePath/Bread_and_fried_rice.jpg?width=640',
- protein:'https://commons.wikimedia.org/wiki/Special:FilePath/Boiled_eggs_.jpg?width=640',
- fat:'https://commons.wikimedia.org/wiki/Special:FilePath/Sliced_Avocado_Toast.jpg?width=640',
- mixed:'https://commons.wikimedia.org/wiki/Special:FilePath/Turkish_Eggs_with_Sourdough_Toast.jpg?width=640'
+const foodModelUrls={
+ carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
+ protein:'https://hidencod.github.io/tge-assets/packs/food-kit/egg-cooked.glb',
+ fat:'https://hidencod.github.io/tge-assets/packs/food-kit/advocado-half.glb',
+ mixed:'https://hidencod.github.io/tge-assets/packs/food-kit/sandwich.glb'
 };
-const foodMapPositions={mouth:[104,30],pharynx:[104,58],esophagus:[104,99],stomach:[111,151],duodenum:[137,183],jejunum:[103,226],ileum:[118,258],colon:[58,237],rectum:[110,303]};
-let foodTexture=null;
+const foodModelLoader=new GLTFLoader();
 function stagePoint(stage){
  const matches=meshes.filter(m=>stage.match.test(m.userData.part.name));
  if(!matches.length)return null;
@@ -224,12 +210,9 @@ function buildFoodPath(){
  return points;
 }
 function updateFoodMap(key){
- const pos=foodMapPositions[key]||foodMapPositions.mouth;
- const dot=document.getElementById('foodMapDot');
- if(dot){dot.setAttribute('cx',pos[0]);dot.setAttribute('cy',pos[1]);}
  const stage=foodStages.find(x=>x.key===key);
- const label=document.getElementById('foodMapCurrent');
- if(label)label.textContent=stage?('Besinin konumu: '+stage.label):'Besin henüz verilmedi';
+ const label=document.getElementById('foodExplanation');
+ if(stage && label) label.dataset.currentStage='3D konum: '+stage.label;
 }
 function setFoodStage(index,food){
  const stage=foodPath[index];if(!stage)return;
@@ -244,40 +227,35 @@ document.getElementById('foodChoices').addEventListener('click',event=>{
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
 });
-function feedFood(){
+async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
-  foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;foodRunning=true;foodPaused=false;
+  foodRunning=false;foodPaused=false;foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
   visible.add('digestive');visible.add('respiratory');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
-  if(foodParticle){
-   scene.remove(foodParticle);
-   if(foodParticle.material?.map)foodParticle.material.map.dispose();
-   foodParticle.material?.dispose();
-  }
-  // Fotoğraflı gerçek besin görselini 3D sahnede hareket eden billboard olarak kullan.
-  const spriteMaterial=new THREE.SpriteMaterial({color:0xffffff,transparent:false,depthTest:true});
-  const thisParticle=new THREE.Sprite(spriteMaterial);
-  foodParticle=thisParticle;
-  thisParticle.scale.set(.23,.18,1);
-  const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
-  loader.load(foodImageUrls[food],texture=>{
-   // Kullanıcı animasyonu yeniden başlattıysa eski isteğin yeni besini ezmesini önle.
-   if(foodParticle!==thisParticle){texture.dispose();return;}
-   texture.colorSpace=THREE.SRGBColorSpace;
-   thisParticle.material.map=texture;thisParticle.material.needsUpdate=true;foodTexture=texture;
-   const aspect=(texture.image?.width||1)/(texture.image?.height||1);
-   thisParticle.scale.set(.19*Math.min(aspect,1.5),.19,1);
-  },undefined,()=>{
-   if(foodParticle===thisParticle)document.getElementById('foodExplanation').textContent='Besin fotoğrafı yüklenemedi; 2D konum takibi yine çalışıyor.';
-  });
+  if(foodParticle){scene.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
+  foodParticle=null;foodCurve=null;
+  document.getElementById('foodExplanation').textContent='Gerçek 3D besin modeli yükleniyor…';
+  document.getElementById('pauseFood').disabled=true;
+  document.getElementById('feedFood').disabled=true;
+  const gltf=await foodModelLoader.loadAsync(foodModelUrls[food]);
+  const model=gltf.scene;
+  if(document.getElementById('foodType').value!==food)return;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  model.position.sub(center);
+  const longest=Math.max(size.x,size.y,size.z)||1;
+  model.scale.setScalar(.105/longest);
+  model.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
+  foodParticle=model;
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
-  foodParticle.position.copy(entry);foodParticle.renderOrder=20;scene.add(foodParticle);
+  model.position.copy(entry);scene.add(model);
   const route=[entry,mouth,...foodPath.slice(1).map(x=>x.point.clone())];
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
-  updateFoodMap('mouth');
+  foodClock=0;foodRunning=true;foodPaused=false;
   controls.target.copy(mouth);
   const viewDirection=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();
   camera.position.copy(mouth).addScaledVector(viewDirection,.95);
@@ -287,7 +265,10 @@ function feedFood(){
   document.getElementById('feedFood').textContent='Baştan başlat';
   setFoodStage(0,food);
   document.getElementById('foodProgress').textContent='0%';document.getElementById('foodBar').style.width='0%';
- }catch(error){document.getElementById('foodExplanation').textContent=error.message;console.error(error);}
+ }catch(error){
+  document.getElementById('foodExplanation').textContent='3D besin modeli yüklenemedi: '+error.message;
+  console.error(error);
+ }finally{document.getElementById('feedFood').disabled=false;}
 }
 document.getElementById('feedFood').addEventListener('click',feedFood);
 document.getElementById('pauseFood').addEventListener('click',()=>{
