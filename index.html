@@ -649,11 +649,12 @@ document.querySelectorAll('.system-nav button').forEach(button=>{
  });
 });
 
+let introTimer=null;function showIntroScreen(){const introScreen=document.getElementById('intro-screen');if(!introScreen||introTimer!==null)return;introScreen.style.display='grid';introTimer=setTimeout(()=>{introScreen.style.display='none';},5000);}
 try{
  setStatus('Anatomi kataloğu yükleniyor…');const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
  let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';const introScreen=document.getElementById('intro-screen');introScreen.style.display='grid';setTimeout(()=>{introScreen.style.display='none';},5000);document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
-}catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
+ await Promise.all(workers);showIntroScreen();setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+}catch(error){console.error(error);showIntroScreen();setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
