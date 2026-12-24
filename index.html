@@ -251,19 +251,27 @@ function feedFood(){
   visible.add('digestive');visible.add('respiratory');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
-  if(foodParticle)scene.remove(foodParticle);
+  if(foodParticle){
+   scene.remove(foodParticle);
+   if(foodParticle.material?.map)foodParticle.material.map.dispose();
+   foodParticle.material?.dispose();
+  }
   // Fotoğraflı gerçek besin görselini 3D sahnede hareket eden billboard olarak kullan.
-  if(foodParticle){scene.remove(foodParticle);if(foodParticle.material?.map)foodParticle.material.map.dispose();foodParticle.material?.dispose();}
   const spriteMaterial=new THREE.SpriteMaterial({color:0xffffff,transparent:false,depthTest:true});
-  foodParticle=new THREE.Sprite(spriteMaterial);
-  foodParticle.scale.set(.23,.18,1);
+  const thisParticle=new THREE.Sprite(spriteMaterial);
+  foodParticle=thisParticle;
+  thisParticle.scale.set(.23,.18,1);
   const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
   loader.load(foodImageUrls[food],texture=>{
+   // Kullanıcı animasyonu yeniden başlattıysa eski isteğin yeni besini ezmesini önle.
+   if(foodParticle!==thisParticle){texture.dispose();return;}
    texture.colorSpace=THREE.SRGBColorSpace;
-   foodParticle.material.map=texture;foodParticle.material.needsUpdate=true;foodTexture=texture;
+   thisParticle.material.map=texture;thisParticle.material.needsUpdate=true;foodTexture=texture;
    const aspect=(texture.image?.width||1)/(texture.image?.height||1);
-   foodParticle.scale.set(.19*Math.min(aspect,1.5),.19,1);
-  },undefined,()=>{document.getElementById('foodExplanation').textContent='Besin fotoğrafı yüklenemedi; 2D konum takibi yine çalışıyor.';});
+   thisParticle.scale.set(.19*Math.min(aspect,1.5),.19,1);
+  },undefined,()=>{
+   if(foodParticle===thisParticle)document.getElementById('foodExplanation').textContent='Besin fotoğrafı yüklenemedi; 2D konum takibi yine çalışıyor.';
+  });
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   foodParticle.position.copy(entry);foodParticle.renderOrder=20;scene.add(foodParticle);
