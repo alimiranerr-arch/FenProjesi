@@ -144,7 +144,7 @@ const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
-const mandibleParts=[];let mandibleSkinMesh=null;
+const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null;
 function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandibleRestPosition.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);mandiblePivot.position.copy(mandibleRestPosition);}}
 function splitLowerFaceSkin(){
  const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
@@ -190,6 +190,7 @@ function splitLowerFaceSkin(){
  const jawGeometry=makeGeometry(jawPositions);
  if(!jawPositions.length)return;
  mandibleSkinMesh=new THREE.Mesh(jawGeometry,skin.material);
+ mandibleSkinRestPositions=Float32Array.from(jawGeometry.getAttribute('position').array);
  mandibleSkinMesh.userData.part={...skin.userData.part,id:'FJ2810-jaw-section',name:'Lower face skin (split at lip midline)',system:'integumentary'};
  mandibleSkinMesh.userData.center=new THREE.Vector3(0,1.52,.055);
  mandibleSkinMesh.userData.baseMaterial=skin.userData.baseMaterial;
@@ -206,7 +207,29 @@ function setupMandibleAnimation(){
  for(const part of mandibleParts){scene.remove(part);part.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(part);}
  applyExplode();
 }
-function setJawMotion(amount){if(!mandiblePivot)return;const v=THREE.MathUtils.clamp(amount,0,1);mandiblePivot.rotation.set(.34*v,0,0);mandiblePivot.position.copy(mandibleRestPosition);mandiblePivot.position.y-=.022*v;}
+function setJawMotion(amount){
+ if(!mandiblePivot)return;
+ const v=THREE.MathUtils.clamp(amount,0,1);
+ // Çene iki sabit konum arasında hareket eder: tamamen kapalı veya aynı açılma açısı.
+ mandiblePivot.rotation.set(.32*v,0,0);
+ mandiblePivot.position.copy(mandibleRestPosition);
+ // Alt yüz derisi çeneye bağlı kalır; kapanırken çene altında hafif, gerçek zamanlı kıvrımlar oluşur.
+ if(mandibleSkinMesh&&mandibleSkinRestPositions){
+  const attr=mandibleSkinMesh.geometry.getAttribute('position');
+  const fold=(1-v)*.0018;
+  for(let i=0;i<attr.count;i++){
+   const k=i*3,x=mandibleSkinRestPositions[k],y=mandibleSkinRestPositions[k+1],z=mandibleSkinRestPositions[k+2];
+   const nx=mandibleSkinRestPositions[k],ny=mandibleSkinRestPositions[k+1];
+   const normal=mandibleSkinMesh.geometry.getAttribute('normal');
+   const envelope=Math.exp(-Math.pow((y-1.505)/.018,2))*Math.exp(-Math.pow(x/.066,4));
+   const wave=Math.sin((y-1.482)*430+Math.abs(x)*24);
+   const displacement=fold*envelope*wave;
+   attr.setXYZ(i,x+normal.getX(i)*displacement,y+normal.getY(i)*displacement,z+normal.getZ(i)*displacement);
+  }
+  attr.needsUpdate=true;
+  mandibleSkinMesh.geometry.computeVertexNormals();
+ }
+}
 function describe(part){
  document.getElementById('selectedName').textContent=part.name;
  document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
