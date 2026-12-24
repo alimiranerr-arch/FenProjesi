@@ -213,9 +213,21 @@ function feedFood(){
   isolate=false;updateVisibility();
   if(foodParticle)scene.remove(foodParticle);
   const material=new THREE.MeshStandardMaterial({color:foodColors[food],emissive:foodColors[food],emissiveIntensity:.38,roughness:.28,metalness:.02});
-  foodParticle=new THREE.Mesh(new THREE.SphereGeometry(.018,20,16),material);
-  foodParticle.position.copy(foodPath[0].point);scene.add(foodParticle);
-  foodCurve=new THREE.CatmullRomCurve3(foodPath.map(x=>x.point.clone()),false,'centripetal');
+  // Besin önce yüzün önünde görünür, ardından ağızdan sindirim kanalına girer.
+  const foodGeometry=new THREE.SphereGeometry(.038,28,22);
+  foodParticle=new THREE.Mesh(foodGeometry,material);
+  foodParticle.scale.set(1.18,.88,1.12);
+  const mouth=foodPath[0].point.clone();
+  const entry=mouth.clone().add(new THREE.Vector3(0,.025,.19));
+  foodParticle.position.copy(entry);
+  foodParticle.renderOrder=20;
+  scene.add(foodParticle);
+  const route=[entry,mouth,...foodPath.slice(1).map(x=>x.point.clone())];
+  foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
+  controls.target.copy(mouth);
+  const viewDirection=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();
+  camera.position.copy(mouth).addScaledVector(viewDirection,.95);
+  controls.update();
   document.getElementById('pauseFood').disabled=false;
   document.getElementById('pauseFood').textContent='Duraklat';
   document.getElementById('feedFood').textContent='Baştan başlat';
