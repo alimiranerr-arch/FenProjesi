@@ -275,7 +275,7 @@ const foodStages=[
  {key:'colon',label:'Kalın bağırsak',match:/^(ascending|descending|transverse) colon$/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
-let foodParticle=null,foodPieces=[],foodPieceRest=[],foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
+let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
 const foodApproachDuration=1.2,foodChewDuration=2.8;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
@@ -338,9 +338,13 @@ async function feedFood(){
   const center=bounds.getCenter(new THREE.Vector3());
   sourceModel.position.sub(center);
   const longest=Math.max(size.x,size.y,size.z)||1;
-  // Tek bütün yerine, gerçek GLB besin modelinden türetilmiş küçük lokmalar göster.
+  // Besin ağza gelene kadar tek modeldir; çiğneme başlayınca lokmalara geçilir.
   const model=new THREE.Group();
   model.scale.setScalar(.105/longest);
+  foodWholePiece=sourceModel.clone(true);
+  foodWholePiece.visible=true;
+  foodWholePiece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
+  model.add(foodWholePiece);
   const biteLayout=[
    [-.19,.10,.08],[.16,.12,-.06],[-.08,-.13,.13],[.18,-.09,.10],[-.17,-.05,-.12],[.02,.19,-.14],[.02,-.18,-.04]
   ];
@@ -350,6 +354,7 @@ async function feedFood(){
    piece.scale.setScalar(.43);
    piece.position.set(...biteLayout[i]);
    piece.rotation.set((i%3)*.17,(i%4)*.23,(i%2)*.19);
+   piece.visible=false;
    piece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
    model.add(piece);foodPieces.push(piece);
    foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone()});
@@ -390,14 +395,18 @@ function updateFoodSimulation(delta){
   const t=foodClock/foodApproachDuration,eased=t*t*(3-2*t);
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   foodParticle.position.lerpVectors(entry,mouth,eased);
+  if(foodWholePiece)foodWholePiece.visible=true;
+  foodPieces.forEach(piece=>piece.visible=false);
   setJawMotion(Math.sin(t*Math.PI));
-  document.getElementById('foodExplanation').textContent='Besin ağza yaklaşıyor; ağız çiğnemeye hazırlanıyor.';
+  document.getElementById('foodExplanation').textContent='Besin tek parça hâlinde ağza giriyor; henüz çiğneme başlamadı.';
  }else if(foodClock<foodApproachDuration+foodChewDuration){
   const chewTime=foodClock-foodApproachDuration;
   const cycle=Math.max(0,Math.sin(chewTime*Math.PI*2*1.35));
   foodParticle.position.copy(mouth);
   foodParticle.scale.setScalar(foodBaseScale);
-  // Lokmalar çiğneme ritminde birbirinden hafifçe ayrılıp tekrar toparlanır.
+  if(foodWholePiece)foodWholePiece.visible=false;
+  foodPieces.forEach(piece=>piece.visible=true);
+  // Tek parça model yalnızca ağıza ulaştıktan sonra 7 lokmaya dönüşür.
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
    const spread=.012+.012*cycle;
@@ -406,11 +415,13 @@ function updateFoodSimulation(delta){
    piece.scale.copy(rest.scale).multiplyScalar(1+.035*cycle);
   });
   setJawMotion(cycle);
-  document.getElementById('foodExplanation').textContent='Çiğneme: besin 7 küçük lokmaya ayrılmış olarak ağızda hareket ediyor; lokmalar çene ritmiyle birbirine yaklaşıp uzaklaşıyor.';
+  document.getElementById('foodExplanation').textContent='Çiğneme: ağıza tek parça giren besin şimdi 7 küçük lokmaya ayrılıyor; lokmalar çene ritmiyle hareket ediyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
   setJawMotion(0);
   foodParticle.scale.setScalar(foodBaseScale);
+  if(foodWholePiece)foodWholePiece.visible=false;
+  foodPieces.forEach(piece=>piece.visible=true);
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i];
    piece.position.lerp(rest.position,.12);
