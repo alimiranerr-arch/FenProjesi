@@ -44,7 +44,24 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
-<section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
+<section class="card" id="foodLab">
+<h2>Besin ver · Sindirim simülasyonu</h2>
+<p class="muted">Bir besin seç ve 3D vücutta ağızdan başlayarak sindirim yolculuğunu izle.</p>
+<label class="muted" for="foodType">Besin türü</label>
+<select id="foodType" class="search" style="margin:6px 0 9px">
+<option value="carb">Karbonhidrat · Ekmek / pilav</option>
+<option value="protein">Protein · Yumurta / baklagil</option>
+<option value="fat">Yağ · Zeytinyağı / avokado</option>
+<option value="mixed">Karışık öğün · Dengeli tabak</option>
+</select>
+<div class="actions">
+<button class="btn primary" id="feedFood" type="button">Besini ver</button>
+<button class="btn" id="pauseFood" type="button" disabled>Duraklat</button>
+</div>
+<div class="range-row" style="margin-top:10px"><span id="foodStage">Henüz besin verilmedi</span><output id="foodProgress">0%</output></div>
+<div class="bar" style="margin:8px 0"><span id="foodBar" style="width:0%"></span></div>
+<p id="foodExplanation" class="muted" aria-live="polite">Besin ağızda çiğnenir ve tükürükle karışır. Başlatınca besin taneciği organlar arasında ilerler.</p>
+</section><section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card"><h2>Sistem gezinme</h2><p class="muted">Bir görünüm seçerek 3D modelde ilgili anatomik sistemi göster.</p><div class="system-nav">
 <button type="button" data-view="body" aria-label="Tüm vücut">VÜCUT</button>
@@ -130,6 +147,81 @@ const systemAliases={skeletal:['iskelet','kemikler','kemik sistemi'],muscular:['
 function searchTermsFor(part){const base=normText(part.name),system=systems.find(x=>x.id===part.system);const terms=[base,normText(translatedName(part.name)),normText(part.id),normText(part.conceptId),normText(system?.name||'')];terms.push(...(systemAliases[part.system]||[]).map(normText));for(const [key,aliases] of Object.entries(phraseAliases)){if(base.includes(normText(key)))terms.push(...aliases.map(normText));}return [...new Set(terms.filter(Boolean))];}
 let cachedSearchIndex=null;
 function renderResults(query){const root=document.getElementById('results');root.replaceChildren();if(!atlas||!query.trim())return;cachedSearchIndex ||= atlas.parts.map(part=>({part,display:translatedName(part.name),terms:searchTermsFor(part)}));const q=normText(query),tokens=q.split(' ').filter(Boolean);const ranked=cachedSearchIndex.map(item=>{let score=0;for(const term of item.terms){if(term===q)score=Math.max(score,140);else if(term.startsWith(q))score=Math.max(score,105);else if(term.includes(q))score=Math.max(score,88);const words=term.split(' ');if(tokens.length>1&&tokens.every(token=>words.some(word=>word===token||word.startsWith(token))))score=Math.max(score,82);for(const token of tokens){if(token.length>=3&&words.some(word=>word===token))score=Math.max(score,72);else if(token.length>=4&&words.some(word=>editDistance(token,word)<=1))score=Math.max(score,50);}}return {...item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.display.localeCompare(b.display,'tr')).slice(0,50);for(const item of ranked){const p=item.part,b=document.createElement('button');b.className='result';const title=document.createElement('strong');title.textContent=item.display;const meta=document.createElement('small');meta.textContent=' · '+(systems.find(x=>x.id===p.system)?.name||p.system)+' · '+p.id;b.append(title,meta);b.addEventListener('click',()=>{const mesh=meshes.find(m=>m.userData.part.id===p.id);if(mesh){if(!visible.has(p.system)){visible.add(p.system);const box=document.querySelector('input[data-system="'+p.system+'"]');if(box)box.checked=true;}isolate=false;document.getElementById('isolate').classList.remove('primary');selectPart(mesh);controls.target.copy(mesh.userData.center);const direction=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();camera.position.copy(controls.target).addScaledVector(direction,Math.max(.8,mesh.geometry.boundingSphere?.radius*3||.8));controls.update();}});root.append(b);}if(!ranked.length){const p=document.createElement('p');p.className='muted';p.textContent='Eşleşme bulunamadı. Organın görevini, bulunduğu yeri veya bilinen başka bir adını yazmayı dene.';root.append(p);}}
+
+// Besin yolculuğu: gerçek atlas parçalarının anatomik merkezlerini kullanır.
+const foodStages=[
+ {key:'mouth',label:'Ağız',match:/^(tongue|teeth|tooth|gingiva)/i,explain:{carb:'Çiğneme besini küçültür. Tükürükteki amilaz nişasta sindirimini başlatır.',protein:'Besin çiğnenip küçük parçalara ayrılır ve tükürükle ıslanır.',fat:'Çiğneme besini küçültür; yağların kimyasal sindirimi burada çok sınırlıdır.',mixed:'Çiğneme besini küçültür, tükürük besini yumuşatır. Amilaz nişasta sindirimini başlatır.'}},
+ {key:'pharynx',label:'Yutak',match:/pharyngeal constrictor|pharynx/i,explain:'Yutma sırasında besin yutaktan yemek borusuna aktarılır.'},
+ {key:'esophagus',label:'Yemek borusu',match:/^esophagus$/i,explain:'Peristaltik kasılmalar besini mideye doğru taşır.'},
+ {key:'stomach',label:'Mide',match:/^stomach$/i,explain:{carb:'Mide besini karıştırır; asidik ortam tükürük amilazının etkisini azaltır.',protein:'Mide asidi ve pepsin proteinlerin parçalanmasını başlatır.',fat:'Mide besini karıştırır; yağ sindiriminin küçük bir bölümü burada gerçekleşir.',mixed:'Mide kasılmaları besini mide özsuyuyla karıştırır; protein sindirimi başlar.'}},
+ {key:'duodenum',label:'Onikiparmak bağırsağı',match:/^duodenum$/i,explain:{carb:'Pankreas amilazı karbonhidratların sindirimini sürdürür.',protein:'Pankreas enzimleri proteinleri daha küçük parçalara ayırır.',fat:'Safra yağları küçük damlacıklara ayırır; pankreas lipazı yağları parçalar.',mixed:'Safra ve pankreas enzimleri karbonhidrat, protein ve yağ sindirimine katılır.'}},
+ {key:'jejunum',label:'Boş bağırsak',match:/jejunum/i,explain:'İnce bağırsakta oluşan küçük besin moleküllerinin önemli bölümü bağırsak duvarından emilir.'},
+ {key:'ileum',label:'Kıvrım bağırsağı',match:/ileum/i,explain:'Emilim devam eder; örneğin B12 vitamini ve safra tuzlarının emiliminde bu bölüm önemlidir.'},
+ {key:'colon',label:'Kalın bağırsak',match:/colon/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
+ {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
+];
+let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;
+const foodColors={carb:0xe7a94b,protein:0x64a9e8,fat:0xe8d36b,mixed:0x8bc98a};
+function stagePoint(stage){
+ const matches=meshes.filter(m=>stage.match.test(m.userData.part.name));
+ if(!matches.length)return null;
+ const center=new THREE.Vector3();for(const mesh of matches)center.add(mesh.userData.center);
+ return center.multiplyScalar(1/matches.length);
+}
+function buildFoodPath(){
+ const points=[];
+ for(const stage of foodStages){const point=stagePoint(stage);if(point)points.push({...stage,point});}
+ if(points.length<5)throw new Error('Sindirim yolu için yeterli organ parçası yüklenemedi.');
+ return points;
+}
+function setFoodStage(index,food){
+ const stage=foodPath[index];if(!stage)return;
+ document.getElementById('foodStage').textContent=stage.label;
+ const detail=typeof stage.explain==='string'?stage.explain:stage.explain[food];
+ document.getElementById('foodExplanation').textContent=detail;
+ if(index!==foodStageIndex)foodStageIndex=index;
+}
+function feedFood(){
+ try{
+  const food=document.getElementById('foodType').value;
+  foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;foodRunning=true;foodPaused=false;
+  visible.add('digestive');visible.add('respiratory');
+  document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
+  isolate=false;updateVisibility();
+  if(foodParticle)scene.remove(foodParticle);
+  const material=new THREE.MeshStandardMaterial({color:foodColors[food],emissive:foodColors[food],emissiveIntensity:.38,roughness:.28,metalness:.02});
+  foodParticle=new THREE.Mesh(new THREE.SphereGeometry(.018,20,16),material);
+  foodParticle.position.copy(foodPath[0].point);scene.add(foodParticle);
+  foodCurve=new THREE.CatmullRomCurve3(foodPath.map(x=>x.point.clone()),false,'centripetal');
+  document.getElementById('pauseFood').disabled=false;
+  document.getElementById('pauseFood').textContent='Duraklat';
+  document.getElementById('feedFood').textContent='Baştan başlat';
+  setFoodStage(0,food);
+  document.getElementById('foodProgress').textContent='0%';document.getElementById('foodBar').style.width='0%';
+ }catch(error){document.getElementById('foodExplanation').textContent=error.message;console.error(error);}
+}
+document.getElementById('feedFood').addEventListener('click',feedFood);
+document.getElementById('pauseFood').addEventListener('click',()=>{
+ if(!foodRunning)return;foodPaused=!foodPaused;
+ document.getElementById('pauseFood').textContent=foodPaused?'Devam et':'Duraklat';
+});
+function updateFoodSimulation(delta){
+ if(!foodRunning||foodPaused||!foodCurve)return;
+ foodClock=Math.min(foodDuration,foodClock+delta);
+ const progress=foodClock/foodDuration;
+ foodParticle.position.copy(foodCurve.getPointAt(progress));
+ const stageIndex=Math.min(foodPath.length-1,Math.floor(progress*foodPath.length));
+ if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
+ const percent=Math.round(progress*100);
+ document.getElementById('foodProgress').textContent=percent+'%';
+ document.getElementById('foodBar').style.width=percent+'%';
+ if(progress>=1){
+  foodRunning=false;document.getElementById('pauseFood').disabled=true;
+  document.getElementById('foodStage').textContent='Yolculuk tamamlandı';
+  document.getElementById('foodExplanation').textContent='Modeldeki sindirim yolculuğu tamamlandı. Gerçekte sindirim ve emilim, besin türüne ve kişiye göre değişen sürelerde gerçekleşir; bu animasyon süreci öğretmek için hızlandırılmıştır.';
+ }
+}
+
 function decodePayload(payload,expected){
  const bytes=new Uint8Array(payload);
  if(bytes.length>2&&bytes[0]===31&&bytes[1]===139){
@@ -191,7 +283,8 @@ try{
  let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
  await Promise.all(workers);updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
 window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
 </script>
