@@ -110,6 +110,29 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
 for(const s of systems){materials.set(s.id,new THREE.MeshStandardMaterial({color:s.color,roughness:.58,metalness:.04,side:THREE.DoubleSide}));bySystem.set(s.id,[]);}
+const organPalette=[
+ [/\b(heart|myocardium|ventricle|atrium)\b/i,0xc93645],
+ [/\b(lung|pulmonary|bronch|alveol)\b/i,0xe98c9b],
+ [/\b(liver|hepatic)\b/i,0x96513d],
+ [/\b(stomach|gastric)\b/i,0xe9a078],
+ [/\b(esophagus|oesophagus|duodenum|jejunum|ileum|colon|rectum|intestin|appendix)\b/i,0xe77f83],
+ [/\b(kidney|renal|ureter)\b/i,0x9d5268],
+ [/\b(urinary bladder|bladder)\b/i,0xd9ad54],
+ [/\b(pancreas|pancreatic)\b/i,0xe5b65d],
+ [/\b(spleen|splenic)\b/i,0x8661a5],
+ [/\b(brain|cerebr|cerebell|medulla oblongata)\b/i,0xe6a1ad],
+ [/\b(thyroid|parathyroid)\b/i,0xc97b48],
+ [/\b(trachea|larynx|bronchus)\b/i,0x7db7bd],
+ [/\b(tongue|salivary|parotid|submandibular)\b/i,0xc86e75]
+];
+const organMaterials=new Map();
+function materialForPart(part){
+ const found=organPalette.find(([pattern])=>pattern.test(part.name));
+ if(!found)return materials.get(part.system);
+ const color=found[1];
+ if(!organMaterials.has(color))organMaterials.set(color,new THREE.MeshStandardMaterial({color,roughness:.62,metalness:.01,side:THREE.DoubleSide}));
+ return organMaterials.get(color);
+}
 const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430a',roughness:.42,side:THREE.DoubleSide});
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
@@ -121,7 +144,7 @@ function describe(part){
  document.getElementById('selectedCopy').textContent='Bu yapı BodyParts3D 4.0 anatomik referans modelinde ayrı bir mesh olarak bulunur. Modelden seçildi; sistem görünürlüğünü ve ayırma düzeyini değiştirerek konumunu inceleyebilirsin.';
 }
 function selectPart(mesh){
- if(selected&&selected!==mesh)selected.material=materials.get(selected.userData.part.system);
+ if(selected&&selected!==mesh)selected.material=selected.userData.baseMaterial;
  selected=mesh||null;
  if(selected){selected.material=highlight;describe(selected.userData.part);}
  else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';}
@@ -243,7 +266,7 @@ async function loadChunk(index){
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer,p.indices,p.indexCount),1));
   g.boundingBox=new THREE.Box3(new THREE.Vector3(...p.bounds[0]),new THREE.Vector3(...p.bounds[1]));g.computeBoundingSphere();
   const center=new THREE.Vector3().fromArray(p.bounds[0]).add(new THREE.Vector3().fromArray(p.bounds[1])).multiplyScalar(.5);
-  const mesh=new THREE.Mesh(g,materials.get(p.system));mesh.userData.part=p;mesh.userData.center=center;mesh.frustumCulled=false;
+  const baseMaterial=materialForPart(p);const mesh=new THREE.Mesh(g,baseMaterial);mesh.userData.part=p;mesh.userData.center=center;mesh.userData.baseMaterial=baseMaterial;mesh.frustumCulled=false;
   scene.add(mesh);meshes.push(mesh);bySystem.get(p.system).push(mesh);
  }
 }
