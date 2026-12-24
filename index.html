@@ -305,7 +305,7 @@ function updateFoodSimulation(delta){
   document.getElementById('foodExplanation').textContent='Çiğneme: alt çene açılıp kapanıyor, besin ağızda mekanik olarak küçültülüyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
-  if(mandiblePivot)mandiblePivot.rotation.x=0;
+  setJawMotion(0);
   foodParticle.scale.setScalar(foodBaseScale);
   travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration)/foodDuration);
   foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
@@ -317,7 +317,7 @@ function updateFoodSimulation(delta){
  document.getElementById('foodProgress').textContent=percent+'%';
  document.getElementById('foodBar').style.width=percent+'%';
  if(foodClock>=totalDuration){
-  foodRunning=false;if(mandiblePivot)mandiblePivot.rotation.x=0;
+  foodRunning=false;setJawMotion(0);
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('foodStage').textContent='Yolculuk tamamlandı';
   document.getElementById('foodExplanation').textContent='Çiğneme ve yutma animasyonu tamamlandı; 3D besin sindirim kanalından geçti. Gerçek sindirim çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
