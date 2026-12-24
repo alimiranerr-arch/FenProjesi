@@ -99,8 +99,40 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
 </aside>
 </main>
+<script>
+(()=> {
+ const showFailure=message=>{
+  const loading=document.getElementById('loading');
+  const title=document.querySelector('.loadtitle');
+  const copy=document.getElementById('loadcopy');
+  const pct=document.getElementById('loadpct');
+  if(loading)loading.style.display='grid';
+  if(title)title.textContent='3D başlatılamadı';
+  if(copy)copy.textContent=message;
+  if(pct)pct.textContent='HATA';
+ };
+ let started=false;
+ const timer=setTimeout(()=>{
+  if(!started)showFailure('3D modülü tarayıcıda başlatılamadı. Sayfayı Ctrl+Shift+R ile yenile; hata sürerse F12 > Console bölümündeki ilk kırmızı hatayı paylaş.');
+ },12000);
+ window.__atlasMarkStarted=()=>{started=true;clearTimeout(timer);};
+ window.addEventListener('error',event=>{
+  if(event.target&&event.target!==window){
+   const source=event.target.src||event.target.href||'3D modül dosyası';
+   showFailure('Kaynak yüklenemedi: '+source);
+  }else if(event.message){
+   showFailure('JavaScript hatası: '+event.message);
+  }
+ },true);
+ window.addEventListener('unhandledrejection',event=>{
+  const reason=event.reason;
+  showFailure('Başlatma hatası: '+(reason?.message||String(reason||'Bilinmeyen hata')));
+ });
+})();
+</script>
 <script type="module">
 (async function startAtlas(){
+window.__atlasMarkStarted?.();
 try{
  const earlyPct=document.getElementById('loadpct'),earlyBar=document.getElementById('progress'),earlyCopy=document.getElementById('loadcopy');
  if(earlyPct)earlyPct.textContent='1%';
