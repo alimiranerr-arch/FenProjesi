@@ -197,11 +197,50 @@ function splitLowerFaceSkin(){
  mandibleSkinMesh.userData.baseMaterial=skin.userData.baseMaterial;
  mandibleSkinMesh.frustumCulled=false;scene.add(mandibleSkinMesh);meshes.push(mandibleSkinMesh);bySystem.get('integumentary').push(mandibleSkinMesh);
 }
+function splitLowerLip(){
+ const lip=meshes.find(mesh=>/^lip$/i.test(mesh.userData.part.name));
+ if(!lip)return null;
+ const geometry=lip.geometry,position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal');
+ if(!position)return null;
+ const indices=geometry.index?geometry.index.array:Array.from({length:position.count},(_,i)=>i);
+ const lipBounds=lip.userData.part.bounds,midY=lipBounds?(lipBounds[0][1]+lipBounds[1][1])/2:1.535;
+ const upper=[],lower=[];
+ const read=i=>({p:new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i)),n:normal?new THREE.Vector3(normal.getX(i),normal.getY(i),normal.getZ(i)):new THREE.Vector3(0,1,0)});
+ const emit=(out,a,b,c)=>{for(const v of [a,b,c])out.push(v.p.x,v.p.y,v.p.z,v.n.x,v.n.y,v.n.z);};
+ const clip=(poly,below)=>{
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],ain=below?a.p.y<=midY:a.p.y>=midY,bin=below?b.p.y<=midY:b.p.y>=midY;
+   if(ain)out.push(a);
+   if(ain!==bin){const t=(midY-a.p.y)/(b.p.y-a.p.y),p=a.p.clone().lerp(b.p,t),n=a.n.clone().lerp(b.n,t).normalize();out.push({p,n});}
+  }
+  return out;
+ };
+ const triangulate=(out,poly)=>{for(let i=1;i<poly.length-1;i++)emit(out,poly[0],poly[i],poly[i+1]);};
+ for(let i=0;i+2<indices.length;i+=3){
+  const tri=[read(indices[i]),read(indices[i+1]),read(indices[i+2])];
+  triangulate(lower,clip(tri,true));triangulate(upper,clip(tri,false));
+ }
+ const makeGeometry=data=>{
+  const g=new THREE.BufferGeometry(),p=[],n=[];
+  for(let i=0;i<data.length;i+=6){p.push(data[i],data[i+1],data[i+2]);n.push(data[i+3],data[i+4],data[i+5]);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.computeBoundingBox();g.computeBoundingSphere();return g;
+ };
+ if(!lower.length||!upper.length)return null;
+ lip.geometry.dispose();lip.geometry=makeGeometry(upper);
+ const lowerMesh=new THREE.Mesh(makeGeometry(lower),lip.material);
+ lowerMesh.position.copy(lip.position);lowerMesh.quaternion.copy(lip.quaternion);lowerMesh.scale.copy(lip.scale);
+ lowerMesh.userData={...lip.userData,part:{...lip.userData.part,id:(lip.userData.part.id||'lip')+'-lower',name:'Lower lip',system:'integumentary'},center:new THREE.Vector3(0,midY-.003,.082)};
+ lowerMesh.frustumCulled=false;scene.add(lowerMesh);meshes.push(lowerMesh);bySystem.get('integumentary').push(lowerMesh);
+ return lowerMesh;
+}
 function setupMandibleAnimation(){
  mandibleParts.length=0;
  for(const mesh of meshes){const name=mesh.userData.part.name;if(/^mandible$/i.test(name)||/^gingiva of lower jaw$/i.test(name)||/^.*lower.*(tooth|incisor|canine|molar|premolar).*$/i.test(name))mandibleParts.push(mesh);}
  if(!mandibleParts.length)return;
  splitLowerFaceSkin();
+ const lowerLipMesh=splitLowerLip();
+ if(lowerLipMesh)mandibleParts.push(lowerLipMesh);
  if(mandibleSkinMesh)mandibleParts.push(mandibleSkinMesh);
  mandibleMesh=mandibleParts.find(mesh=>/^mandible$/i.test(mesh.userData.part.name))||mandibleParts[0];
  mandibleHinge.set(0,1.552,-.008);mandiblePivot=new THREE.Group();mandibleRestPosition.copy(mandibleHinge);mandiblePivot.position.copy(mandibleRestPosition);scene.add(mandiblePivot);
