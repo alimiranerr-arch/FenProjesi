@@ -144,9 +144,43 @@ const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
-const mandibleParts=[];
+const mandibleParts=[];let mandibleSkinMesh=null;
 function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandibleRestPosition.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);mandiblePivot.position.copy(mandibleRestPosition);}}
-function setupMandibleAnimation(){mandibleParts.length=0;for(const mesh of meshes){const name=mesh.userData.part.name;if(/^mandible$/i.test(name)||/^gingiva of lower jaw$/i.test(name)||/^.*lower.*(tooth|incisor|canine|molar|premolar).*$/i.test(name))mandibleParts.push(mesh);}if(!mandibleParts.length)return;mandibleMesh=mandibleParts.find(mesh=>/^mandible$/i.test(mesh.userData.part.name))||mandibleParts[0];mandibleHinge.set(0,1.552,-.008);mandiblePivot=new THREE.Group();mandibleRestPosition.copy(mandibleHinge);mandiblePivot.position.copy(mandibleRestPosition);scene.add(mandiblePivot);for(const part of mandibleParts){scene.remove(part);part.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(part);}applyExplode();}
+function splitLowerFaceSkin(){
+ const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
+ if(!skin||!skin.geometry.index)return;
+ const position=skin.geometry.getAttribute('position'),index=skin.geometry.index.array;
+ const jawIndices=[],bodyIndices=[];
+ for(let i=0;i<index.length;i+=3){
+  const ia=index[i],ib=index[i+1],ic=index[i+2];
+  const cx=(position.getX(ia)+position.getX(ib)+position.getX(ic))/3;
+  const cy=(position.getY(ia)+position.getY(ib)+position.getY(ic))/3;
+  const cz=(position.getZ(ia)+position.getZ(ib)+position.getZ(ic))/3;
+  // Lower-face/chin patch: bounded around the actual mandible, not the whole head.
+  if(Math.abs(cx)<.085&&cy>=1.475&&cy<=1.565&&cz>=.008)jawIndices.push(ia,ib,ic);
+  else bodyIndices.push(ia,ib,ic);
+ }
+ if(!jawIndices.length)return;
+ skin.geometry.setIndex(bodyIndices);
+ skin.geometry.computeBoundingBox();skin.geometry.computeBoundingSphere();
+ const jawGeometry=skin.geometry.clone();jawGeometry.setIndex(jawIndices);jawGeometry.computeBoundingBox();jawGeometry.computeBoundingSphere();
+ mandibleSkinMesh=new THREE.Mesh(jawGeometry,skin.material);
+ mandibleSkinMesh.userData.part={...skin.userData.part,id:'FJ2810-jaw-section',name:'Lower face skin (segmented)',system:'integumentary'};
+ mandibleSkinMesh.userData.center=new THREE.Vector3(0,1.52,.055);
+ mandibleSkinMesh.userData.baseMaterial=skin.userData.baseMaterial;
+ mandibleSkinMesh.frustumCulled=false;scene.add(mandibleSkinMesh);meshes.push(mandibleSkinMesh);bySystem.get('integumentary').push(mandibleSkinMesh);
+}
+function setupMandibleAnimation(){
+ mandibleParts.length=0;
+ for(const mesh of meshes){const name=mesh.userData.part.name;if(/^mandible$/i.test(name)||/^gingiva of lower jaw$/i.test(name)||/^.*lower.*(tooth|incisor|canine|molar|premolar).*$/i.test(name))mandibleParts.push(mesh);}
+ if(!mandibleParts.length)return;
+ splitLowerFaceSkin();
+ if(mandibleSkinMesh)mandibleParts.push(mandibleSkinMesh);
+ mandibleMesh=mandibleParts.find(mesh=>/^mandible$/i.test(mesh.userData.part.name))||mandibleParts[0];
+ mandibleHinge.set(0,1.552,-.008);mandiblePivot=new THREE.Group();mandibleRestPosition.copy(mandibleHinge);mandiblePivot.position.copy(mandibleRestPosition);scene.add(mandiblePivot);
+ for(const part of mandibleParts){scene.remove(part);part.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(part);}
+ applyExplode();
+}
 function setJawMotion(amount){if(!mandiblePivot)return;const v=THREE.MathUtils.clamp(amount,0,1);mandiblePivot.rotation.set(.34*v,0,0);mandiblePivot.position.copy(mandibleRestPosition);mandiblePivot.position.y-=.022*v;}
 function describe(part){
  document.getElementById('selectedName').textContent=part.name;
