@@ -115,6 +115,7 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
+let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),foodBaseScale=.105;
 for(const s of systems){materials.set(s.id,new THREE.MeshStandardMaterial({color:s.color,roughness:.58,metalness:.04,side:THREE.DoubleSide}));bySystem.set(s.id,[]);}
 const organPalette=[
  [/\b(heart|myocardium|ventricle|atrium)\b/i,0xc93645],
@@ -143,7 +144,8 @@ const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
-function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;mesh.position.set(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);}}
+function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mesh===mandibleMesh)continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandiblePivot.position.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);}}
+function setupMandibleAnimation(){const jaw=meshes.find(mesh=>/^mandible$/i.test(mesh.userData.part.name));if(!jaw)return;mandibleMesh=jaw;scene.remove(jaw);mandiblePivot=new THREE.Group();mandiblePivot.position.copy(mandibleHinge);scene.add(mandiblePivot);jaw.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(jaw);applyExplode();}
 function describe(part){
  document.getElementById('selectedName').textContent=part.name;
  document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
@@ -190,6 +192,7 @@ const foodStages=[
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
 let foodParticle=null,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0;
+const foodApproachDuration=1.2,foodChewDuration=2.8;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
  protein:'https://hidencod.github.io/tge-assets/packs/food-kit/egg-cooked.glb',
@@ -256,8 +259,8 @@ async function feedFood(){
   foodParticle=model;
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
-  model.position.copy(entry);scene.add(model);
-  const route=[entry,mouth,...foodPath.slice(1).map(x=>x.point.clone())];
+  model.position.copy(entry);scene.add(model);foodBaseScale=model.scale.x;
+  const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
   foodClock=0;foodRunning=true;foodPaused=false;
   controls.target.copy(mouth);
@@ -281,18 +284,40 @@ document.getElementById('pauseFood').addEventListener('click',()=>{
 });
 function updateFoodSimulation(delta){
  if(!foodRunning||foodPaused||!foodCurve)return;
- foodClock=Math.min(foodDuration,foodClock+delta);
- const progress=foodClock/foodDuration;
- foodParticle.position.copy(foodCurve.getPointAt(progress));
- const stageIndex=Math.min(foodPath.length-1,Math.floor(progress*foodPath.length));
- if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
- const percent=Math.round(progress*100);
+ const totalDuration=foodApproachDuration+foodChewDuration+foodDuration;
+ foodClock=Math.min(totalDuration,foodClock+delta);
+ const mouth=foodPath[0].point;
+ let travelProgress=0;
+ if(foodClock<foodApproachDuration){
+  const t=foodClock/foodApproachDuration,eased=t*t*(3-2*t);
+  const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
+  foodParticle.position.lerpVectors(entry,mouth,eased);
+  if(mandiblePivot)mandiblePivot.rotation.x=Math.sin(t*Math.PI)*.17;
+  document.getElementById('foodExplanation').textContent='Besin ağza yaklaşıyor; ağız çiğnemeye hazırlanıyor.';
+ }else if(foodClock<foodApproachDuration+foodChewDuration){
+  const chewTime=foodClock-foodApproachDuration;
+  const cycle=Math.max(0,Math.sin(chewTime*Math.PI*2*1.35));
+  foodParticle.position.copy(mouth);
+  foodParticle.scale.setScalar(foodBaseScale*(1-.035*cycle));
+  if(mandiblePivot)mandiblePivot.rotation.x=.025+.15*cycle;
+  document.getElementById('foodExplanation').textContent='Çiğneme: alt çene açılıp kapanıyor, besin ağızda mekanik olarak küçültülüyor.';
+ }else{
+  if(mandiblePivot)mandiblePivot.rotation.x=0;
+  foodParticle.scale.setScalar(foodBaseScale);
+  travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration)/foodDuration);
+  foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
+  const stageIndex=Math.min(foodPath.length-1,Math.floor(travelProgress*foodPath.length));
+  if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
+ }
+ const overallProgress=foodClock/totalDuration;
+ const percent=Math.round(overallProgress*100);
  document.getElementById('foodProgress').textContent=percent+'%';
  document.getElementById('foodBar').style.width=percent+'%';
- if(progress>=1){
-  foodRunning=false;document.getElementById('pauseFood').disabled=true;
+ if(foodClock>=totalDuration){
+  foodRunning=false;if(mandiblePivot)mandiblePivot.rotation.x=0;
+  document.getElementById('pauseFood').disabled=true;
   document.getElementById('foodStage').textContent='Yolculuk tamamlandı';
-  document.getElementById('foodExplanation').textContent='Modeldeki sindirim yolculuğu tamamlandı. Gerçekte sindirim ve emilim, besin türüne ve kişiye göre değişen sürelerde gerçekleşir; bu animasyon süreci öğretmek için hızlandırılmıştır.';
+  document.getElementById('foodExplanation').textContent='Çiğneme ve yutma animasyonu tamamlandı; 3D besin sindirim kanalından geçti. Gerçek sindirim çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
  }
 }
 
@@ -355,7 +380,7 @@ document.querySelectorAll('.system-nav button').forEach(button=>{
 try{
  setStatus('Anatomi kataloğu yükleniyor…');const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
  let cursor=0,loaded=0;const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+ await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Sayfayı yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
