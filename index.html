@@ -149,23 +149,48 @@ function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;con
 function splitLowerFaceSkin(){
  const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
  if(!skin||!skin.geometry.index)return;
- const position=skin.geometry.getAttribute('position'),index=skin.geometry.index.array;
- const jawIndices=[],bodyIndices=[];
+ const geometry=skin.geometry,position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),index=geometry.index.array;
+ const jawPositions=[],bodyPositions=[];
+ const lip=meshes.find(mesh=>/^lip$/i.test(mesh.userData.part.name));
+ const lipBounds=lip?.userData.part.bounds;
+ const lipMidY=lipBounds?(lipBounds[0][1]+lipBounds[1][1])/2:1.535;
+ const readVertex=i=>({p:new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i)),n:normal?new THREE.Vector3(normal.getX(i),normal.getY(i),normal.getZ(i)):new THREE.Vector3(0,1,0)});
+ const pushTriangle=(out,a,b,c)=>{for(const v of [a,b,c])out.push(v.p.x,v.p.y,v.p.z,v.n.x,v.n.y,v.n.z);};
+ const clip=(poly,keepBelow)=>{
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],ain=keepBelow?a.p.y<=lipMidY:a.p.y>=lipMidY,bin=keepBelow?b.p.y<=lipMidY:b.p.y>=lipMidY;
+   if(ain)out.push(a);
+   if(ain!==bin){
+    const t=(lipMidY-a.p.y)/(b.p.y-a.p.y),p=a.p.clone().lerp(b.p,t),n=a.n.clone().lerp(b.n,t).normalize();
+    out.push({p,n});
+   }
+  }
+  return out;
+ };
+ const triangulate=(out,poly)=>{for(let i=1;i<poly.length-1;i++)pushTriangle(out,poly[0],poly[i],poly[i+1]);};
  for(let i=0;i<index.length;i+=3){
-  const ia=index[i],ib=index[i+1],ic=index[i+2];
-  const cx=(position.getX(ia)+position.getX(ib)+position.getX(ic))/3;
-  const cy=(position.getY(ia)+position.getY(ib)+position.getY(ic))/3;
-  const cz=(position.getZ(ia)+position.getZ(ib)+position.getZ(ic))/3;
-  // Lower-face/chin patch: bounded around the actual mandible, not the whole head.
-  if(Math.abs(cx)<.085&&cy>=1.475&&cy<=1.565&&cz>=.008)jawIndices.push(ia,ib,ic);
-  else bodyIndices.push(ia,ib,ic);
+  const tri=[readVertex(index[i]),readVertex(index[i+1]),readVertex(index[i+2])];
+  const cx=(tri[0].p.x+tri[1].p.x+tri[2].p.x)/3,cy=(tri[0].p.y+tri[1].p.y+tri[2].p.y)/3,cz=(tri[0].p.z+tri[1].p.z+tri[2].p.z)/3;
+  const lowerFace=Math.abs(cx)<.085&&cy>=1.475&&cy<=1.565&&cz>=.008;
+  if(!lowerFace){pushTriangle(bodyPositions,...tri);continue;}
+  // Cut candidate lower-face skin triangles exactly along the horizontal mid-lip plane.
+  triangulate(jawPositions,clip(tri,true));
+  triangulate(bodyPositions,clip(tri,false));
  }
- if(!jawIndices.length)return;
- skin.geometry.setIndex(bodyIndices);
- skin.geometry.computeBoundingBox();skin.geometry.computeBoundingSphere();
- const jawGeometry=skin.geometry.clone();jawGeometry.setIndex(jawIndices);jawGeometry.computeBoundingBox();jawGeometry.computeBoundingSphere();
+ const makeGeometry=data=>{
+  const g=new THREE.BufferGeometry();
+  const positions=[],normals=[];
+  for(let i=0;i<data.length;i+=6){positions.push(data[i],data[i+1],data[i+2]);normals.push(data[i+3],data[i+4],data[i+5]);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  g.computeBoundingBox();g.computeBoundingSphere();return g;
+ };
+ skin.geometry.dispose();skin.geometry=makeGeometry(bodyPositions);
+ const jawGeometry=makeGeometry(jawPositions);
+ if(!jawPositions.length)return;
  mandibleSkinMesh=new THREE.Mesh(jawGeometry,skin.material);
- mandibleSkinMesh.userData.part={...skin.userData.part,id:'FJ2810-jaw-section',name:'Lower face skin (segmented)',system:'integumentary'};
+ mandibleSkinMesh.userData.part={...skin.userData.part,id:'FJ2810-jaw-section',name:'Lower face skin (split at lip midline)',system:'integumentary'};
  mandibleSkinMesh.userData.center=new THREE.Vector3(0,1.52,.055);
  mandibleSkinMesh.userData.baseMaterial=skin.userData.baseMaterial;
  mandibleSkinMesh.frustumCulled=false;scene.add(mandibleSkinMesh);meshes.push(mandibleSkinMesh);bySystem.get('integumentary').push(mandibleSkinMesh);
