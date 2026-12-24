@@ -144,8 +144,9 @@ const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
-function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mesh===mandibleMesh)continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandiblePivot.position.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);}}
-function setupMandibleAnimation(){const jaw=meshes.find(mesh=>/^mandible$/i.test(mesh.userData.part.name));if(!jaw)return;mandibleMesh=jaw;scene.remove(jaw);mandiblePivot=new THREE.Group();mandiblePivot.position.copy(mandibleHinge);scene.add(mandiblePivot);jaw.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(jaw);applyExplode();}
+const mandibleParts=[];
+function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandiblePivot.position.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);}}
+function setupMandibleAnimation(){mandibleParts.length=0;for(const mesh of meshes){const name=mesh.userData.part.name;if(/^mandible$/i.test(name)||/^gingiva of lower jaw$/i.test(name)||/^.*lower.*(tooth|incisor|canine|molar|premolar).*$/i.test(name))mandibleParts.push(mesh);}if(!mandibleParts.length)return;mandibleMesh=mandibleParts.find(mesh=>/^mandible$/i.test(mesh.userData.part.name))||mandibleParts[0];mandibleHinge.set(0,1.552,-.008);mandiblePivot=new THREE.Group();mandiblePivot.position.copy(mandibleHinge);scene.add(mandiblePivot);for(const part of mandibleParts){scene.remove(part);part.position.copy(mandibleHinge).multiplyScalar(-1);mandiblePivot.add(part);}applyExplode();}
 function describe(part){
  document.getElementById('selectedName').textContent=part.name;
  document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
@@ -292,14 +293,14 @@ function updateFoodSimulation(delta){
   const t=foodClock/foodApproachDuration,eased=t*t*(3-2*t);
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   foodParticle.position.lerpVectors(entry,mouth,eased);
-  if(mandiblePivot)mandiblePivot.rotation.x=Math.sin(t*Math.PI)*.17;
+  if(mandiblePivot)mandiblePivot.rotation.x=Math.sin(t*Math.PI)*.28;
   document.getElementById('foodExplanation').textContent='Besin ağza yaklaşıyor; ağız çiğnemeye hazırlanıyor.';
  }else if(foodClock<foodApproachDuration+foodChewDuration){
   const chewTime=foodClock-foodApproachDuration;
   const cycle=Math.max(0,Math.sin(chewTime*Math.PI*2*1.35));
   foodParticle.position.copy(mouth);
   foodParticle.scale.setScalar(foodBaseScale*(1-.035*cycle));
-  if(mandiblePivot)mandiblePivot.rotation.x=.025+.15*cycle;
+  if(mandiblePivot)mandiblePivot.rotation.x=.035+.27*cycle;
   document.getElementById('foodExplanation').textContent='Çiğneme: alt çene açılıp kapanıyor, besin ağızda mekanik olarak küçültülüyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
