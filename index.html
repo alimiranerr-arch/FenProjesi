@@ -564,7 +564,7 @@ async function feedFood(){
   foodWholePiece.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;if(node.material){node.material.side=THREE.DoubleSide;}}});
   model.add(foodWholePiece);
   // Gerçek parçalanma: her lokma, orijinal GLB modelinin farklı üçgenlerinden oluşturulur.
-  foodPieces=createFoodFragments(sourceModel,7);
+  foodPieces=await createFoodFragments(sourceModel,7);
   foodPieceRest=[];
   for(const piece of foodPieces){
    piece.visible=false;model.add(piece);
