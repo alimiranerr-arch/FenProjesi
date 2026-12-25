@@ -166,10 +166,10 @@ const loading=document.getElementById('loading'),progress=document.getElementByI
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
 // Sabit, ince ve geniş sansür paneli; anatomik mesh'lere müdahale etmez.
 const censorPanel=new THREE.Mesh(
- new THREE.PlaneGeometry(.32,.60),
+ new THREE.PlaneGeometry(.32,.90),
  new THREE.MeshBasicMaterial({color:0x050505,side:THREE.DoubleSide,depthTest:true,depthWrite:false})
 );
-censorPanel.position.set(0,.92,.112);
+censorPanel.position.set(0,1.07,.112);
 censorPanel.renderOrder=20;
 scene.add(censorPanel);
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
