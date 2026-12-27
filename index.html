@@ -15,6 +15,13 @@ a{color:#aeeaf0}.home{border:1px solid #315367;background:#102b3b;border-radius:
 main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px}
 #stage{position:relative;min-width:0;min-height:0;border:1px solid #2b4a5b;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#e5e9eb,#b9c3c9 75%);box-shadow:0 20px 60px #0005}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#organInfoPanel{position:absolute;right:14px;bottom:14px;z-index:2;width:min(340px,calc(100% - 28px));max-height:42%;overflow:auto;padding:14px 15px;border:1px solid #477084;border-radius:13px;background:#071722ed;box-shadow:0 12px 34px #0007;backdrop-filter:blur(10px);pointer-events:none}
+#organInfoPanel[hidden]{display:none}
+.organInfoEyebrow{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#75dce7;margin-bottom:7px}
+#organInfoName{font-size:17px;line-height:1.25;margin:0 0 5px;color:#f0fbff}
+#organInfoMeta{font-size:10px;color:#8ecbd4;line-height:1.5}
+#organInfoCopy{font-size:11px;line-height:1.55;color:#c1d4dc;margin:9px 0 0}
+@media(max-width:850px){#organInfoPanel{max-height:38%;width:min(310px,calc(100% - 20px));right:10px;bottom:10px;padding:11px}}
 .hint{position:absolute;left:17px;top:15px;color:#243746;background:#ffffffc9;border:1px solid #fff;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a1723ed;z-index:4;padding:25px;text-align:center}
 .loadbox{width:min(420px,90%)}.loadtitle{font-size:19px;font-weight:800;margin-bottom:8px}.loadcopy{font-size:12px;color:#a9c0cb;line-height:1.6}.bar{height:8px;background:#203746;border-radius:20px;margin:18px 0 8px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42c8d9,#8be6ce);transition:width .2s}.loadpct{font-size:12px;color:#8fe4eb;font-weight:800}#intro-screen{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:#000;color:#fff;pointer-events:none;opacity:1;transition:opacity 1.8s ease}
@@ -63,7 +70,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </script>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><a class="home" href="./lab.html">← Eğitim laboratuvarı</a></header>
 <main>
-<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tık: organı seç</div><section id="organInfoPanel" aria-live="polite" aria-label="Seçili anatomik yapı" hidden><div class="organInfoEyebrow">ANATOMİK İNCELEME</div><h3 id="organInfoName">Henüz yapı seçilmedi</h3><div id="organInfoMeta"></div><p id="organInfoCopy">Bir organa sağ tıklayarak adını ve görevini görüntüle.</p></section><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
@@ -237,12 +244,49 @@ function updateMandiblePivotPosition(){
  if(eatingRig?.headPivot&&mandiblePivot.parent===eatingRig.headPivot)localPosition.sub(eatingRig.headPivot.position);
  mandiblePivot.position.copy(localPosition);
 }
+const collisionSystems=new Set(['cardiac','sensory','arterial','venous','nervous','respiratory','digestive','urinary','lymphatic','endocrine','reproductive']);
+function calculateExplodeCollisionOffsets(){
+ const adjusted=new Map();
+ if(explode<=0)return adjusted;
+ const candidates=[];
+ for(const mesh of meshes){
+  const part=mesh.userData.part;
+  if(!collisionSystems.has(part.system)||mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
+  if(!visible.has(part.system)&&mesh!==selected)continue;
+  const bounds=part.bounds;
+  if(!bounds?.[0]||!bounds?.[1])continue;
+  candidates.push({mesh,minX:bounds[0][0],maxX:bounds[1][0],minY:bounds[0][1],maxY:bounds[1][1],minZ:bounds[0][2],maxZ:bounds[1][2],offset:forwardOffsetForPart(part)});
+ }
+ candidates.sort((a,b)=>a.minX-b.minX);
+ const active=[];
+ const overlaps=(a0,a1,b0,b1)=>a0<b1-1e-5&&a1>b0+1e-5;
+ for(const item of candidates){
+  for(let i=active.length-1;i>=0;i--)if(active[i].maxX<=item.minX+1e-5)active.splice(i,1);
+  let movedMinZ=item.minZ+item.offset,movedMaxZ=item.maxZ+item.offset;
+  for(const other of active){
+   if(!overlaps(item.minY,item.maxY,other.minY,other.maxY))continue;
+   // Anatomical intersections already present in the source model are preserved.
+   const originalOverlap=overlaps(item.minY,item.maxY,other.minY,other.maxY)&&overlaps(item.minZ,item.maxZ,other.minZ,other.maxZ);
+   if(originalOverlap)continue;
+   if(overlaps(movedMinZ,movedMaxZ,other.minZ+other.offset,other.maxZ+other.offset)){
+    item.offset=other.maxZ+other.offset+.008-item.minZ;
+    movedMinZ=item.minZ+item.offset;
+    movedMaxZ=item.maxZ+item.offset;
+   }
+  }
+  adjusted.set(item.mesh,item.offset);
+  active.push(item);
+ }
+ return adjusted;
+}
 function applyExplode(){
  let reproductivePart=null;
+ const collisionOffsets=calculateExplodeCollisionOffsets();
  for(const mesh of meshes){
   const part=mesh.userData.part;
   if(mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
-  mesh.position.copy(explodeForward).multiplyScalar(forwardOffsetForPart(part));
+  const offset=collisionOffsets.has(mesh)?collisionOffsets.get(mesh):forwardOffsetForPart(part);
+  mesh.position.copy(explodeForward).multiplyScalar(offset);
   if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
  }
  if(eatingRig){
@@ -569,16 +613,54 @@ function setEatingPose(raise){
  }
 }
 
+function anatomyExplanation(part){
+ const name=part.name.toLocaleLowerCase('en');
+ const explanations=[
+  [/heart|myocardium|ventricle|atrium/,'Kalp, kanı akciğerlere ve vücudun geri kalanına pompalayan kaslı organdır.'],
+  [/lung|pulmonary|alveol/,'Akciğerler, oksijenin kana geçmesini ve karbondioksitin dışarı verilmesini sağlayan gaz alışverişi organlarıdır.'],
+  [/liver|hepatic/,'Karaciğer; besinlerin işlenmesi, bazı maddelerin depolanması, safra üretimi ve kimyasal dengenin sürdürülmesinde görev alır.'],
+  [/stomach|gastric/,'Mide, besinleri geçici olarak depolar, kas hareketleriyle karıştırır ve mide salgılarıyla sindirimin bir bölümünü gerçekleştirir.'],
+  [/kidney|renal/,'Böbrekler kanı süzer; atık maddelerin ve fazla suyun idrarla uzaklaştırılmasına, sıvı ve mineral dengesine katkı sağlar.'],
+  [/pancreas|pancreatic/,'Pankreas sindirim enzimleri üretir ve kan şekerinin düzenlenmesinde görev alan hormonları salgılar.'],
+  [/spleen|splenic/,'Dalak, kanı filtreler ve bağışıklık sisteminin bazı savunma süreçlerine katılır.'],
+  [/urinary bladder|bladder/,'Mesane, böbreklerde üretilen idrarı vücuttan atılana kadar geçici olarak depolar.'],
+  [/small intestine|duodenum|jejunum|ileum/,'İnce bağırsak, sindirimin büyük bölümünün tamamlandığı ve besin öğelerinin önemli kısmının emildiği organdır.'],
+  [/large intestine|colon|rectum/,'Kalın bağırsak, su ve bazı minerallerin emilmesine; dışkının oluşturulup ilerletilmesine yardımcı olur.'],
+  [/esophagus|oesophagus/,'Yemek borusu, yutulan besinleri kas hareketleriyle mideye taşır.'],
+  [/trachea/,'Soluk borusu, havayı gırtlaktan bronşlara ve akciğerlere ileten hava yoludur.'],
+  [/brain|cerebr|cerebell/,'Beyin, duyulardan gelen bilgileri işler; hareket, düşünme, öğrenme ve vücudun birçok işlevinin düzenlenmesinde rol alır.'],
+  [/diaphragm/,'Diyafram, göğüs ve karın boşluklarını ayıran ve nefes alıp vermede temel rol oynayan kastır.'],
+  [/thyroid/,'Tiroit bezi, metabolizma ve büyüme-gelişme süreçlerini etkileyen hormonlar üretir.'],
+  [/aorta/,'Aort, kalpten çıkan kanı vücuda dağıtan en büyük atardamardır.'],
+  [/artery/,'Atardamarlar kanı kalpten organlara ve dokulara taşır.'],
+  [/vein/,'Toplardamarlar kanı organ ve dokulardan kalbe geri taşır.'],
+  [/eye|retina|cornea|iris/,'Gözün bu yapısı görme sürecinin bir parçasıdır; ışığın alınması, odaklanması veya sinirsel sinyale dönüştürülmesine katkıda bulunur.'],
+  [/skin/,'Deri, vücudu dış ortamdan koruyan; ısı düzenleme ve dokunma duyusu gibi görevleri bulunan geniş bir organdır.'],
+  [/spinal cord/,'Omurilik, beyin ile vücut arasındaki sinirsel iletişimi taşır ve bazı reflekslerin düzenlenmesinde görev alır.']
+ ];
+ const match=explanations.find(([pattern])=>pattern.test(name));
+ if(match)return match[1];
+ const systemName=systems.find(s=>s.id===part.system)?.name||'anatomik';
+ return 'Bu yapı '+systemName.toLocaleLowerCase('tr')+' sisteminin bir parçasıdır. Modeldeki anatomik konumunu ve komşu yapılarla ilişkisini inceleyebilirsin. Bu açıklama genel eğitim bilgisidir.';
+}
 function describe(part){
- document.getElementById('selectedName').textContent=part.name;
- document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
- document.getElementById('selectedCopy').textContent='Bu yapı BodyParts3D 4.0 anatomik referans modelinde ayrı bir mesh olarak bulunur. Modelden seçildi; sistem görünürlüğünü ve ayırma düzeyini değiştirerek konumunu inceleyebilirsin.';
+ const name=translatedName(part.name);
+ const systemName=systems.find(s=>s.id===part.system)?.name||part.system;
+ const meta=systemName+' · Anatomik ad: '+part.name+' · Kod: '+part.id;
+ const copy=anatomyExplanation(part);
+ document.getElementById('selectedName').textContent=name;
+ document.getElementById('selectedMeta').textContent=meta+' · '+(part.conceptId||'');
+ document.getElementById('selectedCopy').textContent=copy;
+ document.getElementById('organInfoName').textContent=name;
+ document.getElementById('organInfoMeta').textContent=meta;
+ document.getElementById('organInfoCopy').textContent=copy;
+ document.getElementById('organInfoPanel').hidden=false;
 }
 function selectPart(mesh){
  if(selected&&selected!==mesh)selected.material=selected.userData.baseMaterial;
  selected=mesh||null;
  if(selected){selected.material=highlight;describe(selected.userData.part);}
- else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';}
+ else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya sağ tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';document.getElementById('organInfoPanel').hidden=true;}
  updateVisibility();
 }
 function createSystemsUI(){
@@ -945,10 +1027,21 @@ async function loadChunk(index){
 function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(stage);resize();
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+function selectAtCanvasPoint(e){
+ const r=canvas.getBoundingClientRect();
+ pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(meshes,false);
+ if(hits.length)selectPart(hits[0].object);
+}
 canvas.addEventListener('pointerup',e=>{
- if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down=null;return;}
- down=null;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);
- const hits=raycaster.intersectObjects(meshes,false);if(hits.length)selectPart(hits[0].object);
+ if(e.button!==0||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down=null;return;}
+ down=null;selectAtCanvasPoint(e);
+});
+canvas.addEventListener('contextmenu',e=>{
+ e.preventDefault();
+ down=null;
+ selectAtCanvasPoint(e);
 });
 document.getElementById('showAll').addEventListener('click',()=>{visible.clear();systems.forEach(s=>visible.add(s.id));document.querySelectorAll('input[data-system]').forEach(x=>x.checked=true);isolate=false;updateVisibility();});
 document.getElementById('hideAll').addEventListener('click',()=>{visible.clear();document.querySelectorAll('input[data-system]').forEach(x=>x.checked=false);updateVisibility();});
