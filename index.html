@@ -484,46 +484,9 @@ function setupEatingRig(){
   const t=length2?THREE.MathUtils.clamp(((px-a.x)*dx+(py-a.y)*dy)/length2,0,1):0;
   return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy));
  };
- const headData=[],upperArmData=[],lowerArmData=[],bodyData=[];
- const geometry=skin.geometry,position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal');
- const index=geometry.index?.array,total=index?index.length:position.count;
- for(let i=0;i+2<total;i+=3){
-  const ids=index?[index[i],index[i+1],index[i+2]]:[i,i+1,i+2];
-  const vertices=ids.map(id=>({
-   x:position.getX(id),y:position.getY(id),z:position.getZ(id),
-   nx:normal?normal.getX(id):0,ny:normal?normal.getY(id):1,nz:normal?normal.getZ(id):0
-  }));
-  const cx=(vertices[0].x+vertices[1].x+vertices[2].x)/3;
-  const cy=(vertices[0].y+vertices[1].y+vertices[2].y)/3;
-  let target=bodyData;
-  if(cy>1.47&&Math.abs(cx)<.20){
-   target=headData;
-  }else{
-   const upperDistance=distanceToSegment(cx,cy,shoulder,elbow);
-   const lowerDistance=Math.min(distanceToSegment(cx,cy,elbow,wrist),distanceToSegment(cx,cy,wrist,palm));
-   if(upperDistance<.105)target=upperArmData;
-   else if(lowerDistance<.12)target=lowerArmData;
-  }
-  for(const vertex of vertices)target.push(vertex.x,vertex.y,vertex.z,vertex.nx,vertex.ny,vertex.nz);
- }
- skin.geometry.dispose();
- skin.geometry=makeSkinGeometry(bodyData);
-
- const addSkinSegment=(data,id,name,center)=>{
-  if(data.length<18)return null;
-  const mesh=new THREE.Mesh(makeSkinGeometry(data),skin.material);
-  mesh.position.copy(skin.position);
-  mesh.userData={
-   ...skin.userData,
-   part:{...skin.userData.part,id,name,chunk:skin.userData.part.chunk},
-   center:center.clone(),
-   baseMaterial:skin.material,
-   motionRigged:true
-  };
-  meshes.push(mesh);
-  bySystem.get('integumentary')?.push(mesh);
-  return mesh;
- };
+ // Keep the source skin mesh intact. Triangle-centroid splitting created
+ // detached islands and visible gaps across the body during animation.
+ // The continuous skin remains stationary while the underlying rig animates.
  const moveMeshToPivot=(mesh,parent,pivotPosition)=>{
   const localPosition=mesh.position.clone().sub(pivotPosition);
   if(mesh.parent)mesh.parent.remove(mesh);
@@ -531,13 +494,6 @@ function setupEatingRig(){
   mesh.userData.motionRigged=true;
   parent.add(mesh);
  };
- const headSkin=addSkinSegment(headData,'FJ2810-head','Head skin segment',new THREE.Vector3(0,1.60,0));
- if(headSkin)moveMeshToPivot(headSkin,headPivot,headPivot.position);
- const upperArmSkin=addSkinSegment(upperArmData,'FJ2810-left-arm-upper','Left arm skin (upper)',new THREE.Vector3(.18,1.24,0));
- if(upperArmSkin)moveMeshToPivot(upperArmSkin,shoulderPivot,shoulder);
- const lowerArmSkin=addSkinSegment(lowerArmData,'FJ2810-left-arm-lower','Left arm skin (forearm and hand)',new THREE.Vector3(.26,.88,0));
- if(lowerArmSkin)moveMeshToPivot(lowerArmSkin,elbowPivot,elbow);
-
  const eyePivots=[],eyeMeshes=new Set();
  const ocularPattern=/(anterior chamber|cornea|iris|retina|choroid|lens|sclera|vitreous body|eyeball|tarsal plate.*eyelid)/i;
  for(const side of ['left','right']){
