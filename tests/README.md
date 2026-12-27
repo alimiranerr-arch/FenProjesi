@@ -12,7 +12,7 @@ It is also run by the **Quality and compatibility checks** GitHub Actions workfl
 
 - JavaScript module and inline script syntax, plus import-map JSON.
 - HTML language and viewport metadata, duplicate IDs, and static DOM element references.
-- Relative links and local files used by the pages, including all five mirrored GLB assets.
+- Relative links and local files used by the pages, including all seven mirrored GLB assets.
 - Anatomy catalogue: 2,234 structures, 15 systems, 15 binary chunks, unique IDs, valid bounds, and triangle-count consistency.
 - Touchscreen/smartboard canvas gestures, 44px coarse-pointer controls, and the `ResizeObserver` fallback.
 - GitHub source link presence and safe attributes on external links opened in a new tab.\n- GLB v2 magic header and declared file-length checks for locally hosted models.
