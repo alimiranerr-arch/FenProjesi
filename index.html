@@ -789,7 +789,10 @@ const foodStages=[
  {key:'jejunum',label:'Boş bağırsak',match:/jejunum/i,explain:'İnce bağırsakta oluşan küçük besin moleküllerinin önemli bölümü bağırsak duvarından emilir.'},
  {key:'ileum',label:'Kıvrım bağırsağı',match:/ileum/i,explain:'Emilim devam eder; örneğin B12 vitamini ve safra tuzlarının emiliminde bu bölüm önemlidir.'},
  {key:'colon',label:'Kalın bağırsak',match:/^(ascending|descending|transverse) colon$/i,explain:'Su ve elektrolitlerin emilimi sürer; bağırsak bakterileri bazı maddeleri dönüştürür.'},
- {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
+ {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde sindirilemeyen artıklar geçici olarak tutulur.'},
+ {key:'analCanal',label:'Anal kanal',match:/external anal sphincter/i,explain:'Rektumdan gelen dışkı, anal kanaldan geçerken sfinkter kasları boşaltımın kontrolüne yardımcı olur.'},
+ {key:'anus',label:'Anüs',match:null,offset:new THREE.Vector3(0,-.075,0),explain:'Sindirim kanalının son açıklığı olan anüs, dışkının vücut dışına çıkmasını sağlar.'},
+ {key:'exit',label:'Vücut dışına atılım',match:null,offset:new THREE.Vector3(0,-.15,0),explain:'Sindirilemeyen artıklar anüsten vücut dışına atılır. Animasyon eğitim amacıyla hızlandırılmıştır.'}
 ];
 let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],longestFoodScale=1,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
 const foodApproachDuration=2.2,foodChewDuration=2.8,foodLowerDuration=1.15;
@@ -807,6 +810,7 @@ function getFoodModelLoader(){
  return foodModelLoaderPromise;
 }
 function stagePoint(stage){
+ if(!stage.match)return null;
  const matches=meshes.filter(m=>stage.match.test(m.userData.part.name));
  if(!matches.length)return null;
  const center=new THREE.Vector3();for(const mesh of matches)center.add(mesh.userData.center);
@@ -814,8 +818,19 @@ function stagePoint(stage){
 }
 function buildFoodPath(){
  const points=[];
- for(const stage of foodStages){const point=stagePoint(stage);if(point)points.push({...stage,point});}
+ for(const stage of foodStages){
+  if(stage.key==='anus'||stage.key==='exit'){
+   const analCanal=points.find(item=>item.key==='analCanal');
+   const rectum=points.find(item=>item.key==='rectum');
+   const anchor=analCanal?.point||rectum?.point;
+   if(anchor)points.push({...stage,point:anchor.clone().add(stage.offset||new THREE.Vector3())});
+   continue;
+  }
+  const point=stagePoint(stage);
+  if(point)points.push({...stage,point});
+ }
  if(points.length<5)throw new Error('Sindirim yolu için yeterli organ parçası yüklenemedi.');
+ if(!points.some(item=>item.key==='analCanal'))throw new Error('Anal kanal modeli bulunamadı; boşaltımın son aşaması güvenli biçimde konumlandırılamadı.');
  return points;
 }
 function updateFoodMap(key){
@@ -984,9 +999,9 @@ async function feedFood(){
   const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
   foodClock=0;foodRunning=true;foodPaused=false;
-  controls.target.copy(mouth);
-  const viewDirection=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();
-  camera.position.copy(mouth).addScaledVector(viewDirection,.95);
+  // Keep the torso and the complete digestive route in view while the food travels.
+  controls.target.set(0,.82,0);
+  camera.position.set(1.25,1.12,3.8);
   controls.update();
   document.getElementById('pauseFood').disabled=false;
   document.getElementById('pauseFood').textContent='Duraklat';
@@ -1089,8 +1104,8 @@ function updateFoodSimulation(delta){
  if(foodClock>=totalDuration){
   foodRunning=false;setEatingPose(0);setJawMotion(0);
   document.getElementById('pauseFood').disabled=true;
-  document.getElementById('foodStage').textContent='Yolculuk tamamlandı';
-  document.getElementById('foodExplanation').textContent='Çiğneme ve yutma animasyonu tamamlandı; 3D besin sindirim kanalından geçti. Gerçek sindirim çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
+  setFoodStage(foodPath.length-1,document.getElementById('foodType').value);
+  document.getElementById('foodExplanation').textContent='Sindirilemeyen artıklar rektumdan anal kanala ve anüse ilerleyerek vücut dışına çıktı. Gerçek sindirim ve bağırsak geçişi çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
  }
 }
 
