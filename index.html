@@ -337,8 +337,8 @@ function materialForPart(part){
 const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430a',roughness:.42,side:THREE.DoubleSide});
 // Göz katmanları, duyu sistemi mavisinden ayrılarak anatomik olarak okunaklı renklendirilir.
 const eyeScleraMaterial=new THREE.MeshStandardMaterial({color:'#f4f1e8',roughness:.3,side:THREE.DoubleSide});
-const eyeIrisMaterial=new THREE.MeshStandardMaterial({color:'#39758b',roughness:.32,metalness:.02,side:THREE.DoubleSide});
-const eyeCorneaMaterial=new THREE.MeshPhysicalMaterial({color:'#c9edf4',roughness:.12,transmission:.18,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false});
+const eyeIrisMaterial=new THREE.MeshStandardMaterial({color:'#365b70',roughness:.42,metalness:0,side:THREE.DoubleSide});
+const eyeCorneaMaterial=new THREE.MeshPhysicalMaterial({color:'#dcebf0',roughness:.2,transmission:.08,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
 const eyeLensMaterial=new THREE.MeshStandardMaterial({color:'#d9e9d9',roughness:.18,transparent:true,opacity:.62,side:THREE.DoubleSide});
 const eyePupilMaterial=new THREE.MeshStandardMaterial({color:'#101820',roughness:.18,side:THREE.DoubleSide});
 function setStatus(message){loadcopy.textContent=message}
@@ -668,8 +668,8 @@ function setupEatingRig(){
   eyePivot.userData.side=side;
   eyePivot.userData.eyelids=[];
   eyePivot.position.copy(eyeCenter).sub(headPivot.position);
-  // Bring the atlas eye structures slightly in front of the outer facial skin.
-  eyePivot.position.z+=.025;
+  // Keep the eyeball seated slightly behind the facial surface rather than projecting outward.
+  eyePivot.position.z-=.008;
   headPivot.add(eyePivot);
   for(const mesh of [...meshes]){
    const name=mesh.userData.part?.name||'';
@@ -689,9 +689,9 @@ function setupEatingRig(){
    else if(/tarsal plate.*lower eyelid/i.test(name))eyePivot.userData.eyelids.push({mesh,restY:localPosition.y,direction:1,travel:.009});
   }
   // Atlas irisinin önüne belirgin bir göz bebeği ekle; böylece gözün baktığı yön seçilebilir.
-  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.0027,18,12),eyePupilMaterial);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.0018,18,12),eyePupilMaterial);
   pupil.name=side+' eye pupil';
-  pupil.position.set(0,0,.0065);
+  pupil.position.set(0,0,.0025);
   pupil.userData.motionRigged=true;
   eyePivot.add(pupil);
   eyeMeshes.add(pupil);
