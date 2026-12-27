@@ -272,7 +272,7 @@ try{
   import(url).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
  });
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
-const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.js');
+const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
