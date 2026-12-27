@@ -1,0 +1,109 @@
+import { readFileSync, existsSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const pages = ["index.html", "lab.html", "atlas.html"];
+const errors = [];
+let passed = 0;
+
+function check(condition, message) {
+  if (condition) {
+    passed += 1;
+    console.log("PASS  " + message);
+  } else {
+    errors.push(message);
+    console.error("FAIL  " + message);
+  }
+}
+
+function parseScripts(page, html) {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  let scriptIndex = 0;
+  for (const match of scripts) {
+    const attrs = match[1] || "";
+    const body = match[2] || "";
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    if (/\btype\s*=\s*["']importmap["']/i.test(attrs)) {
+      try {
+        JSON.parse(body);
+        check(true, page + ": import map JSON " + scriptIndex);
+      } catch (error) {
+        check(false, page + ": import map JSON " + scriptIndex + " (" + error.message + ")");
+      }
+      scriptIndex += 1;
+      continue;
+    }
+    const result = spawnSync(process.execPath, ["--check", "--input-type=module", "-"], {
+      input: body,
+      encoding: "utf8",
+    });
+    const detail = result.status === 0 ? "" : " (" + (result.stderr || result.stdout).trim().split("\n")[0] + ")";
+    check(result.status === 0, page + ": inline script syntax " + scriptIndex + detail);
+    scriptIndex += 1;
+  }
+  check(scripts.length > 0, page + ": contains inline application scripts");
+}
+
+for (const page of pages) {
+  const path = join(root, page);
+  check(existsSync(path), page + ": file exists");
+  if (!existsSync(path)) continue;
+  const html = readFileSync(path, "utf8");
+  check(/<html[^>]*\blang=["']tr["']/i.test(html), page + ": Turkish document language");
+  check(/<meta[^>]*name=["']viewport["']/i.test(html), page + ": responsive viewport");
+
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+  const idCounts = new Map();
+  for (const id of ids) idCounts.set(id, (idCounts.get(id) || 0) + 1);
+  const duplicates = [...idCounts].filter(([, count]) => count > 1).map(([id]) => id);
+  check(duplicates.length === 0, page + ": no duplicate HTML IDs" + (duplicates.length ? " (" + duplicates.join(", ") + ")" : ""));
+
+  const declared = new Set(ids);
+  const elementRefs = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map((match) => match[1]);
+  const missingRefs = [...new Set(elementRefs.filter((id) => !declared.has(id)))];
+  check(missingRefs.length === 0, page + ": static getElementById references exist" + (missingRefs.length ? " (" + missingRefs.join(", ") + ")" : ""));
+
+  const canvasTouch = /(?:#view|#stage\s+canvas|\.stage\s+canvas)[^{]*\{[^}]*touch-action\s*:\s*none/i.test(html);
+  check(canvasTouch, page + ": 3D canvas reserves touch gestures for rotation and pinch zoom");
+  check(/@media\s*\(pointer:\s*coarse\)[\s\S]*?min-height\s*:\s*44px/i.test(html), page + ": coarse-pointer controls have 44px touch targets");
+  check(/typeof\s+ResizeObserver\s*!==?\s*["']undefined["']/.test(html), page + ": ResizeObserver fallback for older browsers");
+  check(html.includes("https://github.com/alimiranerr-arch/FenProjesi"), page + ": project GitHub destination is configured");
+
+  const localPaths = new Set();
+  for (const match of html.matchAll(/(?:href|src)=["'](\.\/[^"'#?]+)|fetch\(["'](\.\/[^"'#?]+)/g)) {
+    localPaths.add(match[1] || match[2]);
+  }
+  for (const localPath of localPaths) {
+    const diskPath = resolve(root, localPath.replace(/^\.\//, ""));
+    check(existsSync(diskPath), page + ": local resource exists (" + localPath + ")");
+  }
+
+  const newTabLinks = [...html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)].map((match) => match[0]);
+  const unsafeNewTab = newTabLinks.filter((tag) => !/rel=["'][^"']*(?:noopener|noreferrer)[^"']*["']/i.test(tag));
+  check(unsafeNewTab.length === 0, page + ": external new-tab links use opener protection");
+
+  parseScripts(page, html);
+}
+
+const manifestPath = join(root, "models", "atlas.json");
+check(existsSync(manifestPath), "anatomy manifest exists");
+if (existsSync(manifestPath)) {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const parts = Array.isArray(manifest.parts) ? manifest.parts : [];
+  const chunks = Array.isArray(manifest.chunks) ? manifest.chunks : [];
+  const ids = parts.map((part) => part.id);
+  check(parts.length === 2234, "atlas contains 2,234 anatomy structures");
+  check(new Set(ids).size === ids.length, "atlas structure IDs are unique");
+  check(chunks.length === 15, "atlas contains 15 binary chunks");
+  check(parts.every((part) => Number.isInteger(part.chunk) && part.chunk >= 0 && part.chunk < chunks.length), "every anatomy structure points to a valid chunk");
+  check(parts.every((part) => Array.isArray(part.bounds) && part.bounds.length === 2 && part.bounds.flat().every(Number.isFinite)), "all anatomy bounds are finite");
+  check(chunks.every((chunk) => /^https:\/\//.test(chunk.url || "") && /^https:\/\//.test(chunk.gzip || "")), "all anatomy chunk URLs use HTTPS");
+  const triangleCount = parts.reduce((sum, part) => sum + (part.indexCount || 0) / 3, 0);
+  check(triangleCount === manifest.triangles, "atlas triangle count matches manifest metadata");
+  check(new Set(parts.map((part) => part.system)).size === 15, "atlas maps structures to 15 anatomical systems");
+}
+
+console.log("\nQuality audit: " + passed + " passed, " + errors.length + " failed.");
+if (errors.length) process.exitCode = 1;
