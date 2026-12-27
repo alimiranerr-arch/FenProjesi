@@ -9,6 +9,8 @@ const localGlbAssets = [
   "models/assets/mannequin-man.glb",
   "models/assets/lungs-with-trachea.glb",
   "models/assets/treadmill-tevy.glb",
+  "models/assets/lungs-inhale.glb",
+  "models/assets/lungs-exhale.glb",
 ];
 
 let localPassed = 0;
