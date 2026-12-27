@@ -224,20 +224,30 @@ function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
 const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null,mandibleSkinRestNormals=null;
 const explodeForward=new THREE.Vector3(0,0,1);
-const explodeLayerCount=96;
+const explodeLayerCount=48;
 function prepareExplodeLayers(){
  if(!atlas?.parts?.length)return;
- const perLayer=Math.ceil(atlas.parts.length/explodeLayerCount);
- atlas.parts.forEach((part,index)=>{
-  part.explodeLayer=Math.min(explodeLayerCount-1,Math.floor(index/perLayer));
+ const centerY=part=>{
+  const bounds=part?.bounds;
+  if(!Array.isArray(bounds)||!Array.isArray(bounds[0])||!Array.isArray(bounds[1]))return null;
+  const low=Number(bounds[0][1]),high=Number(bounds[1][1]);
+  return Number.isFinite(low)&&Number.isFinite(high)?(low+high)*.5:null;
+ };
+ const heights=atlas.parts.map(centerY).filter(value=>value!==null);
+ if(!heights.length)return;
+ const minY=Math.min(...heights),maxY=Math.max(...heights),range=Math.max(maxY-minY,1e-6);
+ atlas.parts.forEach(part=>{
+  const y=centerY(part);
+  const normalized=y===null?0:THREE.MathUtils.clamp((y-minY)/range,0,1);
+  part.explodeLayer=Math.min(explodeLayerCount-1,Math.floor(normalized*explodeLayerCount));
  });
 }
 function forwardOffsetForPart(part){
  const layer=Number.isFinite(part?.explodeLayer)
   ?THREE.MathUtils.clamp(part.explodeLayer/(explodeLayerCount-1),0,1)
   :0;
- // All parts move in the same +Z direction, but occupy stable, evenly spaced depth layers.
- return explode*(.05+1.55*layer);
+ // Stable anatomical height bands; every part moves forward on the same +Z axis.
+ return explode*(.12+2.0*layer);
 }
 function updateMandiblePivotPosition(){
  if(!mandiblePivot)return;
