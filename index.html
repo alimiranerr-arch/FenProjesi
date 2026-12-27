@@ -193,6 +193,7 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
 let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),mandibleRestPosition=new THREE.Vector3(),foodBaseScale=.105;
+let eatingRig=null;
 for(const s of systems){materials.set(s.id,new THREE.MeshStandardMaterial({color:s.color,roughness:.58,metalness:.04,side:THREE.DoubleSide}));bySystem.set(s.id,[]);}
 const organPalette=[
  [/\b(heart|myocardium|ventricle|atrium)\b/i,0xc93645],
@@ -229,18 +230,30 @@ function forwardOffsetForPart(part){
  const layer=count>1?chunk/(count-1):0;
  return explode*(.08+.34*layer);
 }
+function updateMandiblePivotPosition(){
+ if(!mandiblePivot)return;
+ const localPosition=mandibleRestPosition.clone();
+ if(eatingRig?.headPivot&&mandiblePivot.parent===eatingRig.headPivot)localPosition.sub(eatingRig.headPivot.position);
+ mandiblePivot.position.copy(localPosition);
+}
 function applyExplode(){
  let reproductivePart=null;
  for(const mesh of meshes){
   const part=mesh.userData.part;
-  if(mandibleParts.includes(mesh))continue;
+  if(mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
   mesh.position.copy(explodeForward).multiplyScalar(forwardOffsetForPart(part));
   if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
+ }
+ if(eatingRig){
+  const headReference=atlas?.parts?.find(part=>part.id==='FJ2810');
+  eatingRig.headPivot.position.set(0,1.47,forwardOffsetForPart(headReference));
+  eatingRig.shoulderPivot.position.copy(eatingRig.shoulderBase);
+  eatingRig.shoulderPivot.position.z+=forwardOffsetForPart(eatingRig.shoulderPart);
  }
  if(mandiblePivot){
   const jawPart=mandibleMesh?.userData.part;
   mandibleRestPosition.copy(mandibleHinge).addScaledVector(explodeForward,forwardOffsetForPart(jawPart));
-  mandiblePivot.position.copy(mandibleRestPosition);
+  updateMandiblePivotPosition();
  }
  const censorPart=reproductivePart||atlas?.parts?.find(part=>part.system==='reproductive');
  censorPanel.position.set(0,.74,.112+forwardOffsetForPart(censorPart));
@@ -349,10 +362,8 @@ function setupMandibleAnimation(){
 function setJawMotion(amount){
  if(!mandiblePivot)return;
  const v=THREE.MathUtils.clamp(amount,0,1);
- // Çene iki sabit konum arasında hareket eder: tamamen kapalı veya aynı açılma açısı.
  mandiblePivot.rotation.set(.32*v,0,0);
- mandiblePivot.position.copy(mandibleRestPosition);
- // Alt yüz derisi çeneye bağlı kalır; kapanırken çene altında hafif, gerçek zamanlı kıvrımlar oluşur.
+ updateMandiblePivotPosition();
  if(mandibleSkinMesh&&mandibleSkinRestPositions){
   const attr=mandibleSkinMesh.geometry.getAttribute('position');
   const fold=(1-v)*.0018;
@@ -368,6 +379,196 @@ function setJawMotion(amount){
   mandibleSkinMesh.geometry.computeVertexNormals();
  }
 }
+
+function setupEatingRig(){
+ if(eatingRig)return;
+ const skin=meshes.find(mesh=>mesh.userData.part.id==='FJ2810'||/^skin$/i.test(mesh.userData.part.name));
+ if(!skin||!skin.geometry?.getAttribute('position'))return;
+
+ const shoulder=new THREE.Vector3(.17,1.39,-.02);
+ const elbow=new THREE.Vector3(.205,1.10,-.015);
+ const wrist=new THREE.Vector3(.25,.875,.035);
+ const palm=new THREE.Vector3(.27,.84,.075);
+
+ const headPivot=new THREE.Group();
+ headPivot.position.set(0,1.47,0);
+ scene.add(headPivot);
+
+ const shoulderPivot=new THREE.Group();
+ shoulderPivot.position.copy(shoulder);
+ scene.add(shoulderPivot);
+
+ const elbowPivot=new THREE.Group();
+ elbowPivot.position.copy(elbow).sub(shoulder);
+ shoulderPivot.add(elbowPivot);
+
+ const handAnchor=new THREE.Group();
+ handAnchor.position.copy(palm).sub(elbow);
+ elbowPivot.add(handAnchor);
+
+ const makeSkinGeometry=data=>{
+  const geometry=new THREE.BufferGeometry(),positions=[],normals=[];
+  for(let i=0;i<data.length;i+=6){
+   positions.push(data[i],data[i+1],data[i+2]);
+   normals.push(data[i+3],data[i+4],data[i+5]);
+  }
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  return geometry;
+ };
+ const distanceToSegment=(px,py,a,b)=>{
+  const dx=b.x-a.x,dy=b.y-a.y,length2=dx*dx+dy*dy;
+  const t=length2?THREE.MathUtils.clamp(((px-a.x)*dx+(py-a.y)*dy)/length2,0,1):0;
+  return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy));
+ };
+ const headData=[],upperArmData=[],lowerArmData=[],bodyData=[];
+ const geometry=skin.geometry,position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal');
+ const index=geometry.index?.array,total=index?index.length:position.count;
+ for(let i=0;i+2<total;i+=3){
+  const ids=index?[index[i],index[i+1],index[i+2]]:[i,i+1,i+2];
+  const vertices=ids.map(id=>({
+   x:position.getX(id),y:position.getY(id),z:position.getZ(id),
+   nx:normal?normal.getX(id):0,ny:normal?normal.getY(id):1,nz:normal?normal.getZ(id):0
+  }));
+  const cx=(vertices[0].x+vertices[1].x+vertices[2].x)/3;
+  const cy=(vertices[0].y+vertices[1].y+vertices[2].y)/3;
+  let target=bodyData;
+  if(cy>1.47&&Math.abs(cx)<.20){
+   target=headData;
+  }else{
+   const upperDistance=distanceToSegment(cx,cy,shoulder,elbow);
+   const lowerDistance=Math.min(distanceToSegment(cx,cy,elbow,wrist),distanceToSegment(cx,cy,wrist,palm));
+   if(upperDistance<.105)target=upperArmData;
+   else if(lowerDistance<.12)target=lowerArmData;
+  }
+  for(const vertex of vertices)target.push(vertex.x,vertex.y,vertex.z,vertex.nx,vertex.ny,vertex.nz);
+ }
+ skin.geometry.dispose();
+ skin.geometry=makeSkinGeometry(bodyData);
+
+ const addSkinSegment=(data,id,name,center)=>{
+  if(data.length<18)return null;
+  const mesh=new THREE.Mesh(makeSkinGeometry(data),skin.material);
+  mesh.position.copy(skin.position);
+  mesh.userData={
+   ...skin.userData,
+   part:{...skin.userData.part,id,name,chunk:skin.userData.part.chunk},
+   center:center.clone(),
+   baseMaterial:skin.material,
+   motionRigged:true
+  };
+  meshes.push(mesh);
+  bySystem.get('integumentary')?.push(mesh);
+  return mesh;
+ };
+ const moveMeshToPivot=(mesh,parent,pivotPosition)=>{
+  const localPosition=mesh.position.clone().sub(pivotPosition);
+  if(mesh.parent)mesh.parent.remove(mesh);
+  mesh.position.copy(localPosition);
+  mesh.userData.motionRigged=true;
+  parent.add(mesh);
+ };
+ const headSkin=addSkinSegment(headData,'FJ2810-head','Head skin segment',new THREE.Vector3(0,1.60,0));
+ if(headSkin)moveMeshToPivot(headSkin,headPivot,headPivot.position);
+ const upperArmSkin=addSkinSegment(upperArmData,'FJ2810-left-arm-upper','Left arm skin (upper)',new THREE.Vector3(.18,1.24,0));
+ if(upperArmSkin)moveMeshToPivot(upperArmSkin,shoulderPivot,shoulder);
+ const lowerArmSkin=addSkinSegment(lowerArmData,'FJ2810-left-arm-lower','Left arm skin (forearm and hand)',new THREE.Vector3(.26,.88,0));
+ if(lowerArmSkin)moveMeshToPivot(lowerArmSkin,elbowPivot,elbow);
+
+ const eyePivots=[],eyeMeshes=new Set();
+ const ocularPattern=/(anterior chamber|cornea|iris|retina|choroid|lens|sclera|vitreous body|eyeball|tarsal plate.*eyelid)/i;
+ for(const side of ['left','right']){
+  const eyeCenter=new THREE.Vector3(side==='left'?.03:-.03,1.596,.06);
+  const eyePivot=new THREE.Group();
+  eyePivot.position.copy(eyeCenter).sub(headPivot.position);
+  headPivot.add(eyePivot);
+  for(const mesh of [...meshes]){
+   const name=mesh.userData.part?.name||'';
+   if(!ocularPattern.test(name)||!new RegExp('\\b'+side+'\\b','i').test(name))continue;
+   const localPosition=mesh.position.clone().sub(eyeCenter);
+   if(mesh.parent)mesh.parent.remove(mesh);
+   mesh.position.copy(localPosition);
+   mesh.userData.motionRigged=true;
+   eyePivot.add(mesh);
+   eyeMeshes.add(mesh);
+  }
+  eyePivots.push(eyePivot);
+ }
+
+ for(const mesh of [...meshes]){
+  if(mesh===skin||eyeMeshes.has(mesh)||mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
+  const part=mesh.userData.part,bounds=part?.bounds;
+  if(!bounds||bounds[0][1]<1.47)continue;
+  moveMeshToPivot(mesh,headPivot,headPivot.position);
+ }
+
+ if(mandiblePivot){
+  const localPosition=mandiblePivot.position.clone().sub(headPivot.position);
+  if(mandiblePivot.parent)mandiblePivot.parent.remove(mandiblePivot);
+  mandiblePivot.position.copy(localPosition);
+  headPivot.add(mandiblePivot);
+  for(const part of mandibleParts)part.userData.motionRigged=true;
+ }
+
+ const armPattern=/(hand|finger|thumb|wrist|carpal|metacarp|phalanx|humerus|radius|ulna|brachial|antebrachial|deltoid|biceps|triceps|brachialis|pronator|flexor carpi|extensor carpi|scapular|radial|ulnar|forearm)/i;
+ for(const mesh of [...meshes]){
+  if(mesh===skin||eyeMeshes.has(mesh)||mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
+  const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
+  if(!bounds||! /\\bleft\\b/i.test(name)||!armPattern.test(name))continue;
+  const centerX=(bounds[0][0]+bounds[1][0])*.5;
+  const centerY=(bounds[0][1]+bounds[1][1])*.5;
+  if(centerX<.09||centerX>.36||centerY<.68||centerY>1.47)continue;
+  if(centerY>=1.10)moveMeshToPivot(mesh,shoulderPivot,shoulder);
+  else moveMeshToPivot(mesh,elbowPivot,elbow);
+ }
+
+ eatingRig={
+  headPivot,shoulderPivot,elbowPivot,handAnchor,eyePivots,
+  shoulderBase:shoulder.clone(),elbowBase:elbow.clone(),handBase:palm.clone(),
+  shoulderPart:atlas?.parts?.find(part=>part.id==='FJ3262')||null,
+  shoulderAngle:0,elbowAngle:0
+ };
+ updateMandiblePivotPosition();
+ applyExplode();
+}
+function normalizeAnimationAngle(angle){return Math.atan2(Math.sin(angle),Math.cos(angle));}
+function updateEatingArmTarget(mouthPoint){
+ if(!eatingRig||!mouthPoint)return;
+ const s=eatingRig.shoulderBase,e=eatingRig.elbowBase,h=eatingRig.handBase;
+ const target=mouthPoint.clone().add(new THREE.Vector3(0,-.018,-.015));
+ const upperLength=s.distanceTo(e),lowerLength=e.distanceTo(h);
+ let dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy);
+ d=THREE.MathUtils.clamp(d,Math.abs(upperLength-lowerLength)+.003,upperLength+lowerLength-.003);
+ const direction=Math.atan2(dy,dx);
+ const cosine=THREE.MathUtils.clamp((upperLength*upperLength+d*d-lowerLength*lowerLength)/(2*upperLength*d),-1,1);
+ const offset=Math.acos(cosine);
+ const candidates=[direction-offset,direction+offset].map(angle=>new THREE.Vector2(s.x+Math.cos(angle)*upperLength,s.y+Math.sin(angle)*upperLength));
+ candidates.sort((a,b)=>{
+  const score=p=>(p.y<s.y?0:10)+ (p.x<s.x?0:2)+Math.abs(p.y-e.y)*.2+Math.abs(p.x-e.x)*.2;
+  return score(a)-score(b);
+ });
+ const targetElbow=candidates[0];
+ const upperRest=Math.atan2(e.y-s.y,e.x-s.x);
+ const lowerRest=Math.atan2(h.y-e.y,h.x-e.x);
+ const upperTarget=Math.atan2(targetElbow.y-s.y,targetElbow.x-s.x);
+ const lowerTarget=Math.atan2(target.y-targetElbow.y,target.x-targetElbow.x);
+ eatingRig.shoulderAngle=normalizeAnimationAngle(upperTarget-upperRest);
+ eatingRig.elbowAngle=normalizeAnimationAngle((lowerTarget-upperTarget)-(lowerRest-upperRest));
+}
+function setEatingPose(raise){
+ if(!eatingRig)return;
+ const t=THREE.MathUtils.clamp(raise,0,1);
+ const eased=t*t*(3-2*t);
+ eatingRig.shoulderPivot.rotation.z=eatingRig.shoulderAngle*eased;
+ eatingRig.elbowPivot.rotation.z=eatingRig.elbowAngle*eased;
+ eatingRig.headPivot.rotation.set(.11*eased,0,0);
+ for(const eyePivot of eatingRig.eyePivots){
+  eyePivot.rotation.x=.12*eased;
+  eyePivot.rotation.y=.035*eased;
+ }
+}
+
 function describe(part){
  document.getElementById('selectedName').textContent=part.name;
  document.getElementById('selectedMeta').textContent=systems.find(s=>s.id===part.system)?.name+' · '+part.id+' · '+part.conceptId;
@@ -560,11 +761,11 @@ async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
-  foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;
+  foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;updateEatingArmTarget(foodPath[0]?.point);
   visible.add('digestive');visible.add('respiratory');visible.add('skeletal');
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
-  if(foodParticle){scene.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
+  if(foodParticle){foodParticle.parent?.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
   foodParticle=null;foodCurve=null;
   document.getElementById('foodExplanation').textContent='Gerçek 3D besin modeli yükleniyor…';
   document.getElementById('pauseFood').disabled=true;
@@ -596,7 +797,13 @@ async function feedFood(){
   foodParticle=model;
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
-  model.position.copy(entry);scene.add(model);foodBaseScale=model.scale.x;
+  if(eatingRig?.handAnchor){
+   eatingRig.handAnchor.add(model);
+   model.position.set(0,0,.015);
+  }else{
+   model.position.copy(entry);scene.add(model);
+  }
+  foodBaseScale=model.scale.x;
   const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
   foodClock=0;foodRunning=true;foodPaused=false;
@@ -628,13 +835,20 @@ function updateFoodSimulation(delta){
  if(foodClock<foodApproachDuration){
   const t=foodClock/foodApproachDuration,eased=t*t*(3-2*t);
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
-  foodParticle.position.lerpVectors(entry,mouth,eased);
+  setEatingPose(eased);
+  if(foodParticle.parent!==eatingRig?.handAnchor)foodParticle.position.lerpVectors(entry,mouth,eased);
   if(foodWholePiece)foodWholePiece.visible=true;
   foodPieces.forEach(piece=>piece.visible=false);
   setJawMotion(Math.sin(t*Math.PI));
   document.getElementById('foodExplanation').textContent='Besin tek parça hâlinde ağza giriyor; henüz çiğneme başlamadı.';
  }else if(foodClock<foodApproachDuration+foodChewDuration){
+  if(foodParticle.parent===eatingRig?.handAnchor){
+   scene.attach(foodParticle);
+   foodParticle.position.copy(mouth);
+  }
   const chewTime=foodClock-foodApproachDuration;
+  const returnProgress=THREE.MathUtils.smoothstep(chewTime,0,.75);
+  setEatingPose(1-returnProgress);
   const cycle=Math.max(0,Math.sin(chewTime*Math.PI*2*1.35));
   foodParticle.position.copy(mouth);
   foodParticle.scale.setScalar(foodBaseScale);
@@ -659,6 +873,7 @@ function updateFoodSimulation(delta){
   document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: ekmek lokmaları ezilip birbirine yaklaşıyor.':'Püreleşme: ezilmiş lokmalar tek, yumuşak bir besin kütlesinde birleşiyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
+  setEatingPose(0);
   setJawMotion(0);
   foodParticle.scale.setScalar(foodBaseScale);
   if(foodWholePiece)foodWholePiece.visible=false;
@@ -681,7 +896,7 @@ function updateFoodSimulation(delta){
  document.getElementById('foodProgress').textContent=percent+'%';
  document.getElementById('foodBar').style.width=percent+'%';
  if(foodClock>=totalDuration){
-  foodRunning=false;setJawMotion(0);
+  foodRunning=false;setEatingPose(0);setJawMotion(0);
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('foodStage').textContent='Yolculuk tamamlandı';
   document.getElementById('foodExplanation').textContent='Çiğneme ve yutma animasyonu tamamlandı; 3D besin sindirim kanalından geçti. Gerçek sindirim çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
@@ -770,7 +985,7 @@ try{
  setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');
  loading.classList.add('compact');
  const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);setupMandibleAnimation();updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+ await Promise.all(workers);setupMandibleAnimation();try{setupEatingRig();}catch(rigError){console.error('Yeme animasyonu eklemleri kurulamadı:',rigError);}updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
 }catch(error){
