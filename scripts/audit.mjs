@@ -87,7 +87,26 @@ for (const page of pages) {
   parseScripts(page, html);
 }
 
-const manifestPath = join(root, "models", "atlas.json");
+
+const requiredLocalModels = [
+  ["models/assets/treadmill-vinish.glb", "index.html"],
+  ["models/assets/wall-hung-toilet.glb", "index.html"],
+  ["models/assets/treadmill-tevy.glb", "lab.html"],
+  ["models/assets/mannequin-man.glb", "lab.html"],
+  ["models/assets/lungs-with-trachea.glb", "lab.html"],
+];
+for (const [relativePath, page] of requiredLocalModels) {
+  const assetPath = join(root, relativePath);
+  check(existsSync(assetPath), "same-origin model exists: " + relativePath);
+  const html = readFileSync(join(root, page), "utf8");
+  check(html.includes("./" + relativePath), page + " references local model " + relativePath);
+  check(!html.includes("vinish-models.pages.dev") &&
+        !html.includes("models.vinish.dev") &&
+        !html.includes("innerscene.com/api/library") &&
+        !html.includes("tevy.dev/models/treadmill"),
+        page + " does not load mirrored models from third-party URLs");
+}
+\nconst manifestPath = join(root, "models", "atlas.json");
 check(existsSync(manifestPath), "anatomy manifest exists");
 if (existsSync(manifestPath)) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
