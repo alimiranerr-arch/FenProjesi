@@ -3,7 +3,7 @@
 The quality workflow probes representative browser-loaded resources using real HTTP GET requests with a one-byte Range request. It records the HTTP status and `Access-Control-Allow-Origin` response header for:
 
 - Three.js module URLs used by the main viewer and learning lab.
-- Treadmill and toilet GLB models.
+- Main-viewer and learning-lab treadmill GLB models, plus the toilet GLB model.
 - Food Kit and runner GLB models.
 - A compressed anatomy data chunk.
 - Representative respiratory and alveoli models.
