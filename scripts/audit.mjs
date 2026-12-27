@@ -94,6 +94,8 @@ const requiredLocalModels = [
   ["models/assets/treadmill-tevy.glb", "lab.html"],
   ["models/assets/mannequin-man.glb", "lab.html"],
   ["models/assets/lungs-with-trachea.glb", "lab.html"],
+  ["models/assets/lungs-inhale.glb", "lab.html"],
+  ["models/assets/lungs-exhale.glb", "lab.html"],
 ];
 for (const [relativePath, page] of requiredLocalModels) {
   const assetPath = join(root, relativePath);
