@@ -49,6 +49,37 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
 .license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
 .donation-note{margin:10px 0 0;padding:10px;border:1px solid #477084;border-radius:9px;background:#0a202c;color:#c5d9e0;font-size:11px;line-height:1.55}.donation-note strong{display:block;color:#8fe4eb;margin-bottom:4px}
+
+/* Bağış önizleme penceresi: gerçek ödeme veya kart verisi alınmaz. */
+#donationModal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#020a10d9;backdrop-filter:blur(9px)}
+#donationModal[hidden]{display:none}
+.donation-dialog{width:min(440px,100%);padding:24px;border:1px solid #3b6679;border-radius:20px;background:linear-gradient(145deg,#142e3d,#081722);box-shadow:0 25px 90px #000b;animation:donationIn .35s ease both}
+.donation-kicker{font-size:9px;letter-spacing:2px;font-weight:900;color:#78dce7}
+.donation-dialog h2{font-size:21px;margin:8px 0 6px}
+.donation-dialog p{font-size:12px;line-height:1.6;color:#a9c1cc}
+.demo-card{margin:18px 0;padding:18px;border:1px solid #598596;border-radius:15px;background:linear-gradient(125deg,#1d5365,#102b42 60%,#183a50);box-shadow:0 12px 30px #0004}
+.demo-card-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#d7f5f7;font-weight:800;letter-spacing:1px}
+.demo-chip{width:30px;height:22px;border:1px solid #b6d5d0;border-radius:5px;margin:18px 0 13px;background:linear-gradient(135deg,#d4dfc1,#829d91)}
+.demo-number{font-size:clamp(17px,5vw,22px);letter-spacing:2px;color:#f3fbff}
+.demo-card-bottom{display:flex;justify-content:space-between;margin-top:15px;font-size:9px;color:#b8d3dc}
+.demo-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.demo-field{padding:10px;border:1px solid #29495b;border-radius:9px;background:#091923}
+.demo-field span{display:block;font-size:9px;color:#88a6b5;margin-bottom:5px}
+.demo-field strong{font-size:12px;color:#d9e8ed;font-weight:650}
+.donation-privacy{font-size:10px!important;color:#8faab6!important}
+.donation-choice{width:100%;padding:13px;border:1px solid #53a5b2;border-radius:11px;background:linear-gradient(100deg,#176078,#167b79);color:white;font-size:13px;font-weight:850;cursor:pointer;transition:transform .2s,filter .2s}
+.donation-choice:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.donation-thanks{position:fixed;inset:0;z-index:32;display:grid;place-items:center;padding:20px;background:#06151ff2;text-align:center}
+.donation-thanks[hidden]{display:none}
+.thanks-content{animation:thanksPop .6s cubic-bezier(.2,.8,.2,1) both}
+.thanks-icon{width:82px;height:82px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;border:2px solid #7ce3d2;color:#9af4df;font-size:42px;box-shadow:0 0 0 12px #7ce3d21a,0 0 55px #62dfc477;animation:thanksPulse 1.3s ease-in-out infinite alternate}
+.thanks-content h2{font-size:clamp(23px,5vw,32px);margin:0 0 8px}
+.thanks-content p{font-size:13px;color:#b9d1da}
+@keyframes donationIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes thanksPop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes thanksPulse{from{transform:scale(.96)}to{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.donation-dialog,.thanks-content,.thanks-icon{animation:none}.donation-choice{transition:none}}
+
 @media(max-width:850px){body{overflow:auto}header{height:60px;padding:0 12px}.brand p{display:none}main{height:auto;min-height:calc(100dvh - 60px);grid-template-columns:1fr;padding:9px}#stage{height:62vh;min-height:420px}.sidebar{overflow:visible}.systems{grid-template-columns:repeat(3,1fr)}}
 
 /* Text-based system navigation */
@@ -108,13 +139,43 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
 <section class="card" id="donationCard">
 <h2>Projeye destek</h2>
-<p class="muted">Bu eğitim projesinin geliştirilmesine destek olmak istersen bağış bilgilerini inceleyebilirsin. Destek olmak tamamen isteğe bağlıdır.</p>
-<button class="btn primary" id="donationContinue" type="button">Bağış adımına geç</button>
-<p class="donation-note" id="donationReminder" hidden><strong>Düşünmeniz yeterli.</strong> Bağış yapmak zorunda değilsin. Bu sayfa kart numarası, son kullanma tarihi veya güvenlik kodu istemez ve ödeme almaz.</p>
+<p class="muted">Bu eğitim projesinin geliştirilmesine destek olmak istersen bağış ekranını inceleyebilirsin. Destek olmak tamamen isteğe bağlıdır.</p>
+<button class="btn primary" id="donationContinue" type="button">Bağış ekranını aç</button>
 </section>
 <section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
 </aside>
 </main>
+
+<div id="donationModal" hidden role="dialog" aria-modal="true" aria-labelledby="donationModalTitle">
+ <div class="donation-dialog">
+  <div class="donation-kicker">HUMAN ECOSYSTEM · DESTEK</div>
+  <h2 id="donationModalTitle">Bağış bilgileri</h2>
+  <p>Bu ekran yalnızca örnek bir ödeme arayüzüdür. Kart bilgisi girilmez; herhangi bir ödeme işlemi yapılmaz.</p>
+  <div class="demo-card" aria-label="Örnek kart görseli">
+   <div class="demo-card-top"><span>HUMAN ECOSYSTEM</span><span>DEMO</span></div>
+   <div class="demo-chip"></div>
+   <div class="demo-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
+   <div class="demo-card-bottom"><span>ÖRNEK KART</span><span>•• / ••</span></div>
+  </div>
+  <div class="demo-fields">
+   <div class="demo-field"><span>Kart numarası</span><strong>•••• •••• •••• ••••</strong></div>
+   <div class="demo-field"><span>Son kullanma tarihi</span><strong>•• / ••</strong></div>
+   <div class="demo-field"><span>Kart üzerindeki isim</span><strong>Örnek kullanıcı</strong></div>
+   <div class="demo-field"><span>Güvenlik kodu</span><strong>•••</strong></div>
+  </div>
+  <p class="donation-privacy">Güvenli eğitim demosu: Bu alanda yazılabilir kart kutusu, veri kaydı veya ödeme bağlantısı bulunmaz.</p>
+  <button class="donation-choice" id="donationEnough" type="button">Düşünmeniz yeterli 💙</button>
+ </div>
+</div>
+<div class="donation-thanks" id="donationThanks" hidden aria-live="polite">
+ <div class="thanks-content">
+  <div class="thanks-icon">✓</div>
+  <h2>İlgin için teşekkürler!</h2>
+  <p>Desteğini düşünmen bile bizim için değerli.</p>
+  <p class="donation-privacy">Ana menüye dönülüyor…</p>
+ </div>
+</div>
+
 <script>
 (()=> {
  const showFailure=message=>{
@@ -196,13 +257,26 @@ connective:{role:'Dokuları ve organları birbirine bağlar, destekler ve bazı 
 };
 const donationCard=document.getElementById('donationCard');
 const donationContinue=document.getElementById('donationContinue');
-const donationReminder=document.getElementById('donationReminder');
+const donationModal=document.getElementById('donationModal');
+const donationEnough=document.getElementById('donationEnough');
+const donationThanks=document.getElementById('donationThanks');
 const donationSeenKey='fenprojesi_donation_notice_seen_v1';
 try{if(localStorage.getItem(donationSeenKey)==='1'&&donationCard)donationCard.hidden=true;}catch(error){console.warn('Bağış bölümü tercihi bu tarayıcıda saklanamadı.',error);}
 donationContinue?.addEventListener('click',()=>{
- if(donationReminder)donationReminder.hidden=false;
- if(donationContinue)donationContinue.hidden=true;
+ if(donationModal)donationModal.hidden=false;
+ donationEnough?.focus();
+});
+donationEnough?.addEventListener('click',()=>{
+ if(donationModal)donationModal.hidden=true;
+ if(donationThanks)donationThanks.hidden=false;
  try{localStorage.setItem(donationSeenKey,'1');}catch(error){console.warn('Bağış bölümü tercihi kaydedilemedi.',error);}
+ window.setTimeout(()=>{window.location.href='./lab.html';},2600);
+});
+donationModal?.addEventListener('click',event=>{
+ if(event.target===donationModal)donationModal.hidden=true;
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&donationModal&&!donationModal.hidden)donationModal.hidden=true;
 });
 const stage=document.getElementById('stage'),canvas=document.getElementById('view');
 const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
