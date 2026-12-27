@@ -10,7 +10,7 @@ const assets = [
   { name: "Alveoli model", url: "https://cdn.mint.gg/owned-artifacts/0214f85b4ed77f98d2e0402961350d946816caaf8a4f3f67fba4a490c882a5e5" },
 ];
 
-const expectedOrigin = "https://alimiranerr.github.io";
+const expectedOrigin = "https://alimiranerr-arch.github.io";
 
 async function probe(asset) {
   const controller = new AbortController();
