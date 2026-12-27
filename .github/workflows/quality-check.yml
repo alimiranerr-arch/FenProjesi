@@ -21,5 +21,7 @@ jobs:
           node-version: 22
       - name: Run quality audit
         run: node scripts/audit.mjs
+      - name: Test alternating running gait
+        run: node scripts/test-running-gait.mjs
       - name: Probe external model and library endpoints
         run: node scripts/check-assets.mjs
