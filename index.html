@@ -1361,11 +1361,12 @@ document.getElementById('healSelected').addEventListener('click',()=>{
   eyeInteraction.clicks=[];eyeInteraction.forcedCloseUntil=0;eyeInteraction.blinkStart=-1;eyeInteraction.nextBlink=clock.elapsedTime+1.8;
   for(const pivot of eatingRig?.eyePivots||[])for(const lid of pivot.userData.eyelids||[])lid.mesh.position.y=lid.restY;
  }
- selected.material=healingMaterial;
+ const healingTarget=selected;
+ healingTarget.material=healingMaterial;
  document.getElementById('healStatus').textContent='Seçili bölge normale döndürülüyor…';
  healingTimer=window.setTimeout(()=>{
-  if(selected)selected.material=highlight;
-  document.getElementById('healStatus').textContent='İyileştirme tamamlandı.';
+  healingTarget.material=selected===healingTarget?highlight:healingTarget.userData.baseMaterial;
+  if(selected===healingTarget)document.getElementById('healStatus').textContent='İyileştirme tamamlandı.';
   healingTimer=0;
  },1100);
 });
