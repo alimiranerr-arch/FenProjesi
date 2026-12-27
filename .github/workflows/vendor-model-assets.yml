@@ -41,6 +41,8 @@ jobs:
           fetch_if_missing models/assets/mannequin-man.glb "https://models.vinish.dev/animations/mannequin-man.glb"
           fetch_if_missing models/assets/lungs-with-trachea.glb "https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download"
           fetch_if_missing models/assets/treadmill-tevy.glb "https://tevy.dev/models/treadmill/v1/lod0.glb"
+          fetch_if_missing models/assets/lungs-inhale.glb "https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download"
+          fetch_if_missing models/assets/lungs-exhale.glb "https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-exhale-69e2f729/download"
 
       - name: Validate GLB binary headers and lengths
         shell: bash
@@ -53,7 +55,9 @@ jobs:
             'models/assets/wall-hung-toilet.glb',
             'models/assets/mannequin-man.glb',
             'models/assets/lungs-with-trachea.glb',
-            'models/assets/treadmill-tevy.glb'
+            'models/assets/treadmill-tevy.glb',
+            'models/assets/lungs-inhale.glb',
+            'models/assets/lungs-exhale.glb'
           ];
 
           for (const path of files) {
