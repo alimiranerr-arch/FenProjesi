@@ -515,7 +515,7 @@ function setupEatingRig(){
  for(const mesh of [...meshes]){
   if(mesh===skin||eyeMeshes.has(mesh)||mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
   const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
-  if(!bounds||! /\\bleft\\b/i.test(name)||!armPattern.test(name))continue;
+  if(!bounds||!/\bleft\b/i.test(name)||!armPattern.test(name))continue;
   const centerX=(bounds[0][0]+bounds[1][0])*.5;
   const centerY=(bounds[0][1]+bounds[1][1])*.5;
   if(centerX<.09||centerX>.36||centerY<.68||centerY>1.47)continue;
@@ -657,7 +657,7 @@ function setFoodStage(index,food){
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
- foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);
+ foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);
  document.getElementById('foodExplanation').textContent='Yeni 3D besin seçildi. Sindirim yolculuğunu başlatabilirsin.';
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
