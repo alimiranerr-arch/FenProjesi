@@ -164,14 +164,6 @@ const systems=[
 const stage=document.getElementById('stage'),canvas=document.getElementById('view');
 const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
-// Sabit, ince ve geniş sansür paneli; anatomik mesh'lere müdahale etmez.
-const censorPanel=new THREE.Mesh(
- new THREE.BoxGeometry(.22,.27,.35),
- new THREE.MeshBasicMaterial({color:0x050505,side:THREE.DoubleSide,depthTest:true,depthWrite:false})
-);
-censorPanel.position.set(0,.74,.112);
-censorPanel.renderOrder=20;
-scene.add(censorPanel);
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
 camera.position.set(1.25,1.12,3.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -274,8 +266,6 @@ function applyExplode(){
   mandibleRestPosition.copy(mandibleHinge).addScaledVector(explodeForward,forwardOffsetForPart(jawPart));
   updateMandiblePivotPosition();
  }
- const censorPart=reproductivePart||atlas?.parts?.find(part=>part.system==='reproductive');
- censorPanel.position.set(0,.74,.112+forwardOffsetForPart(censorPart));
 }
 function splitLowerFaceSkin(){
  const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
