@@ -1222,6 +1222,49 @@ async function loadChunk(index){
   scene.add(mesh);meshes.push(mesh);bySystem.get(p.system).push(mesh);
  }
 }
+
+// Kalp tek bir anatomik bütün gibi hareket eder; odacık duvarları ve kapakçıklar
+// ortak bir pivot altında tutulur. Göğüs kafesi/diyafram da nefes ritmiyle hareket eder.
+let heartMotionRig=null,breathingMotionRig=null;
+function boundsCenterForMeshes(list){
+ const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+ for(const mesh of list){
+  const bounds=mesh.userData.part?.bounds;if(!bounds)continue;
+  min.min(new THREE.Vector3(...bounds[0]));max.max(new THREE.Vector3(...bounds[1]));
+ }
+ return min.x===Infinity?new THREE.Vector3():min.add(max).multiplyScalar(.5);
+}
+function groupMeshesForMotion(list,label){
+ if(!list.length)return null;
+ scene.updateMatrixWorld(true);
+ const group=new THREE.Group();group.name=label;group.position.copy(boundsCenterForMeshes(list));scene.add(group);
+ for(const mesh of list){group.attach(mesh);mesh.userData.motionRigged=true;}
+ return group;
+}
+function setupHeartAndBreathingMotion(){
+ const heartParts=meshes.filter(mesh=>mesh.userData.part.system==='cardiac'&&
+  /^(cavity of (left|right) (ventricle|atrium)|wall of ventricle|wall of left atrium|wall of right atrium|.*(valve|leaflet|cusp).*)$/i.test(mesh.userData.part.name));
+ heartMotionRig=groupMeshesForMotion(heartParts,'Unified beating heart');
+ const chestParts=meshes.filter(mesh=>/^(diaphragm|.* rib|body of sternum)$/i.test(mesh.userData.part.name));
+ breathingMotionRig=groupMeshesForMotion(chestParts,'Breathing chest and diaphragm');
+ if(breathingMotionRig)breathingMotionRig.userData.baseY=breathingMotionRig.position.y;
+ if(!heartMotionRig)console.warn('Kalp animasyonu için atlas parçaları bulunamadı.');
+}
+function updateBodyMotion(elapsed){
+ if(heartMotionRig){
+  const phase=(elapsed*1.18)%1;
+  const primary=Math.exp(-Math.pow((phase-.13)/.075,2));
+  const secondary=.34*Math.exp(-Math.pow((phase-.31)/.065,2));
+  const beat=primary+secondary;
+  heartMotionRig.scale.set(1+.027*beat,1+.035*beat,1+.03*beat);
+ }
+ if(breathingMotionRig){
+  const inhale=(1-Math.cos(elapsed*Math.PI*2*.24))*.5;
+  breathingMotionRig.scale.set(1+.004*inhale,1+.002*inhale,1+.006*inhale);
+  breathingMotionRig.position.y=breathingMotionRig.userData.baseY-.0025*inhale;
+ }
+}
+
 function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(stage);resize();
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -1283,7 +1326,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateBodyMotion(clock.elapsedTime);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
@@ -1294,7 +1337,7 @@ try{
  setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');
  loading.classList.add('compact');
  const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);setupMandibleAnimation();try{setupEatingRig();}catch(rigError){console.error('Yeme animasyonu eklemleri kurulamadı:',rigError);}updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+ await Promise.all(workers);setupHeartAndBreathingMotion();setupMandibleAnimation();try{setupEatingRig();}catch(rigError){console.error('Yeme animasyonu eklemleri kurulamadı:',rigError);}updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
 }catch(error){
