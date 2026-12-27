@@ -741,7 +741,7 @@ const foodStages=[
  {key:'rectum',label:'Rektum',match:/^rectum$/i,explain:'Sindirim kanalının son bölümünde dışkı geçici olarak tutulur.'}
 ];
 let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],longestFoodScale=1,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
-const foodApproachDuration=1.2,foodChewDuration=2.8;
+const foodApproachDuration=2.2,foodChewDuration=2.8,foodLowerDuration=1.15;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
  protein:'https://hidencod.github.io/tge-assets/packs/food-kit/egg-cooked.glb',
@@ -954,33 +954,33 @@ document.getElementById('pauseFood').addEventListener('click',()=>{
 });
 function updateFoodSimulation(delta){
  if(!foodRunning||foodPaused||!foodCurve)return;
- const totalDuration=foodApproachDuration+foodChewDuration+foodDuration;
+ const totalDuration=foodApproachDuration+foodChewDuration+foodLowerDuration+foodDuration;
  foodClock=Math.min(totalDuration,foodClock+delta);
  const mouth=foodPath[0].point;
  let travelProgress=0;
  if(foodClock<foodApproachDuration){
+  // Yaklaşma: kol, elindeki besinle birlikte yavaşça ağza çıkar.
   const t=foodClock/foodApproachDuration,eased=t*t*(3-2*t);
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   setEatingPose(eased);
   if(foodParticle.parent!==eatingRig?.handAnchor)foodParticle.position.lerpVectors(entry,mouth,eased);
   if(foodWholePiece)foodWholePiece.visible=true;
   foodPieces.forEach(piece=>piece.visible=false);
-  setJawMotion(Math.sin(t*Math.PI));
-  document.getElementById('foodExplanation').textContent='Besin tek parça hâlinde ağza giriyor; henüz çiğneme başlamadı.';
+  setJawMotion(0);
+  document.getElementById('foodExplanation').textContent='Elindeki besin yavaşça ağza yaklaşıyor.';
  }else if(foodClock<foodApproachDuration+foodChewDuration){
+  // Çiğneme boyunca el ağız hizasında SABİT kalır; kol erkenden aşağı inmez.
   if(foodParticle.parent===eatingRig?.handAnchor){
    scene.attach(foodParticle);
    foodParticle.position.copy(mouth);
   }
+  setEatingPose(1);
   const chewTime=foodClock-foodApproachDuration;
-  const returnProgress=THREE.MathUtils.smoothstep(chewTime,0,.75);
-  setEatingPose(1-returnProgress);
   const cycle=Math.max(0,Math.sin(chewTime*Math.PI*2*1.35));
   foodParticle.position.copy(mouth);
   foodParticle.scale.setScalar(foodBaseScale);
   if(foodWholePiece)foodWholePiece.visible=false;
   foodPieces.forEach(piece=>piece.visible=true);
-  // Tek parça model yalnızca ağıza ulaştıktan sonra 7 lokmaya dönüşür.
   const mashProgress=THREE.MathUtils.smoothstep(chewTime,foodChewDuration*.12,foodChewDuration*.92);
   const mashScale=THREE.MathUtils.lerp(1,.48,mashProgress);
   const pureeCenter=new THREE.Vector3(0,0,0);
@@ -992,11 +992,24 @@ function updateFoodSimulation(delta){
    piece.position.x+=Math.sin(phase)*spread*.12;
    piece.position.y+=Math.cos(phase*1.13)*spread*.12;
    piece.position.z+=Math.sin(phase*.8)*spread*.12;
-   piece.rotation.set(rest.rotation.x*(1-mashProgress)+Math.sin(phase)*.035,rest.rotation.y*(1-mashProgress)+Math.cos(phase)*.035,rest.rotation.z*(1-mashProgress)+Math.sin(phase*1.2)*.035);
+   piece.rotation.copy(rest.rotation);
    piece.scale.copy(rest.scale).multiplyScalar(mashScale);
   });
   setJawMotion(cycle);
-  document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: ekmek lokmaları ezilip birbirine yaklaşıyor.':'Püreleşme: ezilmiş lokmalar tek, yumuşak bir besin kütlesinde birleşiyor.';
+  document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: besin küçük lokmalara ayrılıyor.':'Besin yumuşayıp tek bir lokma hâlinde birleşiyor.';
+ }else if(foodClock<foodApproachDuration+foodChewDuration+foodLowerDuration){
+  // Çiğneme bittikten sonra el ve baş birlikte, yumuşakça başlangıç konumuna döner.
+  const lowerTime=foodClock-foodApproachDuration-foodChewDuration;
+  const lowerProgress=THREE.MathUtils.clamp(lowerTime/foodLowerDuration,0,1);
+  const eased=lowerProgress*lowerProgress*(3-2*lowerProgress);
+  setEatingPose(1-eased);
+  setJawMotion(0);
+  const pureeCenter=new THREE.Vector3(0,0,0);
+  foodPieces.forEach((piece,i)=>{
+   piece.position.lerp(pureeCenter,.18);
+   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.18);
+  });
+  document.getElementById('foodExplanation').textContent='El yavaşça aşağı inerken baş ve gözler yeniden karşıya yöneliyor.';
  }else{
   if(!foodSwallowStarted){foodSwallowStarted=true;document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';}
   setEatingPose(0);
@@ -1012,7 +1025,7 @@ function updateFoodSimulation(delta){
    piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,0,.12);
    piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.12);
   });
-  travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration)/foodDuration);
+  travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration-foodLowerDuration)/foodDuration);
   foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
   const stageIndex=Math.min(foodPath.length-1,Math.floor(travelProgress*foodPath.length));
   if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
