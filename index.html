@@ -503,9 +503,58 @@ function setupEatingRig(){
   const t=length2?THREE.MathUtils.clamp(((px-a.x)*dx+(py-a.y)*dy)/length2,0,1):0;
   return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy));
  };
- // Keep the source skin mesh intact. Triangle-centroid splitting created
- // detached islands and visible gaps across the body during animation.
- // The continuous skin remains stationary while the underlying rig animates.
+ // Keep one continuous skin surface, but deform its arm vertices with smooth
+ // distance-based weights so the shoulder, upper arm and forearm follow the rig.
+ const skinPosition=skin.geometry.getAttribute('position');
+ scene.updateMatrixWorld(true);
+ skin.updateMatrixWorld(true);
+ const skinRestWorld=new Float32Array(skinPosition.count*3);
+ const skinArmWeights=new Float32Array(skinPosition.count*2);
+ const skinLocalToWorld=skin.matrixWorld.clone();
+ const skinWorldToLocal=skin.matrixWorld.clone().invert();
+ const shoulderRestInverse=shoulderPivot.matrixWorld.clone().invert();
+ const elbowRestInverse=elbowPivot.matrixWorld.clone().invert();
+ const restPoint=new THREE.Vector3();
+ const segmentDistance=(point,a,b)=>{
+  const abx=b.x-a.x,aby=b.y-a.y,abz=b.z-a.z;
+  const denom=abx*abx+aby*aby+abz*abz;
+  const t=denom?THREE.MathUtils.clamp(((point.x-a.x)*abx+(point.y-a.y)*aby+(point.z-a.z)*abz)/denom,0,1):0;
+  return Math.hypot(point.x-a.x-t*abx,point.y-a.y-t*aby,point.z-a.z-t*abz);
+ };
+ const smoothWeight=(distance,inner,outer)=>{
+  const t=THREE.MathUtils.clamp((distance-inner)/(outer-inner),0,1);
+  return 1-t*t*(3-2*t);
+ };
+ for(let i=0;i<skinPosition.count;i++){
+  restPoint.set(skinPosition.getX(i),skinPosition.getY(i),skinPosition.getZ(i)).applyMatrix4(skinLocalToWorld);
+  const k=i*3;
+  skinRestWorld[k]=restPoint.x;skinRestWorld[k+1]=restPoint.y;skinRestWorld[k+2]=restPoint.z;
+  const upper=smoothWeight(segmentDistance(restPoint,shoulder,elbow),.045,.105);
+  const lower=smoothWeight(segmentDistance(restPoint,elbow,wrist),.042,.095);
+  const total=upper+lower;
+  const w=total>1?1/total:1;
+  skinArmWeights[i*2]=upper*w;
+  skinArmWeights[i*2+1]=lower*w;
+ }
+ const skinArmPoint=new THREE.Vector3(),upperPoint=new THREE.Vector3(),lowerPoint=new THREE.Vector3();
+ const updateSkinArmPose=()=>{
+  scene.updateMatrixWorld(true);
+  skin.updateMatrixWorld(true);
+  const upperMap=shoulderPivot.matrixWorld.clone().multiply(shoulderRestInverse);
+  const lowerMap=elbowPivot.matrixWorld.clone().multiply(elbowRestInverse);
+  for(let i=0;i<skinPosition.count;i++){
+   const k=i*3,uw=skinArmWeights[i*2],lw=skinArmWeights[i*2+1];
+   if(uw+lw<.0001)continue;
+   skinArmPoint.fromArray(skinRestWorld,k);
+   upperPoint.copy(skinArmPoint).applyMatrix4(upperMap);
+   lowerPoint.copy(skinArmPoint).applyMatrix4(lowerMap);
+   skinArmPoint.multiplyScalar(1-uw-lw).addScaledVector(upperPoint,uw).addScaledVector(lowerPoint,lw);
+   skinArmPoint.applyMatrix4(skinWorldToLocal);
+   skinPosition.setXYZ(i,skinArmPoint.x,skinArmPoint.y,skinArmPoint.z);
+  }
+  skinPosition.needsUpdate=true;
+  skin.geometry.computeVertexNormals();
+ };
  const moveMeshToPivot=(mesh,parent,pivotPosition)=>{
   const localPosition=mesh.position.clone().sub(pivotPosition);
   if(mesh.parent)mesh.parent.remove(mesh);
@@ -565,7 +614,7 @@ function setupEatingRig(){
   headPivot,shoulderPivot,elbowPivot,handAnchor,eyePivots,
   shoulderBase:shoulder.clone(),elbowBase:elbow.clone(),handBase:palm.clone(),
   shoulderPart:atlas?.parts?.find(part=>part.id==='FJ3262')||null,
-  shoulderAngle:0,elbowAngle:0
+  shoulderAngle:0,elbowAngle:0,updateSkinArmPose
  };
  updateMandiblePivotPosition();
  applyExplode();
@@ -616,6 +665,8 @@ function setEatingPose(raise){
   eyePivot.rotation.y=THREE.MathUtils.clamp(yaw,-.32,.32)*eased;
   eyePivot.rotation.x=THREE.MathUtils.clamp(pitch,-.22,.28)*eased;
  }
+ // Deform the continuous outer skin with the same shoulder/elbow pose.
+ eatingRig.updateSkinArmPose?.();
 }
 
 function anatomyExplanation(part){
