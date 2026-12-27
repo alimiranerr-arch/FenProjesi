@@ -101,6 +101,16 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:850px){#stage{height:62vh;min-height:420px}}
 
 .food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:10px;min-width:0}.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
+/* Running simulation */
+#runLab .run-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#runLab .run-metric{background:#091923;border:1px solid #294657;border-radius:10px;padding:10px;min-width:0}
+#runLab .run-metric strong{display:block;font-size:22px;line-height:1.1;color:#e9f7fa;font-variant-numeric:tabular-nums}
+#runLab .run-metric span{display:block;margin-top:5px;color:#9bb3c0;font-size:10px}
+#runLab .run-status{font-size:11px;line-height:1.5;color:#b8cbd3;min-height:34px}
+#runLab .run-actions{display:flex;gap:8px;flex-wrap:wrap}
+#runLab .run-actions button{flex:1}
+#runLab input[type=range]{width:100%;accent-color:#62c7d4}
+#runLab .run-readout{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#b8cbd3}
 </style>
 </head>
 <body>
@@ -136,7 +146,20 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </div></div>
 <div class="actions"><button class="btn primary" id="feedFood" type="button">Seçili besini ver</button><button class="btn" id="pauseFood" type="button" disabled>Duraklat</button></div>
 <p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
-</section><section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
+</section>
+<section class="card" id="runLab">
+<h2>Koşma simülasyonu</h2>
+<p class="muted">Koşu sırasında kas ve kemik hareketlerini, kalp atışını ve solunum hızını birlikte izle. İç anatomiyi net görmek için deri katmanı simülasyon sırasında gizlenir.</p>
+<div class="run-metrics">
+ <div class="run-metric"><strong id="runHeartRate">72</strong><span>Kalp atımı · atım/dk</span></div>
+ <div class="run-metric"><strong id="runBreathRate">14</strong><span>Solunum · nefes/dk</span></div>
+</div>
+<div class="run-readout"><span>Koşu temposu</span><output id="runPaceValue">Orta</output></div>
+<input id="runPace" type="range" min="1" max="3" step="1" value="2" aria-label="Koşu temposu">
+<div class="run-actions"><button class="btn primary" id="runToggle" type="button">Koşuyu başlat</button></div>
+<p class="run-status" id="runStatus" aria-live="polite">Hazır. Başlat düğmesine basınca koşu hareketleri başlayacak.</p>
+</section>
+<section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card" id="systemExplorer"><h2>Etkileşimli vücut sistemleri</h2><p class="muted">Bir sisteme dokun: görevini, temel yapılarını ve nasıl çalıştığını öğren. Aynı anda 3D modelde o sistemin katmanları gösterilir.</p><div class="system-nav" id="systemNav"></div><div class="system-learning" id="systemLearning" aria-live="polite"><div class="system-learning-kicker">SİSTEMİ KEŞFET</div><h3 id="systemLearnTitle">Bir sistem seç</h3><p id="systemLearnRole">Yukarıdaki butonlardan birine basarak öğrenmeye başla.</p><div class="system-learning-subtitle">TEMEL YAPILAR</div><p id="systemLearnParts">Seçtiğin sistemin organları burada listelenecek.</p><div class="system-learning-subtitle">NASIL ÇALIŞIR?</div><p id="systemLearnHow">Sistemin çalışma özeti burada gösterilecek.</p><button class="btn primary" id="systemShowBody" type="button">Tüm vücudu göster</button></div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
@@ -1302,6 +1325,125 @@ async function loadChunk(index){
 
 // Kalp tek bir anatomik bütün gibi hareket eder; odacık duvarları ve kapakçıklar
 // ortak bir pivot altında tutulur. Göğüs kafesi/diyafram da nefes ritmiyle hareket eder.
+
+// Koşu için iki kol ve iki bacağın anatomik parçalarını eklem pivotlarına bağla.
+let runningRig=null;
+const runningState={active:false,phase:0,heartRate:72,breathRate:14,pace:2,previousVisible:null,lastReadout:0};
+function setupRunningRig(){
+ if(runningRig)return;
+ const armPattern=/(hand|finger|thumb|wrist|carpal|metacarp|phalanx|humerus|radius|ulna|brachial|antebrachial|deltoid|biceps|triceps|brachialis|pronator|flexor carpi|extensor carpi|scapular|radial|ulnar|forearm)/i;
+ const rightShoulder=new THREE.Group();rightShoulder.position.set(-.17,1.39,-.02);scene.add(rightShoulder);
+ const rightElbow=new THREE.Group();rightElbow.position.set(-.035,-.29,.005);rightShoulder.add(rightElbow);
+ const rightWrist=new THREE.Group();rightWrist.position.set(-.045,-.225,.05);rightElbow.add(rightWrist);
+ for(const mesh of [...meshes]){
+  if(mesh.userData.motionRigged)continue;
+  const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
+  if(!bounds||! /\bright\b/i.test(name)||!armPattern.test(name))continue;
+  const cx=(bounds[0][0]+bounds[1][0])*.5,cy=(bounds[0][1]+bounds[1][1])*.5;
+  if(cx>-.09||cx<-.36||cy<.68||cy>1.47)continue;
+  const parent=cy>=1.10?rightShoulder:cy<.91?rightWrist:rightElbow;
+  parent.attach(mesh);mesh.userData.motionRigged=true;
+ }
+ const legs=[];
+ for(const side of [{name:'left',sign:1,phase:0},{name:'right',sign:-1,phase:Math.PI}]){
+  const hip=new THREE.Group();hip.name=side.name+' running hip';hip.position.set(side.sign*.085,.92,-.012);scene.add(hip);
+  const knee=new THREE.Group();knee.name=side.name+' running knee';knee.position.set(0,-.46,0);hip.add(knee);
+  const ankle=new THREE.Group();ankle.name=side.name+' running ankle';ankle.position.set(0,-.36,0);knee.add(ankle);
+  let attached=0;
+  for(const mesh of [...meshes]){
+   if(mesh.userData.motionRigged)continue;
+   const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
+   if(!bounds||!new RegExp('\\b'+side.name+'\\b','i').test(name))continue;
+   if(/hip bone|pelvis|sacrum|coccyx/i.test(name))continue;
+   const system=part.system;
+   if(!['skeletal','muscular','connective','arterial','venous','nervous','lymphatic'].includes(system))continue;
+   const cx=(bounds[0][0]+bounds[1][0])*.5,cy=(bounds[0][1]+bounds[1][1])*.5;
+   if(Math.abs(cx)<.018||Math.abs(cx)>.205||cy<.018||cy>.99)continue;
+   const parent=cy>=.46?hip:cy>=.105?knee:ankle;
+   parent.attach(mesh);mesh.userData.motionRigged=true;attached++;
+  }
+  legs.push({name:side.name,hip,knee,ankle,phase:side.phase,attached});
+ }
+ runningRig={rightShoulder,rightElbow,rightWrist,legs,headBaseY:eatingRig?.headPivot.position.y||1.47};
+ console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
+}
+function setRunningMode(active){
+ if(active===runningState.active)return;
+ runningState.active=active;
+ const status=document.getElementById('runStatus'),button=document.getElementById('runToggle');
+ if(active){
+  runningState.previousVisible=new Set(visible);
+  foodRunning=false;foodPaused=false;setEatingPose(0);setJawMotion(0);
+  visible.clear();['skeletal','muscular','cardiac','respiratory','connective','arterial','venous','nervous'].forEach(id=>visible.add(id));
+  document.querySelectorAll('input[data-system]').forEach(input=>{input.checked=visible.has(input.dataset.system);});
+  isolate=false;document.getElementById('isolate').classList.remove('primary');updateVisibility();
+  controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();
+  button.textContent='Koşuyu bitir';
+  status.textContent='Koşu başladı. Kaslar ritmik çalışıyor; kalp ve solunum hızları egzersiz temposuna uyum sağlıyor.';
+ }else{
+  if(runningState.previousVisible){
+   visible.clear();runningState.previousVisible.forEach(id=>visible.add(id));
+   document.querySelectorAll('input[data-system]').forEach(input=>{input.checked=visible.has(input.dataset.system);});
+   updateVisibility();runningState.previousVisible=null;
+  }
+  button.textContent='Koşuyu başlat';
+  status.textContent='Koşu tamamlandı. Kalp atışı ve solunum dinlenme düzeyine doğru yavaşlıyor.';
+ }
+}
+document.getElementById('runToggle').addEventListener('click',()=>setRunningMode(!runningState.active));
+document.getElementById('runPace').addEventListener('input',event=>{
+ runningState.pace=Number(event.target.value);
+ document.getElementById('runPaceValue').textContent=['','Yavaş','Orta','Hızlı'][runningState.pace];
+ if(runningState.active)document.getElementById('runStatus').textContent='Tempo güncellendi. Kalp atışı ve solunum yeni hıza kademeli uyum sağlıyor.';
+});
+document.getElementById('runPaceValue').textContent='Orta';
+function updateRunningMotion(delta){
+ const targetHeart=runningState.active?108+runningState.pace*17:72;
+ const targetBreath=runningState.active?20+runningState.pace*5:14;
+ const smoothing=1-Math.exp(-delta*(runningState.active?1.15:.42));
+ runningState.heartRate=THREE.MathUtils.lerp(runningState.heartRate,targetHeart,smoothing);
+ runningState.breathRate=THREE.MathUtils.lerp(runningState.breathRate,targetBreath,smoothing);
+ if(runningRig){
+  if(runningState.active){
+   runningState.phase=(runningState.phase+delta*(2.1+runningState.pace*.62))%(Math.PI*2);
+   const swing=Math.sin(runningState.phase);
+   const recovery=Math.max(0,Math.sin(runningState.phase+1.05));
+   for(const leg of runningRig.legs){
+    const cycle=runningState.phase+leg.phase;
+    leg.hip.rotation.x=Math.sin(cycle)*.34;
+    leg.knee.rotation.x=-Math.max(0,Math.sin(cycle+1.05))*.78;
+    leg.ankle.rotation.x=Math.sin(cycle+2.1)*.13;
+   }
+   const armSwing=Math.sin(runningState.phase+Math.PI)*.34;
+   if(eatingRig){
+    eatingRig.shoulderPivot.rotation.x=armSwing;
+    eatingRig.elbowPivot.rotation.x=-.32-Math.max(0,Math.sin(runningState.phase+Math.PI+1.05))*.28;
+    eatingRig.wristPivot.rotation.x=-armSwing*.18;
+    eatingRig.headPivot.position.y=runningRig.headBaseY+Math.abs(swing)*.0025;
+    eatingRig.headPivot.rotation.x=.025*Math.sin(runningState.phase*2);
+   }
+   runningRig.rightShoulder.rotation.x=-armSwing;
+   runningRig.rightElbow.rotation.x=-.32-Math.max(0,Math.sin(runningState.phase+1.05))*.28;
+   runningRig.rightWrist.rotation.x=armSwing*.18;
+  }else{
+   for(const leg of runningRig.legs){leg.hip.rotation.x=THREE.MathUtils.damp(leg.hip.rotation.x,0,5,delta);leg.knee.rotation.x=THREE.MathUtils.damp(leg.knee.rotation.x,0,5,delta);leg.ankle.rotation.x=THREE.MathUtils.damp(leg.ankle.rotation.x,0,5,delta);}
+   for(const pivot of [runningRig.rightShoulder,runningRig.rightElbow,runningRig.rightWrist])pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,0,5,delta);
+   if(eatingRig){
+    for(const pivot of [eatingRig.shoulderPivot,eatingRig.elbowPivot,eatingRig.wristPivot])pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,0,5,delta);
+    eatingRig.headPivot.position.y=THREE.MathUtils.damp(eatingRig.headPivot.position.y,runningRig.headBaseY,5,delta);
+    eatingRig.headPivot.rotation.x=THREE.MathUtils.damp(eatingRig.headPivot.rotation.x,0,5,delta);
+   }
+  }
+ }
+ const heart=document.getElementById('runHeartRate'),breath=document.getElementById('runBreathRate');
+ const now=performance.now();
+ if(now-runningState.lastReadout>220){
+  if(heart)heart.textContent=Math.round(runningState.heartRate);
+  if(breath)breath.textContent=Math.round(runningState.breathRate);
+  runningState.lastReadout=now;
+ }
+}
+
 let heartMotionRig=null,breathingMotionRig=null;
 function boundsCenterForMeshes(list){
  const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
@@ -1327,17 +1469,21 @@ function setupHeartAndBreathingMotion(){
  if(breathingMotionRig)breathingMotionRig.userData.baseY=breathingMotionRig.position.y;
  if(!heartMotionRig)console.warn('Kalp animasyonu için atlas parçaları bulunamadı.');
 }
-function updateBodyMotion(elapsed){
+function updateBodyMotion(elapsed,delta){
+ const heartBpm=runningState.heartRate||72;
  if(heartMotionRig){
-  const phase=(elapsed*1.18)%1;
+  const phase=(elapsed*heartBpm/60)%1;
   const primary=Math.exp(-Math.pow((phase-.13)/.075,2));
   const secondary=.34*Math.exp(-Math.pow((phase-.31)/.065,2));
   const beat=primary+secondary;
-  heartMotionRig.scale.set(1+.027*beat,1+.035*beat,1+.03*beat);
+  const strength=runningState.active?1.18:1;
+  heartMotionRig.scale.set(1+.027*beat*strength,1+.035*beat*strength,1+.03*beat*strength);
  }
  if(breathingMotionRig){
-  const inhale=(1-Math.cos(elapsed*Math.PI*2*.24))*.5;
-  breathingMotionRig.scale.set(1+.004*inhale,1+.002*inhale,1+.006*inhale);
+  const breathHz=(runningState.breathRate||14)/60;
+  const inhale=(1-Math.cos(elapsed*Math.PI*2*breathHz))*.5;
+  const depth=runningState.active?.008:.004;
+  breathingMotionRig.scale.set(1+depth*inhale,1+depth*.5*inhale,1+depth*1.5*inhale);
   breathingMotionRig.position.y=breathingMotionRig.userData.baseY-.0025*inhale;
  }
 }
@@ -1424,7 +1570,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateBodyMotion(clock.elapsedTime);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
@@ -1435,7 +1581,7 @@ try{
  setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');
  loading.classList.add('compact');
  const workers=Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);loaded++;updateProgress(Math.round(loaded/atlas.chunks.length*100));setStatus('Anatomi parçaları yükleniyor: '+loaded+'/'+atlas.chunks.length+' paket');}});
- await Promise.all(workers);setupHeartAndBreathingMotion();setupMandibleAnimation();try{setupEatingRig();}catch(rigError){console.error('Yeme animasyonu eklemleri kurulamadı:',rigError);}updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
+ await Promise.all(workers);setupHeartAndBreathingMotion();setupMandibleAnimation();try{setupEatingRig();}catch(rigError){console.error('Yeme animasyonu eklemleri kurulamadı:',rigError);}try{setupRunningRig();}catch(runRigError){console.error('Koşu eklemleri kurulamadı:',runRigError);}updateVisibility();loading.style.display='none';document.getElementById('selectedCopy').textContent='2.234 ayrı anatomik yapı yüklendi. Bir parçaya tıkla, sistemleri açıp kapat veya parçaları ayır.';
 }catch(error){console.error(error);setStatus('Yükleme tamamlanamadı: '+(error?.message||'Bilinmeyen hata')+' Yenileyerek tekrar deneyebilirsin.');loadpct.textContent='HATA';}
 window.addEventListener('beforeunload',()=>{disposed=true;observer.disconnect();controls.dispose();renderer.dispose();},{once:true});
 }catch(error){
