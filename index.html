@@ -1373,7 +1373,9 @@ function setRunningMode(active){
  const status=document.getElementById('runStatus'),button=document.getElementById('runToggle');
  if(active){
   runningState.previousVisible=new Set(visible);
-  foodRunning=false;foodPaused=false;setEatingPose(0);setJawMotion(0);
+  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;
+  document.getElementById('feedFood').disabled=true;document.getElementById('pauseFood').disabled=true;
+  setEatingPose(0);setJawMotion(0);
   visible.clear();['skeletal','muscular','cardiac','respiratory','connective','arterial','venous','nervous'].forEach(id=>visible.add(id));
   document.querySelectorAll('input[data-system]').forEach(input=>{input.checked=visible.has(input.dataset.system);});
   isolate=false;document.getElementById('isolate').classList.remove('primary');updateVisibility();
@@ -1387,6 +1389,7 @@ function setRunningMode(active){
    updateVisibility();runningState.previousVisible=null;
   }
   button.textContent='Koşuyu başlat';
+  document.getElementById('feedFood').disabled=false;document.getElementById('pauseFood').disabled=true;
   status.textContent='Koşu tamamlandı. Kalp atışı ve solunum dinlenme düzeyine doğru yavaşlıyor.';
  }
 }
