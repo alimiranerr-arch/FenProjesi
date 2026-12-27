@@ -1038,7 +1038,7 @@ function getFoodModelLoader(){
   .catch(error=>{foodModelLoaderPromise=null;throw error;});
  return foodModelLoaderPromise;
 }
-const toiletModelUrl='https://vinish-models.pages.dev/bathroom-fixtures/wall-hung-toilet.glb';
+const toiletModelUrl='./models/assets/wall-hung-toilet.glb';
 async function prepareToiletModel(){
  if(toiletGroup)return toiletGroup;
  const loader=await getFoodModelLoader();
@@ -1461,7 +1461,7 @@ async function setupTreadmill(){
  if(treadmillLoadPromise)return treadmillLoadPromise;
  treadmillLoadPromise=(async()=>{
   const loader=await getFoodModelLoader();
-  const gltf=await loader.loadAsync('https://vinish-models.pages.dev/gym-equipment/treadmill.glb');
+  const gltf=await loader.loadAsync('./models/assets/treadmill-vinish.glb');
   const model=gltf.scene;
   model.name='Vinish treadmill CC BY 4.0';
   model.scale.setScalar(.82);
