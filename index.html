@@ -600,10 +600,21 @@ function setEatingPose(raise){
  const eased=t*t*(3-2*t);
  eatingRig.shoulderPivot.rotation.z=eatingRig.shoulderAngle*eased;
  eatingRig.elbowPivot.rotation.z=eatingRig.elbowAngle*eased;
- eatingRig.headPivot.rotation.set(.11*eased,0,0);
+ // Baş, elin yaklaştığı yöne hafifçe döner ve öne eğilir.
+ eatingRig.headPivot.rotation.set(.105*eased,0,0);
+ // Gözlerin hedefi sabit bir açı değil, hareket eden elin gerçek dünya konumudur.
+ scene.updateMatrixWorld(true);
+ const handWorld=new THREE.Vector3();
+ eatingRig.handAnchor.getWorldPosition(handWorld);
+ const handLocal=eatingRig.headPivot.worldToLocal(handWorld.clone());
+ const headForwardDistance=Math.max(.08,Math.hypot(handLocal.x,handLocal.z));
+ eatingRig.headPivot.rotation.y=THREE.MathUtils.clamp(Math.atan2(handLocal.x,headForwardDistance)*.16,-.07,.07)*eased;
  for(const eyePivot of eatingRig.eyePivots){
-  eyePivot.rotation.x=.12*eased;
-  eyePivot.rotation.y=(eyePivot.userData.side==='left'?-.035:.035)*eased;
+  const direction=handLocal.clone().sub(eyePivot.position);
+  const yaw=Math.atan2(direction.x,Math.max(.001,direction.z));
+  const pitch=Math.atan2(-direction.y,Math.max(.001,Math.hypot(direction.x,direction.z)));
+  eyePivot.rotation.y=THREE.MathUtils.clamp(yaw,-.32,.32)*eased;
+  eyePivot.rotation.x=THREE.MathUtils.clamp(pitch,-.22,.28)*eased;
  }
 }
 
@@ -630,12 +641,50 @@ function anatomyExplanation(part){
   [/vein/,'Toplardamarlar kanı organ ve dokulardan kalbe geri taşır.'],
   [/eye|retina|cornea|iris/,'Gözün bu yapısı görme sürecinin bir parçasıdır; ışığın alınması, odaklanması veya sinirsel sinyale dönüştürülmesine katkıda bulunur.'],
   [/skin/,'Deri, vücudu dış ortamdan koruyan; ısı düzenleme ve dokunma duyusu gibi görevleri bulunan geniş bir organdır.'],
-  [/spinal cord/,'Omurilik, beyin ile vücut arasındaki sinirsel iletişimi taşır ve bazı reflekslerin düzenlenmesinde görev alır.']
+  [/spinal cord/,'Omurilik, beyin ile vücut arasındaki sinirsel iletişimi taşır ve bazı reflekslerin düzenlenmesinde görev alır.'],
+  [/pharynx/,'Yutak, ağız ve burun boşluğunu gırtlak ve yemek borusuna bağlayan geçiş bölgesidir. Yutma ve hava geçişinde görev alır.'],
+  [/larynx/,'Gırtlak, havayı soluk borusuna iletir; ses tellerini barındırarak ses oluşumuna katkı sağlar.'],
+  [/bronch|bronchiole/,'Bronşlar ve bronşçuklar, havayı soluk borusundan akciğerlerin daha küçük hava yollarına dağıtır.'],
+  [/alveol/,'Alveoller, akciğerlerde oksijen ve karbondioksit değişiminin gerçekleştiği küçük hava kesecikleridir.'],
+  [/gallbladder/,'Safra kesesi, karaciğerin ürettiği safrayı depolar ve özellikle yağ içeren besinlerin sindirimine yardımcı olmak üzere ince bağırsağa bırakır.'],
+  [/duodenum/,'Onikiparmak bağırsağı, ince bağırsağın ilk bölümüdür. Mide içeriği burada safra ve pankreas salgılarıyla karışır.'],
+  [/jejunum/,'Boş bağırsak, ince bağırsağın orta bölümüdür ve sindirilmiş besin öğelerinin emiliminde önemli rol oynar.'],
+  [/ileum/,'Kıvrım bağırsağı, ince bağırsağın son bölümüdür; bazı vitaminlerin ve safra tuzlarının emilmesine katkı sağlar.'],
+  [/appendix/,'Apandis, kalın bağırsağın başlangıcına bağlı küçük bir uzantıdır ve bağırsak bağışıklık dokusuyla ilişkilidir.'],
+  [/rectum/,'Rektum, kalın bağırsağın son bölümüdür ve dışkının boşaltılmadan önce geçici olarak tutulmasına yardımcı olur.'],
+  [/ureter/,'Üreter, böbrekte oluşan idrarı idrar kesesine taşıyan kaslı kanaldır.'],
+  [/urethra/,'Üretra, idrarın idrar kesesinden vücut dışına taşındığı kanaldır.'],
+  [/nephron|glomerul/,'Nefron, böbreğin kanı süzme ve idrar oluşturma görevini yerine getiren temel işlevsel birimidir.'],
+  [/femur/,'Uyluk kemiği, vücudun en uzun ve güçlü kemiklerinden biridir; kalça ve diz eklemleri arasında uzanır.'],
+  [/vertebra|spine/,'Omurlar, omurgayı oluşturan kemiklerdir. Omuriliği korur ve gövdenin desteklenmesine yardımcı olur.'],
+  [/rib|costal/,'Kaburgalar göğüs kafesini oluşturur; kalp ve akciğerleri korumaya ve solunum hareketlerine katkı sağlar.'],
+  [/sternum/,'Göğüs kemiği, göğüs kafesinin ön bölümünde bulunur ve birçok kaburganın bağlandığı kemiktir.'],
+  [/clavicle/,'Köprücük kemiği, göğüs kemiği ile kürek kemiği arasında uzanır ve omuz kuşağını destekler.'],
+  [/scapula/,'Kürek kemiği, omuz kuşağının parçasıdır ve kol hareketini sağlayan kaslara tutunma yüzeyi sunar.'],
+  [/humerus/,'Kol kemiği, omuz ile dirsek arasında uzanır ve üst kolun temel kemiğidir.'],
+  [/radius/,'Radius, ön kolun başparmak tarafında bulunan kemiktir; el bileği ve ön kol hareketlerine katılır.'],
+  [/ulna/,'Ulna, ön kolun serçe parmak tarafındaki kemiğidir ve dirsek ekleminin oluşumuna katılır.'],
+  [/patella/,'Diz kapağı, diz ekleminin önünde yer alır ve dizin düzleştirilmesinde görevli kasın kuvvet aktarımını destekler.'],
+  [/tibia/,'Kaval kemiği, alt bacağın iç tarafında yer alır ve vücut ağırlığının taşınmasına önemli katkı sağlar.'],
+  [/fibula/,'Kamış kemiği, alt bacağın dış tarafında uzanır ve ayak bileği ile kasların tutunmasına destek olur.'],
+  [/tendon/,'Tendonlar kasları kemiklere bağlar ve kasılma kuvvetinin iskelete aktarılmasını sağlar.'],
+  [/ligament/,'Bağlar kemikleri eklemlerde birbirine bağlar ve eklemin dengeli kalmasına yardımcı olur.'],
+  [/cartilage/,'Kıkırdak, eklem yüzeylerinde sürtünmeyi azaltan ve bazı yapılara esneklik sağlayan destek dokusudur.'],
+  [/skeletal muscle|muscle/,'Kas dokusu kasılıp gevşeyerek hareket oluşturur. İskelet kasları çoğunlukla kemiklere bağlanır ve istemli hareketi sağlar.'],
+  [/nerve|neuron/,'Sinir ve sinir hücreleri, vücudun farklı bölgeleri arasında elektriksel ve kimyasal sinyallerin iletilmesini sağlar.'],
+  [/cerebellum/,'Beyincik, hareketlerin koordinasyonu, denge ve motor öğrenme süreçlerinde önemli rol oynar.'],
+  [/pituitary/,'Hipofiz bezi, başka hormon bezlerinin faaliyetlerini ve büyüme gibi süreçleri etkileyen hormonlar salgılar.'],
+  [/adrenal/,'Böbrek üstü bezleri, stres yanıtı ve vücudun iç dengesinde görev alan hormonlar üretir.'],
+  [/lymph node/,'Lenf düğümleri, lenf sıvısını süzer ve bağışıklık hücrelerinin mikropları tanımasına yardımcı olur.'],
+  [/aorta/,'Aort, kalpten çıkan kanı vücudun büyük dolaşımına dağıtan ana atardamardır.'],
+  [/capillary/,'Kılcal damarlar, kan ile dokular arasında oksijen, besin ve atık madde alışverişinin gerçekleştiği ince damarlardır.']
  ];
  const match=explanations.find(([pattern])=>pattern.test(name));
  if(match)return match[1];
  const systemName=systems.find(s=>s.id===part.system)?.name||'anatomik';
- return 'Bu yapı '+systemName.toLocaleLowerCase('tr')+' sisteminin bir parçasıdır. Modeldeki anatomik konumunu ve komşu yapılarla ilişkisini inceleyebilirsin. Bu açıklama genel eğitim bilgisidir.';
+ const systemInfo=systemLearning?.[part.system];
+ if(systemInfo)return 'Bu yapı '+systemName.toLocaleLowerCase('tr')+' sistemine dahildir. '+systemInfo.role+' Sistemin temel yapıları: '+systemInfo.parts;
+ return 'Bu anatomik yapı, '+systemName.toLocaleLowerCase('tr')+' sisteminde yer alır. Seçili yapının modeldeki konumunu, komşu yapılarla ilişkisini ve ait olduğu sistemin görevini birlikte inceleyebilirsin. Bu açıklama, atlasın sağladığı ad ve sistem bilgisiyle sınırlıdır.';
 }
 function describe(part){
  const name=translatedName(part.name);
