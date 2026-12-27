@@ -106,7 +106,8 @@ for (const [relativePath, page] of requiredLocalModels) {
         !html.includes("tevy.dev/models/treadmill"),
         page + " does not load mirrored models from third-party URLs");
 }
-\nconst manifestPath = join(root, "models", "atlas.json");
+
+const manifestPath = join(root, "models", "atlas.json");
 check(existsSync(manifestPath), "anatomy manifest exists");
 if (existsSync(manifestPath)) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
