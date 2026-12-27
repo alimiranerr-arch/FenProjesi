@@ -961,8 +961,8 @@ function updateRunSpeed(){
  const mode=runSpeed<=0.2?'Idle':runSpeed<5?'Walk':'Run';
  setRunAction(mode);
  if(activeRunAction){
-  const naturalSpeed=mode==='Walk'?4.2:7.5;
-  activeRunAction.timeScale=mode==='Idle'?1:THREE.MathUtils.clamp(runSpeed/naturalSpeed,.82,1.35);
+  const naturalSpeed=mode==='Walk'?3.5:6.5;
+  activeRunAction.timeScale=mode==='Idle'?1:THREE.MathUtils.clamp(runSpeed/naturalSpeed,.55,1.4);
  }
  if(treadmillBeltMaterial?.map)treadmillBeltMaterial.map.userData.runRate=runSpeed/16;
  setRunStatus(runSpeed<=.2?'Bant durdu; koşucu dinleniyor.':runSpeed<5?'Koşucu yürüyor.':runSpeed<10?'Koşucu koşuyor.':'Koşucu yüksek tempoda koşuyor.');
