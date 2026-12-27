@@ -302,7 +302,9 @@ function applyExplode(){
  for(const mesh of meshes){
   const part=mesh.userData.part;
   if(mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
-  const offset=collisionOffsets.has(mesh)?collisionOffsets.get(mesh):forwardOffsetForPart(part);
+  // Keep the integumentary system assembled: skin is a continuous outer covering,
+  // so its source chunks must not be separated by the general exploded-view layers.
+  const offset=part.system==='integumentary'?0:(collisionOffsets.has(mesh)?collisionOffsets.get(mesh):forwardOffsetForPart(part));
   mesh.position.copy(explodeForward).multiplyScalar(offset);
   if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
  }
