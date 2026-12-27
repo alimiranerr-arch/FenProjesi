@@ -335,6 +335,12 @@ function materialForPart(part){
  return organMaterials.get(color);
 }
 const highlight=new THREE.MeshStandardMaterial({color:'#f5d76e',emissive:'#59430a',roughness:.42,side:THREE.DoubleSide});
+// Göz katmanları, duyu sistemi mavisinden ayrılarak anatomik olarak okunaklı renklendirilir.
+const eyeScleraMaterial=new THREE.MeshStandardMaterial({color:'#f4f1e8',roughness:.3,side:THREE.DoubleSide});
+const eyeIrisMaterial=new THREE.MeshStandardMaterial({color:'#39758b',roughness:.32,metalness:.02,side:THREE.DoubleSide});
+const eyeCorneaMaterial=new THREE.MeshPhysicalMaterial({color:'#c9edf4',roughness:.12,transmission:.18,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false});
+const eyeLensMaterial=new THREE.MeshStandardMaterial({color:'#d9e9d9',roughness:.18,transparent:true,opacity:.62,side:THREE.DoubleSide});
+const eyePupilMaterial=new THREE.MeshStandardMaterial({color:'#101820',roughness:.18,side:THREE.DoubleSide});
 function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
@@ -672,11 +678,23 @@ function setupEatingRig(){
    if(mesh.parent)mesh.parent.remove(mesh);
    mesh.position.copy(localPosition);
    mesh.userData.motionRigged=true;
+   if(/sclera/i.test(name)){mesh.material=eyeScleraMaterial;mesh.userData.baseMaterial=eyeScleraMaterial;}
+   else if(/iris/i.test(name)){mesh.material=eyeIrisMaterial;mesh.userData.baseMaterial=eyeIrisMaterial;}
+   else if(/cornea/i.test(name)){mesh.material=eyeCorneaMaterial;mesh.userData.baseMaterial=eyeCorneaMaterial;}
+   else if(/lens/i.test(name)){mesh.material=eyeLensMaterial;mesh.userData.baseMaterial=eyeLensMaterial;}
+   else if(/tarsal plate.*eyelid/i.test(name)){mesh.material=skin.material;mesh.userData.baseMaterial=skin.material;}
    eyePivot.add(mesh);
    eyeMeshes.add(mesh);
    if(/tarsal plate.*upper eyelid/i.test(name))eyePivot.userData.eyelids.push({mesh,restY:localPosition.y,direction:-1,travel:.013});
    else if(/tarsal plate.*lower eyelid/i.test(name))eyePivot.userData.eyelids.push({mesh,restY:localPosition.y,direction:1,travel:.009});
   }
+  // Atlas irisinin önüne belirgin bir göz bebeği ekle; böylece gözün baktığı yön seçilebilir.
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.0027,18,12),eyePupilMaterial);
+  pupil.name=side+' eye pupil';
+  pupil.position.set(0,0,.0065);
+  pupil.userData.motionRigged=true;
+  eyePivot.add(pupil);
+  eyeMeshes.add(pupil);
   eyePivots.push(eyePivot);
  }
 
