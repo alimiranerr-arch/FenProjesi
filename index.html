@@ -47,6 +47,10 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 .range-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c6d9e0}.range-row output{color:#83e4ed;font-weight:800}input[type=range]{width:100%;accent-color:#64dbe7;margin:10px 0 0}
 #results{display:grid;gap:5px;max-height:180px;overflow:auto;margin-top:8px}.result{border:1px solid #263f4e;background:#0b1b27;border-radius:8px;padding:8px 9px;text-align:left;color:#dcebf0;font-size:11px;cursor:pointer}.result:hover{border-color:#65dce8}
 #selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
+.heal-row{display:flex;align-items:center;gap:9px;margin-top:12px}
+#healSelected{border:1px solid #438b78;background:#123c36;color:#c8fff0;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:800;cursor:pointer}
+#healSelected:disabled{opacity:.45;cursor:not-allowed}
+#healStatus{font-size:10px;color:#91d9c4;line-height:1.4}
 .license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
 .donation-note{margin:10px 0 0;padding:10px;border:1px solid #477084;border-radius:9px;background:#0a202c;color:#c5d9e0;font-size:11px;line-height:1.55}.donation-note strong{display:block;color:#8fe4eb;margin-bottom:4px}
 
@@ -136,7 +140,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 
 <section class="card" id="systemExplorer"><h2>Etkileşimli vücut sistemleri</h2><p class="muted">Bir sisteme dokun: görevini, temel yapılarını ve nasıl çalıştığını öğren. Aynı anda 3D modelde o sistemin katmanları gösterilir.</p><div class="system-nav" id="systemNav"></div><div class="system-learning" id="systemLearning" aria-live="polite"><div class="system-learning-kicker">SİSTEMİ KEŞFET</div><h3 id="systemLearnTitle">Bir sistem seç</h3><p id="systemLearnRole">Yukarıdaki butonlardan birine basarak öğrenmeye başla.</p><div class="system-learning-subtitle">TEMEL YAPILAR</div><p id="systemLearnParts">Seçtiğin sistemin organları burada listelenecek.</p><div class="system-learning-subtitle">NASIL ÇALIŞIR?</div><p id="systemLearnHow">Sistemin çalışma özeti burada gösterilecek.</p><button class="btn primary" id="systemShowBody" type="button">Tüm vücudu göster</button></div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
-<section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
+<section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div><div class="heal-row"><button id="healSelected" type="button" disabled>İyileştir</button><span id="healStatus" aria-live="polite">Önce bir yapı seç.</span></div></section>
 <section class="card" id="donationCard">
 <h2>Projeye destek</h2>
 <p class="muted">Bu eğitim projesinin geliştirilmesine destek olmak istersen bağış ekranını inceleyebilirsin. Destek olmak tamamen isteğe bağlıdır.</p>
@@ -303,6 +307,9 @@ const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.m
 let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
 let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),mandibleRestPosition=new THREE.Vector3(),foodBaseScale=.105;
 let eatingRig=null;
+const healingMaterial=new THREE.MeshStandardMaterial({color:'#a8f2ce',emissive:'#1c7652',emissiveIntensity:.55,roughness:.45,side:THREE.DoubleSide});
+let healingTimer=0;
+const eyeInteraction={clicks:[],forcedCloseUntil:0,blinkStart:-1,nextBlink:2.1};
 for(const s of systems){materials.set(s.id,new THREE.MeshStandardMaterial({color:s.color,roughness:.58,metalness:.04,side:THREE.DoubleSide}));bySystem.set(s.id,[]);}
 const organPalette=[
  [/\b(heart|myocardium|ventricle|atrium)\b/i,0xc93645],
@@ -653,6 +660,7 @@ function setupEatingRig(){
   const eyeCenter=new THREE.Vector3(side==='left'?.03:-.03,1.596,.06);
   const eyePivot=new THREE.Group();
   eyePivot.userData.side=side;
+  eyePivot.userData.eyelids=[];
   eyePivot.position.copy(eyeCenter).sub(headPivot.position);
   // Bring the atlas eye structures slightly in front of the outer facial skin.
   eyePivot.position.z+=.025;
@@ -666,6 +674,8 @@ function setupEatingRig(){
    mesh.userData.motionRigged=true;
    eyePivot.add(mesh);
    eyeMeshes.add(mesh);
+   if(/tarsal plate.*upper eyelid/i.test(name))eyePivot.userData.eyelids.push({mesh,restY:localPosition.y,direction:-1,travel:.013});
+   else if(/tarsal plate.*lower eyelid/i.test(name))eyePivot.userData.eyelids.push({mesh,restY:localPosition.y,direction:1,travel:.009});
   }
   eyePivots.push(eyePivot);
  }
@@ -757,6 +767,37 @@ function setEatingPose(raise){
  eatingRig.updateSkinArmPose?.();
 }
 
+function triggerEyeResponse(){
+ if(!eatingRig?.eyePivots?.length)return;
+ const now=clock.elapsedTime;
+ eyeInteraction.clicks=eyeInteraction.clicks.filter(time=>now-time<2.2);
+ eyeInteraction.clicks.push(now);
+ eyeInteraction.blinkStart=now;
+ if(eyeInteraction.clicks.length>=3){
+  eyeInteraction.forcedCloseUntil=now+2.8;
+  eyeInteraction.clicks=[];
+  const status=document.getElementById('healStatus');
+  if(status)status.textContent='Gözler kısa süre dinleniyor. İyileştir ile normale döndürebilirsin.';
+ }
+}
+function updateEyeAnimation(elapsed){
+ if(!eatingRig?.eyePivots?.length)return;
+ if(elapsed>=eyeInteraction.nextBlink){
+  eyeInteraction.blinkStart=elapsed;
+  eyeInteraction.nextBlink=elapsed+2.4+Math.random()*3.2;
+ }
+ let close=0;
+ if(elapsed<eyeInteraction.forcedCloseUntil)close=1;
+ else if(eyeInteraction.blinkStart>=0){
+  const t=(elapsed-eyeInteraction.blinkStart)/.16;
+  if(t>=0&&t<=1)close=Math.sin(Math.PI*t);
+ }
+ for(const pivot of eatingRig.eyePivots){
+  for(const lid of pivot.userData.eyelids||[]){
+   lid.mesh.position.y=lid.restY+lid.direction*lid.travel*close;
+  }
+ }
+}
 function anatomyExplanation(part){
  const name=part.name.toLocaleLowerCase('en');
  const explanations=[
@@ -841,6 +882,10 @@ function describe(part){
 function selectPart(mesh){
  if(selected&&selected!==mesh)selected.material=selected.userData.baseMaterial;
  selected=mesh||null;
+ const healButton=document.getElementById('healSelected');
+ if(healButton)healButton.disabled=!selected;
+ const healStatus=document.getElementById('healStatus');
+ if(healStatus)healStatus.textContent=selected?'Seçili yapı için iyileştirme hazır.':'Önce bir yapı seç.';
  if(selected){selected.material=highlight;describe(selected.userData.part);}
  else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya sağ tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';document.getElementById('organInfoPanel').hidden=true;}
  updateVisibility();
@@ -1287,7 +1332,12 @@ function selectAtCanvasPoint(e){
  pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
  raycaster.setFromCamera(pointer,camera);
  const hits=raycaster.intersectObjects(meshes,false);
- if(hits.length)selectPart(hits[0].object);
+ if(hits.length){
+  const hit=hits[0].object;
+  const name=hit.userData.part?.name||'';
+  if(/eyeball|cornea|iris|sclera|eyelid|retina|lens|anterior chamber/i.test(name))triggerEyeResponse();
+  selectPart(hit);
+ }
 }
 canvas.addEventListener('pointerup',e=>{
  if(e.button!==0||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down=null;return;}
@@ -1304,6 +1354,21 @@ document.getElementById('reset').addEventListener('click',()=>{controls.target.s
 document.getElementById('isolate').addEventListener('click',()=>{if(!selected)return;isolate=!isolate;document.getElementById('isolate').classList.toggle('primary',isolate);updateVisibility();});
 document.getElementById('explode').addEventListener('input',e=>{explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
 document.getElementById('search').addEventListener('input',e=>renderResults(e.target.value));
+document.getElementById('healSelected').addEventListener('click',()=>{
+ if(!selected)return;
+ if(healingTimer)clearTimeout(healingTimer);
+ if(/eyeball|cornea|iris|sclera|eyelid|retina|lens|anterior chamber/i.test(selected.userData.part?.name||'')){
+  eyeInteraction.clicks=[];eyeInteraction.forcedCloseUntil=0;eyeInteraction.blinkStart=-1;eyeInteraction.nextBlink=clock.elapsedTime+1.8;
+  for(const pivot of eatingRig?.eyePivots||[])for(const lid of pivot.userData.eyelids||[])lid.mesh.position.y=lid.restY;
+ }
+ selected.material=healingMaterial;
+ document.getElementById('healStatus').textContent='Seçili bölge normale döndürülüyor…';
+ healingTimer=window.setTimeout(()=>{
+  if(selected)selected.material=highlight;
+  document.getElementById('healStatus').textContent='İyileştirme tamamlandı.';
+  healingTimer=0;
+ },1100);
+});
 createSystemsUI();
 function renderSystemExplorer(){
  const nav=document.getElementById('systemNav');
@@ -1340,7 +1405,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateBodyMotion(clock.elapsedTime);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateBodyMotion(clock.elapsedTime);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
