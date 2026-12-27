@@ -833,7 +833,7 @@ loadAnatomyModel().then(async gltf=>{
  // Measure the imported scene itself before fitting it to the atlas lung position.
  try{
   const lungSources=[
-   'https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download'
+   './models/assets/lungs-with-trachea.glb'
   ];
   let lungGltf=null,lastLungError=null;
   for(const sourceUrl of lungSources){
@@ -943,8 +943,8 @@ const runStatus=document.querySelector('#runStatus');
 const runFatigueBar=document.querySelector('#runFatigueBar');
 const runFatigueText=document.querySelector('#runFatigueText');
 const runStageLabel=document.querySelector('#runStageLabel');
-const treadmillUrl='https://tevy.dev/models/treadmill/v1/lod0.glb';
-const runnerUrl='https://models.vinish.dev/animations/mannequin-man.glb';
+const treadmillUrl='./models/assets/treadmill-tevy.glb';
+const runnerUrl='./models/assets/mannequin-man.glb';
 let treadmillLoading=false;
 function setRunStatus(message){runStatus.textContent=message}
 function setRunAction(name){
@@ -1328,7 +1328,7 @@ if(canvas){
  const title=document.getElementById('respiratoryModelTitle');
  const buttons=[...document.querySelectorAll('[data-respiratory-model]')];
  const assets={
-  bronchi:{title:'Innerscene · Akciğerler ve soluk borusu',url:'https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download'},
+  bronchi:{title:'Innerscene · Akciğerler ve soluk borusu',url:'./models/assets/lungs-with-trachea.glb'},
   lungCutaway:{title:'Akciğer dış yapısı, bronşlar ve damarların kesiti',url:'https://cdn.mint.gg/owned-artifacts/51b83bf5e8701203a25ad6ec10fd5aeb02b34f8772903e92d3bae2b3bed06805'},
   alveoli:{title:'Alveol kesecikleri ve çevresindeki kılcal damarlar',url:'https://cdn.mint.gg/owned-artifacts/0214f85b4ed77f98d2e0402961350d946816caaf8a4f3f67fba4a490c882a5e5'},
   inhale:{title:'Nefes alma: diyafram aşağı iner',url:'https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download'},
