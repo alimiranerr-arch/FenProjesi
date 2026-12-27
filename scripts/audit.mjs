@@ -39,7 +39,7 @@ function parseScripts(page, html) {
       input: body,
       encoding: "utf8",
     });
-    const detail = result.status === 0 ? "" : " (" + (result.stderr || result.stdout).trim().split("\n")[0] + ")";
+    const detail = result.status === 0 ? "" : " (" + (result.stderr || result.stdout).trim().split("\n").slice(0, 4).join(" | ") + ")";
     check(result.status === 0, page + ": inline script syntax " + scriptIndex + detail);
     scriptIndex += 1;
   }

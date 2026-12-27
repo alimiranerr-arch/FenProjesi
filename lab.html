@@ -1321,6 +1321,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
+(()=>{
 const canvas=document.getElementById('respiratoryCanvas');
 if(canvas){
  const status=document.getElementById('respiratoryStatus');
@@ -1469,5 +1470,6 @@ if(canvas){
  nav?.addEventListener('click',()=>requestAnimationFrame(resize));
  window.addEventListener('beforeunload',()=>{cancelAnimationFrame(frameRequest);observer.disconnect();controls.dispose();renderer.dispose()},{once:true});
 }
+})();
 </script>
 </body></html>
