@@ -29,10 +29,22 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
 .license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
 @media(max-width:850px){body{overflow:auto}header{height:60px;padding:0 12px}.brand p{display:none}main{height:auto;min-height:calc(100dvh - 60px);grid-template-columns:1fr;padding:9px}.stage{height:62vh;min-height:420px}.sidebar{overflow:visible}.systems{grid-template-columns:repeat(3,1fr)}}
+
+/* Smartboard / touch-screen compatibility */
+#view,#stage canvas{touch-action:none;-webkit-user-select:none;user-select:none}
+.header-links{display:flex;align-items:center;gap:8px;flex:none}
+@media (pointer:coarse),(hover:none){
+ button,a,.btn,.home{touch-action:manipulation}
+ button,.btn,.home{min-height:44px}
+ input,select,textarea{min-height:44px;font-size:16px}
+ .sidebar{overscroll-behavior:contain}
+}
+@media(max-width:560px){.header-links{gap:5px}.header-links .home{padding:7px 8px;font-size:10px;white-space:nowrap}}
+
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>2.234 seçilebilir anatomik yapı · BodyParts3D</p></div></div><a class="home" href="./index.html">← Ana sayfa</a></header>
+<header><div class="brand"><div class="mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>2.234 seçilebilir anatomik yapı · BodyParts3D</p></div></div><nav class="header-links" aria-label="Proje bağlantıları"><a class="home" href="./index.html">← Ana sayfa</a><a class="home" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></header>
 <main>
 <section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Yapıya tıkla: incele</div><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
@@ -40,7 +52,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
-<section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
+<section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener noreferrer">Anatomi motorunun kaynak projesi</a>. Bu web projesi GitHub üzerinde geliştirilmektedir: <a href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">FenProjesi GitHub deposu ↗</a>.</div></section>
 </aside>
 </main>
 <script type="module">
@@ -129,9 +141,20 @@ function decodePayload(payload,expected){
  return Promise.resolve(payload);
 }
 async function loadChunk(index){
- const chunk=atlas.chunks[index],response=await fetch(chunk.gzip||chunk.url);
- if(!response.ok)throw new Error('Model paketi indirilemedi ('+(index+1)+'/'+atlas.chunks.length+').');
- const payload=await response.arrayBuffer(),buffer=await decodePayload(payload,chunk.bytes);
+ const chunk=atlas.chunks[index];
+ let buffer=null,lastError=null;
+ // Gzip desteklenmiyorsa veya CDN gzip cevabı vermezse düz paketi dene.
+ for(const url of [...new Set([chunk.gzip,chunk.url].filter(Boolean))]){
+  try{
+   const response=await fetch(url);
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const payload=await response.arrayBuffer();
+   if(url===chunk.url&&payload.byteLength!==chunk.bytes)throw new Error('Model paketi boyutu beklenenden farklı.');
+   buffer=await decodePayload(payload,chunk.bytes);
+   break;
+  }catch(error){lastError=error;}
+ }
+ if(!buffer)throw new Error('Model paketi indirilemedi ('+(index+1)+'/'+atlas.chunks.length+'): '+(lastError?.message||'Bilinmeyen hata'));
  const list=atlas.parts.filter(p=>p.chunk===index);
  for(const p of list){
   const g=new THREE.BufferGeometry();
@@ -145,7 +168,7 @@ async function loadChunk(index){
  }
 }
 function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-const observer=new ResizeObserver(resize);observer.observe(stage);resize();
+const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};observer.observe(stage);resize();
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
 canvas.addEventListener('pointerup',e=>{
  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down=null;return;}
