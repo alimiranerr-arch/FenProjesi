@@ -14,7 +14,7 @@ https://github.com/alimiranerr-arch/FenProjesi
 - Sindirim sistemi: yemek borusu, mide, bağırsaklar ve karaciğer
 - Nefes alıp verme ve etkileşimli organ inceleme kontrolleri
 - Sistemleri ayrı ayrı inceleme kontrolleri
-- Dokunmatik ekran ve akıllı tahta için sürükleme/yakınlaştırma etkileşimleri\n- Koşu bandı, koşucu, tuvalet ve akciğer GLB modelleri aynı kaynak deposundan sunulur
+- Dokunmatik ekran ve akıllı tahta için sürükleme/yakınlaştırma etkileşimleri\n- Koşu bandı, koşucu, tuvalet ve solunum GLB modelleri aynı kaynak deposundan sunulur
 
 ## Çalıştırma
 
