@@ -48,6 +48,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 #results{display:grid;gap:5px;max-height:180px;overflow:auto;margin-top:8px}.result{border:1px solid #263f4e;background:#0b1b27;border-radius:8px;padding:8px 9px;text-align:left;color:#dcebf0;font-size:11px;cursor:pointer}.result:hover{border-color:#65dce8}
 #selectedName{font-size:17px;font-weight:800;margin:0 0 6px}#selectedMeta{font-size:10px;color:#78dbe6;margin-bottom:8px}#selectedCopy{font-size:11px;color:#b7cbd4;line-height:1.6}
 .license{font-size:9px;color:#7893a1;line-height:1.5}.license a{color:#9ccbd5}
+.donation-note{margin:10px 0 0;padding:10px;border:1px solid #477084;border-radius:9px;background:#0a202c;color:#c5d9e0;font-size:11px;line-height:1.55}.donation-note strong{display:block;color:#8fe4eb;margin-bottom:4px}
 @media(max-width:850px){body{overflow:auto}header{height:60px;padding:0 12px}.brand p{display:none}main{height:auto;min-height:calc(100dvh - 60px);grid-template-columns:1fr;padding:9px}#stage{height:62vh;min-height:420px}.sidebar{overflow:visible}.systems{grid-template-columns:repeat(3,1fr)}}
 
 /* Text-based system navigation */
@@ -103,6 +104,12 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
+<section class="card" id="donationCard">
+<h2>Projeye destek</h2>
+<p class="muted">Bu eğitim projesinin geliştirilmesine destek olmak istersen bağış bilgilerini inceleyebilirsin. Destek olmak tamamen isteğe bağlıdır.</p>
+<button class="btn primary" id="donationContinue" type="button">Bağış adımına geç</button>
+<p class="donation-note" id="donationReminder" hidden><strong>Düşünmeniz yeterli.</strong> Bağış yapmak zorunda değilsin. Bu sayfa kart numarası, son kullanma tarihi veya güvenlik kodu istemez ve ödeme almaz.</p>
+</section>
 <section class="card"><div class="license">Model verisi: BodyParts3D 4.0, Database Center for Life Science. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Görüntüleyici kaynak kodu: Human Atlas, MIT lisansı. Eğitim amaçlıdır; klinik değerlendirme aracı değildir. <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">Kaynak proje</a>.</div></section>
 </aside>
 </main>
@@ -168,6 +175,16 @@ const systems=[
 {id:'integumentary',name:'Vücut yüzeyi',color:'#ba9b7d'},
 {id:'connective',name:'Bağ dokusu',color:'#aec3bb'}
 ];
+const donationCard=document.getElementById('donationCard');
+const donationContinue=document.getElementById('donationContinue');
+const donationReminder=document.getElementById('donationReminder');
+const donationSeenKey='fenprojesi_donation_notice_seen_v1';
+try{if(localStorage.getItem(donationSeenKey)==='1'&&donationCard)donationCard.hidden=true;}catch(error){console.warn('Bağış bölümü tercihi bu tarayıcıda saklanamadı.',error);}
+donationContinue?.addEventListener('click',()=>{
+ if(donationReminder)donationReminder.hidden=false;
+ if(donationContinue)donationContinue.hidden=true;
+ try{localStorage.setItem(donationSeenKey,'1');}catch(error){console.warn('Bağış bölümü tercihi kaydedilemedi.',error);}
+});
 const stage=document.getElementById('stage'),canvas=document.getElementById('view');
 const loading=document.getElementById('loading'),progress=document.getElementById('progress'),loadpct=document.getElementById('loadpct'),loadcopy=document.getElementById('loadcopy');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
