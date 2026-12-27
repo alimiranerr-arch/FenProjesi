@@ -55,6 +55,13 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 .system-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .system-nav button{min-height:42px;padding:8px;border:1px solid #294657;border-radius:10px;background:#07131d;color:#dcebf0;font-size:11px;font-weight:800;cursor:pointer}
 .system-nav button:hover,.system-nav button.active{border-color:var(--cyan);background:#123448;box-shadow:0 0 0 1px #69dce855}
+.system-learning{margin-top:10px;padding:12px;border:1px solid #315264;border-radius:11px;background:linear-gradient(145deg,#102b3a,#091923)}
+.system-learning-kicker{font-size:9px;letter-spacing:1.5px;font-weight:900;color:#72dce7}
+.system-learning h3{font-size:16px;margin:7px 0;color:#f0fbff}
+.system-learning p{font-size:11px;line-height:1.65;color:#c1d4dc;margin:6px 0 12px}
+.system-learning-subtitle{font-size:9px;letter-spacing:1.2px;font-weight:900;color:#86dce5;margin-top:12px}
+.system-nav button{font-size:10px}
+
 #stage{background:radial-gradient(ellipse at 50% 42%,#183548,#07131d 76%)}
 @media(max-width:850px){#stage{height:62vh;min-height:420px}}
 
@@ -96,12 +103,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
 </section><section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
-<section class="card"><h2>Sistem gezinme</h2><p class="muted">Bir görünüm seçerek 3D modelde ilgili anatomik sistemi göster.</p><div class="system-nav">
-<button type="button" data-view="body" aria-label="Tüm vücut">VÜCUT</button>
-<button type="button" data-view="respiratory" aria-label="Solunum sistemi">SOLUNUM</button>
-<button type="button" data-view="digestive" aria-label="Sindirim sistemi">SİNDİRİM</button>
-<button type="button" data-view="integumentary" aria-label="Deri sistemi">DERİ</button>
-</div></section>
+<section class="card" id="systemExplorer"><h2>Etkileşimli vücut sistemleri</h2><p class="muted">Bir sisteme dokun: görevini, temel yapılarını ve nasıl çalıştığını öğren. Aynı anda 3D modelde o sistemin katmanları gösterilir.</p><div class="system-nav" id="systemNav"></div><div class="system-learning" id="systemLearning" aria-live="polite"><div class="system-learning-kicker">SİSTEMİ KEŞFET</div><h3 id="systemLearnTitle">Bir sistem seç</h3><p id="systemLearnRole">Yukarıdaki butonlardan birine basarak öğrenmeye başla.</p><div class="system-learning-subtitle">TEMEL YAPILAR</div><p id="systemLearnParts">Seçtiğin sistemin organları burada listelenecek.</p><div class="system-learning-subtitle">NASIL ÇALIŞIR?</div><p id="systemLearnHow">Sistemin çalışma özeti burada gösterilecek.</p><button class="btn primary" id="systemShowBody" type="button">Tüm vücudu göster</button></div></section>
 <section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div></section>
 <section class="card" id="donationCard">
@@ -175,6 +177,23 @@ const systems=[
 {id:'integumentary',name:'Vücut yüzeyi',color:'#ba9b7d'},
 {id:'connective',name:'Bağ dokusu',color:'#aec3bb'}
 ];
+const systemLearning={
+skeletal:{role:'Vücuda destek ve şekil verir. İç organların bir bölümünü korur ve kaslarla birlikte hareket etmeyi sağlar.',parts:'Kemikler, eklemler, kıkırdaklar ve bağlar.',how:'Kaslar kasıldığında kemiklere tendonlar aracılığıyla kuvvet uygular. Eklemler kemiklerin kontrollü biçimde hareket etmesine izin verir.'},
+muscular:{role:'Vücudun hareket etmesini sağlar; duruşun korunmasına ve ısı üretimine katkıda bulunur.',parts:'İskelet kasları, düz kaslar ve kalp kası.',how:'Kas hücreleri sinirsel veya kimyasal uyarılara yanıt vererek kasılır ve gevşer. İskelet kasları kemikleri hareket ettirir.'},
+cardiac:{role:'Kalp, kanı akciğerlere ve vücudun geri kalanına pompalayan kaslı organdır.',parts:'Kalp odacıkları, kalp kapakçıkları ve kalp kası.',how:'Kalbin odacıkları düzenli kasılıp gevşer. Kapakçıklar kanın doğru yönde ilerlemesine yardımcı olur.'},
+sensory:{role:'Çevreden ve vücudun içinden gelen bilgilerin algılanmasını sağlar.',parts:'Gözler, kulaklar, burun, dil ve derideki duyu alıcıları.',how:'Duyu alıcıları ışık, ses, kimyasal maddeler, basınç ve sıcaklık gibi uyaranları sinir sinyallerine dönüştürür.'},
+arterial:{role:'Kanı kalpten organlara ve dokulara taşıyan damar sistemidir.',parts:'Aort ve vücudun farklı bölgelerine uzanan atardamarlar ile küçük atardamarlar.',how:'Kalbin pompaladığı kan, atardamarlar boyunca ilerleyerek dokulara oksijen ve besin taşınmasına katkı sağlar.'},
+venous:{role:'Kanı dokulardan kalbe geri taşıyan damar sistemidir.',parts:'Toplardamarlar, küçük toplardamarlar ve bazı damarlardaki kapakçıklar.',how:'Doku kılcallarından toplanan kan toplardamarlara geçer. Kas hareketleri ve damar kapakçıkları kanın kalbe dönüşünü destekler.'},
+nervous:{role:'Vücudun algılama, düşünme, hareket ve organlar arasındaki iletişim süreçlerini koordine eder.',parts:'Beyin, beyincik, omurilik, sinirler ve sinir hücreleri.',how:'Nöronlar elektriksel ve kimyasal sinyaller iletir. Beyin ve omurilik bilgileri işler, sinirler vücudun farklı bölgeleriyle iletişim kurar.'},
+respiratory:{role:'Hava ile kan arasında oksijen ve karbondioksit alışverişini gerçekleştirir.',parts:'Burun boşluğu, yutak, gırtlak, soluk borusu, bronşlar, akciğerler ve diyafram.',how:'Nefes alırken hava akciğerlere ulaşır. Akciğerlerdeki alveollerde oksijen kana geçer, karbondioksit kandan havaya geçerek nefesle dışarı atılır.'},
+digestive:{role:'Besinleri parçalar, yararlı maddelerin emilmesini sağlar ve sindirilemeyen atıkları uzaklaştırmaya hazırlar.',parts:'Ağız, yutak, yemek borusu, mide, ince bağırsak, kalın bağırsak, karaciğer, pankreas ve safra kesesi.',how:'Besinler mekanik ve kimyasal sindirimle küçük moleküllere ayrılır. Besin öğelerinin büyük bölümü ince bağırsakta emilir; suyun bir bölümü kalın bağırsakta emilir.'},
+urinary:{role:'Kandaki atık maddelerin ve fazla suyun uzaklaştırılmasına, sıvı ve tuz dengesinin düzenlenmesine yardımcı olur.',parts:'Böbrekler, üreterler, idrar kesesi ve üretra.',how:'Böbrekler kanı süzer ve idrarı oluşturur. İdrar üreterlerle idrar kesesine taşınır ve üretra yoluyla vücuttan atılır.'},
+lymphatic:{role:'Doku sıvısının dolaşıma geri kazandırılmasına ve bağışıklık savunmasına katkı sağlar.',parts:'Lenf damarları, lenf düğümleri, dalak ve timus gibi yapılar.',how:'Lenf sıvısı damarlar boyunca taşınır. Lenf düğümleri bu sıvıyı süzer ve bağışıklık hücrelerinin yanıt vermesine yardımcı olur.'},
+endocrine:{role:'Hormonlar aracılığıyla büyüme, enerji kullanımı, stres yanıtı ve diğer vücut süreçlerini düzenler.',parts:'Hipofiz, tiroit, paratiroit, böbrek üstü bezleri, pankreasın hormon üreten bölümleri ve eşey bezleri.',how:'Bezler hormonları kana bırakır. Hormonlar hedef hücrelere ulaşarak onların faaliyetlerini düzenler.'},
+reproductive:{role:'Üreme hücrelerinin üretilmesini ve insan üremesiyle ilgili süreçleri destekler.',parts:'Kadın ve erkek üreme sistemlerinin organları ve yardımcı yapıları.',how:'Üreme sistemleri üreme hücrelerinin oluşumu, taşınması ve üremeyle ilgili hormonların salgılanmasında görev alır.'},
+integumentary:{role:'Vücudu dış ortamdan korur; sıcaklık düzenlenmesine ve dokunma duyusuna katkıda bulunur.',parts:'Deri, saç/kıl, tırnak, ter bezleri ve yağ bezleri.',how:'Deri fiziksel bir bariyer oluşturur. Terleme ve deri damarlarının genişleyip daralması vücut sıcaklığının düzenlenmesine yardımcı olur.'},
+connective:{role:'Dokuları ve organları birbirine bağlar, destekler ve bazı yapıları korur.',parts:'Bağ dokusu, yağ dokusu, kıkırdak, kemik ve kan.',how:'Bağ dokusu hücreleri ve hücreler arası matriksi sayesinde organları destekler, kuvvetleri dağıtır ve dokuların bir arada kalmasına yardımcı olur.'}
+};
 const donationCard=document.getElementById('donationCard');
 const donationContinue=document.getElementById('donationContinue');
 const donationReminder=document.getElementById('donationReminder');
@@ -1026,21 +1045,39 @@ document.getElementById('isolate').addEventListener('click',()=>{if(!selected)re
 document.getElementById('explode').addEventListener('input',e=>{explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
 document.getElementById('search').addEventListener('input',e=>renderResults(e.target.value));
 createSystemsUI();
-document.querySelectorAll('.system-nav button').forEach(button=>{
- button.addEventListener('click',()=>{
-  const view=button.dataset.view;
-  visible.clear();
-  if(view==='body'){systems.forEach(system=>visible.add(system.id));}
-  else{visible.add(view);}
-  document.querySelectorAll('input[data-system]').forEach(input=>{input.checked=visible.has(input.dataset.system);});
-  document.querySelectorAll('.system-nav button').forEach(item=>item.classList.toggle('active',item===button));
-  isolate=false;document.getElementById('isolate').classList.remove('primary');
-  selectPart(null);
-  updateVisibility();
-  if(view==='body'){controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);}
-  controls.update();
+function renderSystemExplorer(){
+ const nav=document.getElementById('systemNav');
+ systems.forEach(system=>{
+  const button=document.createElement('button');button.type='button';button.textContent=system.name.toLocaleUpperCase('tr-TR');button.dataset.systemView=system.id;
+  button.addEventListener('click',()=>showSystemExplorer(system.id));
+  nav.append(button);
  });
-});
+ document.getElementById('systemShowBody').addEventListener('click',()=>{
+  visible.clear();systems.forEach(system=>visible.add(system.id));
+  document.querySelectorAll('input[data-system]').forEach(input=>input.checked=true);
+  document.querySelectorAll('#systemNav button').forEach(button=>button.classList.remove('active'));
+  isolate=false;document.getElementById('isolate').classList.remove('primary');selectPart(null);updateVisibility();
+  controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();
+  document.getElementById('systemLearnTitle').textContent='Tüm vücut';
+  document.getElementById('systemLearnRole').textContent='Bütün anatomik sistemler birlikte görüntüleniyor.';
+  document.getElementById('systemLearnParts').textContent='15 anatomik sistem ve bunların 2.234 seçilebilir yapısı.';
+  document.getElementById('systemLearnHow').textContent='Sistemler birlikte çalışarak vücudun yaşamsal işlevlerini sürdürür. Ayrıntılı incelemek için yukarıdan tek bir sistem seç.';
+ });
+}
+function showSystemExplorer(id){
+ const system=systems.find(item=>item.id===id);if(!system)return;
+ const info=systemLearning[id];
+ visible.clear();visible.add(id);
+ document.querySelectorAll('input[data-system]').forEach(input=>{input.checked=input.dataset.system===id;});
+ document.querySelectorAll('#systemNav button').forEach(button=>button.classList.toggle('active',button.dataset.systemView===id));
+ isolate=false;document.getElementById('isolate').classList.remove('primary');selectPart(null);updateVisibility();
+ document.getElementById('systemLearnTitle').textContent=system.name+' sistemi';
+ document.getElementById('systemLearnRole').textContent=info.role;
+ document.getElementById('systemLearnParts').textContent=info.parts;
+ document.getElementById('systemLearnHow').textContent=info.how;
+ controls.target.set(0,.84,0);controls.update();
+}
+renderSystemExplorer();
 
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
