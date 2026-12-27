@@ -1,7 +1,8 @@
 const assets = [
   { name: "Three.js main viewer 0.159", url: "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js" },
   { name: "Three.js learning lab 0.186", url: "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" },
-  { name: "Treadmill GLB", url: "https://vinish-models.pages.dev/gym-equipment/treadmill.glb" },
+  { name: "Main viewer treadmill GLB", url: "https://vinish-models.pages.dev/gym-equipment/treadmill.glb" },
+  { name: "Learning lab treadmill GLB", url: "https://tevy.dev/models/treadmill/v1/lod0.glb" },
   { name: "Toilet GLB", url: "https://vinish-models.pages.dev/bathroom-fixtures/wall-hung-toilet.glb" },
   { name: "Food Kit bread GLB", url: "https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb" },
   { name: "Runner mannequin GLB", url: "https://models.vinish.dev/animations/mannequin-man.glb" },
