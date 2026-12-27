@@ -224,11 +224,20 @@ function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
 const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null,mandibleSkinRestNormals=null;
 const explodeForward=new THREE.Vector3(0,0,1);
+const explodeLayerCount=96;
+function prepareExplodeLayers(){
+ if(!atlas?.parts?.length)return;
+ const perLayer=Math.ceil(atlas.parts.length/explodeLayerCount);
+ atlas.parts.forEach((part,index)=>{
+  part.explodeLayer=Math.min(explodeLayerCount-1,Math.floor(index/perLayer));
+ });
+}
 function forwardOffsetForPart(part){
- const count=atlas?.chunks?.length||15;
- const chunk=Number.isFinite(part?.chunk)?Math.max(0,Math.min(count-1,part.chunk)):0;
- const layer=count>1?chunk/(count-1):0;
- return explode*(.08+.34*layer);
+ const layer=Number.isFinite(part?.explodeLayer)
+  ?THREE.MathUtils.clamp(part.explodeLayer/(explodeLayerCount-1),0,1)
+  :0;
+ // All parts move in the same +Z direction, but occupy stable, evenly spaced depth layers.
+ return explode*(.05+1.55*layer);
 }
 function updateMandiblePivotPosition(){
  if(!mandiblePivot)return;
@@ -978,7 +987,7 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateFoodSimulation(delta);controls.update();renderer.render(scene,camera);}
 animate();
 try{
- setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();
+ setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
  if(!Array.isArray(atlas.chunks)||atlas.chunks.length===0)throw new Error('Anatomi paket listesi boş.');
  let cursor=0,loaded=0;
  // Önce temel anatomiyi getir ve 3D sahneyi hemen görünür yap.
