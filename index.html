@@ -481,6 +481,7 @@ function setupEatingRig(){
  for(const side of ['left','right']){
   const eyeCenter=new THREE.Vector3(side==='left'?.03:-.03,1.596,.06);
   const eyePivot=new THREE.Group();
+  eyePivot.userData.side=side;
   eyePivot.position.copy(eyeCenter).sub(headPivot.position);
   headPivot.add(eyePivot);
   for(const mesh of [...meshes]){
@@ -565,7 +566,7 @@ function setEatingPose(raise){
  eatingRig.headPivot.rotation.set(.11*eased,0,0);
  for(const eyePivot of eatingRig.eyePivots){
   eyePivot.rotation.x=.12*eased;
-  eyePivot.rotation.y=.035*eased;
+  eyePivot.rotation.y=(eyePivot.userData.side==='left'?-.035:.035)*eased;
  }
 }
 
