@@ -222,7 +222,29 @@ function setStatus(message){loadcopy.textContent=message}
 function updateProgress(n){progress.style.width=n+'%';loadpct.textContent=n+'%'}
 function updateVisibility(){for(const mesh of meshes){mesh.visible=isolate?mesh===selected:(visible.has(mesh.userData.part.system)||mesh===selected);}}
 const mandibleParts=[];let mandibleSkinMesh=null;let mandibleSkinRestPositions=null,mandibleSkinRestNormals=null;
-function applyExplode(){for(const mesh of meshes){const p=mesh.userData.part;const i=systems.findIndex(s=>s.id===p.system);const a=i/systems.length*Math.PI*2;const c=mesh.userData.center;const offset=new THREE.Vector3(Math.sin(a)*explode*.42,(c.y-.85)*explode*.22,Math.cos(a)*explode*.42);if(mandibleParts.includes(mesh))continue;mesh.position.copy(offset);}if(mandiblePivot){const i=systems.findIndex(s=>s.id==='skeletal');const a=i/systems.length*Math.PI*2;mandibleRestPosition.set(mandibleHinge.x+Math.sin(a)*explode*.42,mandibleHinge.y+(mandibleHinge.y-.85)*explode*.22,mandibleHinge.z+Math.cos(a)*explode*.42);mandiblePivot.position.copy(mandibleRestPosition);}}
+const explodeForward=new THREE.Vector3(0,0,1);
+function forwardOffsetForPart(part){
+ const count=atlas?.chunks?.length||15;
+ const chunk=Number.isFinite(part?.chunk)?Math.max(0,Math.min(count-1,part.chunk)):0;
+ const layer=count>1?chunk/(count-1):0;
+ return explode*(.08+.34*layer);
+}
+function applyExplode(){
+ let reproductivePart=null;
+ for(const mesh of meshes){
+  const part=mesh.userData.part;
+  if(mandibleParts.includes(mesh))continue;
+  mesh.position.copy(explodeForward).multiplyScalar(forwardOffsetForPart(part));
+  if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
+ }
+ if(mandiblePivot){
+  const jawPart=mandibleMesh?.userData.part;
+  mandibleRestPosition.copy(mandibleHinge).addScaledVector(explodeForward,forwardOffsetForPart(jawPart));
+  mandiblePivot.position.copy(mandibleRestPosition);
+ }
+ const censorPart=reproductivePart||atlas?.parts?.find(part=>part.system==='reproductive');
+ censorPanel.position.set(0,.74,.112+forwardOffsetForPart(censorPart));
+}
 function splitLowerFaceSkin(){
  const skin=meshes.find(mesh=>/^skin$/i.test(mesh.userData.part.name));
  if(!skin||!skin.geometry.index)return;
