@@ -12,7 +12,8 @@ Vinish.Dev treadmill model, © vinish.dev, licensed under CC BY 4.0.
 - Model: https://vinish.dev/free-3d-models/gym-equipment#treadmill
 - Download: https://vinish-models.pages.dev/gym-equipment/treadmill.glb
 - License: https://creativecommons.org/licenses/by/4.0/
-- Integration note: the treadmill model is loaded as a GLB at runtime; its separate `Belt` node texture is scrolled in sync with the running simulation. The model is used with attribution.
+- Integration note: mirrored at `models/assets/treadmill-vinish.glb`; its separate `Belt` node texture is scrolled in sync with the running simulation. The model is used with attribution.
 
 
-- **Wall Hung Toilet** by vinish.dev — [model page](https://vinish.dev/free-3d-models/bathroom-fixtures#wall-hung-toilet), [GLB model](https://vinish-models.pages.dev/bathroom-fixtures/wall-hung-toilet.glb), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Used as the 3D environment prop in the post-digestion toilet simulation.
+- **Wall Hung Toilet** by vinish.dev — [model page](https://vinish.dev/free-3d-models/bathroom-fixtures#wall-hung-toilet), mirrored as `models/assets/wall-hung-toilet.glb`, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Used as the 3D environment prop in the post-digestion toilet simulation.
+\n\n- **Runner mannequin** by vinish.dev — mirrored as `models/assets/mannequin-man.glb`; source: https://models.vinish.dev/animations/mannequin-man.glb.\n- **Learning-lab treadmill** mirrored as `models/assets/treadmill-tevy.glb`; source: https://tevy.dev/models/treadmill/v1/lod0.glb.\n- **Lungs with trachea** mirrored as `models/assets/lungs-with-trachea.glb`; source: https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download. Verify the applicable source asset license before redistributing outside this educational project.\n
