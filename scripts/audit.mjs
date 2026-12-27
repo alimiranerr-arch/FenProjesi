@@ -88,6 +88,27 @@ for (const page of pages) {
 }
 
 
+
+const gaitHelperPath = join(root, "scripts", "running-gait.mjs");
+check(existsSync(gaitHelperPath), "phase-based running gait helper exists");
+if (existsSync(gaitHelperPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", gaitHelperPath], { encoding: "utf8" });
+  check(syntax.status === 0, "running gait helper has valid JavaScript module syntax");
+  const gaitSource = readFileSync(gaitHelperPath, "utf8");
+  check(gaitSource.includes("export function sampleRunningGait"), "running gait has a reusable stride sampler");
+  check(gaitSource.includes("export function runningCadenceForPace"), "running cadence responds to selected pace");
+}
+
+const mainPage = readFileSync(join(root, "index.html"), "utf8");
+const labPage = readFileSync(join(root, "lab.html"), "utf8");
+check(mainPage.includes("sampleRunningGait(phase+leg.phase)"), "main anatomy viewer animates opposing leg phases");
+check(mainPage.includes("runningCadenceForPace(runningState.pace)"), "main anatomy viewer scales gait cadence with pace");
+check(mainPage.includes("model.rotation.y=Math.PI"), "main treadmill console faces the runner");
+check(mainPage.includes("texture.offset.y+=beltDelta"), "main treadmill belt scroll direction matches its corrected orientation");
+check(labPage.includes("treadmillGltf.scene.rotation.y=Math.PI"), "learning-lab treadmill console faces the runner");
+check(labPage.includes("texture.offset.y+=distance/.55"), "learning-lab belt scroll direction matches its corrected orientation");
+check(labPage.includes("clip.name?.trim().toLowerCase()===name"), "learning lab selects exact Idle, Walk, and Run clips");
+
 const requiredLocalModels = [
   ["models/assets/treadmill-vinish.glb", "index.html"],
   ["models/assets/wall-hung-toilet.glb", "index.html"],
