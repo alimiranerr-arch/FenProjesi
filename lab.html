@@ -415,6 +415,22 @@ html[data-theme="mono"] .lab-metric span,html[data-theme="mono"] .lab-metric sma
 html[data-theme="mono"] .gas-side strong{color:#222!important}
 @media(max-width:700px){.gas-exchange{grid-template-columns:1fr 36px 1fr}.gas-side{padding:9px 4px}.gas-side strong{font-size:16px}}
 .atlas-link{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #4c9cad;border-radius:10px;color:#baf4f7;text-decoration:none;font-size:12px;font-weight:750;background:#123344;white-space:nowrap}.atlas-link:hover{background:#18536a;border-color:#78e3ed}@media(max-width:650px){.atlas-link{font-size:10px;padding:7px 9px}}
+
+/* Smartboard / touch-screen compatibility */
+#view,.stage canvas,#stage canvas,#respiratoryCanvas{touch-action:none;-webkit-user-select:none;user-select:none}
+.repo-credit-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:8px 11px;border:1px solid #3a667b;border-radius:10px;background:#102b3b;color:#b9f1f4;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.01em}
+.repo-credit-link:hover,.repo-credit-link:focus-visible{border-color:#69dce8;background:#17465a;outline:2px solid #69dce855;outline-offset:2px}
+@media (pointer:coarse),(hover:none){
+  button,a,.action,.control-tab,.theme-toggle,.atlas-link,.repo-credit-link{touch-action:manipulation}
+  button,.action,.control-tab,.theme-toggle,.atlas-link,.repo-credit-link{min-height:44px}
+  input,select,textarea{min-height:44px;font-size:16px}
+  .side,.control-page{overscroll-behavior:contain}
+}
+@media(max-width:650px){
+  .header-tools{gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .header-tools .repo-credit-link{font-size:10px;padding:6px 8px}
+}
+
 </style>
 <script>
  // Run independently of the 3D module so failed imports cannot trap the intro.
@@ -456,9 +472,9 @@ window.addEventListener('unhandledrejection',function(event){
 </style>
 </head>
 <body>
-<div class="intro-screen" id="introScreen" role="status" aria-label="ALİ MİRAN ER sunar"><div class="intro-credit"><span class="intro-name">ALİ MİRAN ER</span><span class="intro-presents">sunar</span></div><div class="intro-thanks-overlay" id="introThanks" aria-label="Özel teşekkür"><strong>ÖZEL TEŞEKKÜRLER</strong><span>Yiğit Ahmet · Muratcan</span></div></div>
+<div class="intro-screen" id="introScreen" role="status" aria-label="ALİ MİRAN ER sunar"><div class="intro-credit"><span class="intro-name">ALİ MİRAN ER</span><span class="intro-presents">sunar</span><a class="repo-credit-link" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">Bu proje GitHub üzerinde geliştirilmiştir · Kaynak depoyu aç ↗</a></div><div class="intro-thanks-overlay" id="introThanks" aria-label="Özel teşekkür"><strong>ÖZEL TEŞEKKÜRLER</strong><span>Yiğit Ahmet · Muratcan</span></div></div>
 <div class="site-content" id="siteContent">
-<header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="header-tools"><a class="atlas-link" href="atlas.html">3D Anatomi Atlası ↗</a><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div><button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">Siyah-beyaz görünüm</button></div></header>
+<header><div class="brand"><div class="brand-mark">+</div><div><h1>İNSAN VÜCUDU · 3D LAB</h1><p>Solunum ve sindirim sistemi keşif alanı</p></div></div><div class="header-tools"><a class="atlas-link" href="atlas.html">3D Anatomi Atlası ↗</a><a class="atlas-link" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">GitHub deposu ↗</a><div class="top-tag">FEN BİLİMLERİ • ETKİLEŞİMLİ MODEL</div><button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">Siyah-beyaz görünüm</button></div></header>
 <main>
 <section class="stage"><canvas id="view"></canvas><div class="sweat-drop d1"></div><div class="sweat-drop d2"></div><div class="sweat-drop d3"></div><div class="run-stage-label" id="runStageLabel">KOŞU SİMÜLASYONU</div><div class="hint"><strong>HAZIR ANATOMİ MODELİ</strong> · Sürükle: döndür &nbsp;|&nbsp; Tekerlek: yakınlaştır</div><div class="legend"><div><i class="dot" style="background:#e87982"></i>Solunum sistemi</div><div><i class="dot" style="background:#e7a45e"></i>Sindirim sistemi</div><div><i class="dot" style="background:#9edce5"></i>Şeffaf vücut</div></div><div class="stage-title"><span>İnsan anatomisi</span><h2 id="stageHeading">Vücudun içini keşfet</h2><p id="stageSub">Gerçek anatomi modelini döndür, yakınlaştır ve katmanlarını incele.</p></div></section>
 <aside class="side"><nav class="control-nav" aria-label="Kontrol kategorileri"><button class="control-tab active" type="button" data-panel="explore" aria-pressed="true"><span>Keşfet</span><small>Sistemler ve organlar</small></button><button class="control-tab" type="button" data-panel="motion" aria-pressed="false"><span>Simülasyon</span><small>Koşu ve hareket</small></button><button class="control-tab" type="button" data-panel="anatomy" aria-pressed="false"><span>Anatomi</span><small>Katmanlar ve beyin</small></button><button class="control-tab" type="button" data-panel="lab" aria-pressed="false"><span>Deney laboratuvarı</span><small>Senaryo ve ölçüm</small></button></nav><div class="control-pages"><div class="control-page active" data-page="explore" ><section class="card"><h3>SİSTEM SEÇİMİ</h3><div class="tabs"><button class="tab active" data-system="all">Tüm vücut</button><button class="tab" data-system="resp">Solunum</button><button class="tab" data-system="digest">Sindirim</button><button class="tab" data-system="shell">Deri görünümü</button></div><p class="muted" style="margin:12px 0 0">Bir sistemi seçerek ilgili organları öne çıkarabilirsin.</p></section>
@@ -503,7 +519,7 @@ window.addEventListener('unhandledrejection',function(event){
 </section>
 <section class="card"><h3>ALVEOLLERDE GAZ ALIŞVERİŞİ</h3><p class="muted">Akciğerlerdeki alveoller ile çevresindeki kılcal damarlar arasında gaz alışverişi gerçekleşir.</p><div class="gas-exchange"><div class="gas-side"><b>ALVEOL</b><span>Oksijen (O₂)</span><strong class="gas-o2">O₂ →</strong><small>Havadan kana geçer</small></div><div class="gas-divider"><span>İnce duvar</span><span>⇄</span></div><div class="gas-side"><b>KILCAL DAMAR</b><span>Karbondioksit (CO₂)</span><strong class="gas-co2">← CO₂</strong><small>Kandan alveole geçer</small></div></div><div class="fact">Oksijen kana geçerek dokulara taşınır. Karbondioksit ise kandan alveollere geçer ve nefes verme sırasında dışarı atılır.</div></section>
 <section class="card"><h3>TAHMİN ET · SONRA DENE</h3><p class="muted">Egzersiz başladığında solunum hızı nasıl değişir?</p><div class="lab-quiz"><button class="action" type="button" data-lab-answer="up">Artar</button><button class="action" type="button" data-lab-answer="down">Azalır</button></div><div class="neuro-status" id="labQuizFeedback" aria-live="polite">Önce tahminini seç. Ardından egzersiz deneyini başlat.</div><button class="action primary" id="labRunExperiment" type="button" style="width:100%;margin-top:10px">Deneyi çalıştır</button></section>
-<div class="footer-note">Bu laboratuvar, solunum sistemini öğretmek için hazırlanmış basitleştirilmiş bir modeldir. Gerçek kişiye ait ölçüm veya tıbbi değerlendirme sunmaz.</div>
+<div class="footer-note">Bu laboratuvar, solunum sistemini öğretmek için hazırlanmış basitleştirilmiş bir modeldir. Gerçek kişiye ait ölçüm veya tıbbi değerlendirme sunmaz. <a class="repo-credit-link" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">Projenin GitHub deposu · Kaynak kod ve geliştirme geçmişi ↗</a></div>
 </div></div></aside>
 </main>
 </div>
@@ -1115,12 +1131,16 @@ document.querySelector('#reset').addEventListener('click',()=>{
  else{controls.reset();camera.position.set(0,1.25,10.8)}
 });
 function resize(){
- const width=canvas.clientWidth,height=canvas.clientHeight;
+ const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
  censorDirty=true;
  renderer.setSize(width,height,false);
  camera.aspect=width/height;camera.updateProjectionMatrix();
 }
-new ResizeObserver(resize).observe(canvas);resize();
+const mainResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
+if(mainResizeObserver)mainResizeObserver.observe(canvas);
+else window.addEventListener('resize',resize,{passive:true});
+window.addEventListener('beforeunload',()=>{mainResizeObserver?.disconnect();window.removeEventListener('resize',resize);},{once:true});
+resize();
 const clock=new THREE.Clock();
 function updateCensorPosition(){
  let partInsideView=false;
@@ -1374,7 +1394,7 @@ if(canvas){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  }
- const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+ const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};observer.observe(canvas);resize();
  function frameModel(root){
   const box=new THREE.Box3().setFromObject(root);
   if(box.isEmpty())throw new Error('Model dosyası boş.');
