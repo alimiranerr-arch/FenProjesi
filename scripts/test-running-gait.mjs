@@ -4,7 +4,7 @@ import { runningCadenceForPace, sampleRunningGait } from "./running-gait.mjs";
 const stance = sampleRunningGait(Math.PI / 2);
 const swing = sampleRunningGait(Math.PI * 1.5);
 const wrapped = sampleRunningGait(Math.PI * 2);
-const negativeWrapped = sampleRunningGait(-Math.PI * 1.5);
+const negativeWrapped = sampleRunningGait(-Math.PI / 2);
 
 assert.equal(stance.footLift, 0, "stance phase keeps the foot on the treadmill");
 assert.ok(swing.footLift >= 0.08, "swing phase visibly lifts the foot");
