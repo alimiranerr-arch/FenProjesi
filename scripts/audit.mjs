@@ -148,10 +148,6 @@ if (existsSync(manifestPath)) {
   check(new Set(parts.map((part) => part.system)).size === 15, "atlas maps structures to 15 anatomical systems");
 }
 
-console.log("\nQuality audit: " + passed + " passed, " + errors.length + " failed.");
-if (errors.length) process.exitCode = 1;
-
-
 const rigidSkinGroupsPath = join(root, "scripts", "rigid-skin-groups.mjs");
 check(existsSync(rigidSkinGroupsPath), "rigid anatomical skin grouping helper exists");
 if (existsSync(rigidSkinGroupsPath)) {
@@ -171,3 +167,31 @@ check(!mainPage.includes("updateSkinArmPose") && !mainPage.includes("skinJointWe
 check(mainPage.includes("piece.scale.copy(rest.scale)"), "food fragments keep their original rigid scale during chewing");
 check(!mainPage.includes("multiplyScalar(mashScale)") && !mainPage.includes("multiplyScalar(.48)"), "food fragments are not individually squeezed during eating");
 check(mainPage.includes("coordinate(a.center,axes[0])-coordinate(b.center,axes[0])"), "food fragments are partitioned into contiguous spatial pieces");
+
+/* Arm muscle and vessel pivots must follow the eating arm's joint chain. */
+const armRigHelperPath = join(root, "scripts", "arm-rig.mjs");
+const armRigTestPath = join(root, "scripts", "test-arm-rig.mjs");
+check(existsSync(armRigHelperPath), "anatomical arm pivot resolver exists");
+check(existsSync(armRigTestPath), "arm muscle and vessel pivot tests exist");
+if (existsSync(armRigHelperPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", armRigHelperPath], { encoding: "utf8" });
+  check(syntax.status === 0, "arm pivot resolver has valid JavaScript syntax");
+}
+if (existsSync(armRigTestPath)) {
+  const test = spawnSync(process.execPath, [armRigTestPath], { encoding: "utf8" });
+  check(test.status === 0, "arm muscle, vessel, nerve and side-selection tests pass" +
+    (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\n").slice(0, 3).join(" | ") + ")"));
+}
+check(mainPage.includes("await import('./scripts/arm-rig.mjs')"), "main anatomy viewer loads arm pivot resolver");
+check(mainPage.includes("resolveArmRigTarget(mesh.userData.part,side.name)"), "arm anatomy is assigned to the matching joint pivot");
+check(mainPage.includes("foodTrackingCamera.layers.enable(1)"), "fixed tracking camera renders its separate food-marker layer");
+check(mainPage.includes("getAverageFoodColor(sourceModel)"), "food marker color is calculated from the selected 3D food model");
+check(mainPage.includes("foodTrackingMarker.material.color.copy(foodAverageColor)"), "tracking marker uses the measured food average color");
+check(mainPage.includes("foodParticle.getWorldPosition(foodTrackingMarker.position)"), "tracking marker follows the food's world position");
+check(mainPage.includes("renderSceneViews();"), "main anatomy and fixed tracking camera are rendered together");
+check(mainPage.includes("setFoodTrackingCameraVisible(false)") && mainPage.includes("setFoodTrackingCameraVisible(true)"), "tracking camera can be hidden and reopened by buttons");
+check(mainPage.includes("updateFoodCameraHud()"), "live digestion location and event are mirrored into the camera HUD");
+
+console.log("\nQuality audit: " + passed + " passed, " + errors.length + " failed.");
+if (errors.length) process.exitCode = 1;
+
