@@ -53,29 +53,27 @@ export function partitionSkinTriangles(worldPositions, indices, regions, headThr
       target = "head";
     } else {
       let closest = Infinity;
+      const ax = worldPositions[ia * 3], ay = worldPositions[ia * 3 + 1], az = worldPositions[ia * 3 + 2];
+      const bx = worldPositions[ib * 3], by = worldPositions[ib * 3 + 1], bz = worldPositions[ib * 3 + 2];
+      const cx = worldPositions[ic * 3], cy = worldPositions[ic * 3 + 1], cz = worldPositions[ic * 3 + 2];
       for (let j = 0; j < regions.length; j++) {
         const region = regions[j];
-        const ax = worldPositions[ia * 3], ay = worldPositions[ia * 3 + 1], az = worldPositions[ia * 3 + 2];
-        const bx = worldPositions[ib * 3], by = worldPositions[ib * 3 + 1], bz = worldPositions[ib * 3 + 2];
-        const cx = worldPositions[ic * 3], cy = worldPositions[ic * 3 + 1], cz = worldPositions[ic * 3 + 2];
         // For arm triangles, all three corners must remain on the outer side
         // of the torso boundary. Checking only the centroid lets a triangle
         // that crosses into the chest get pulled away with the moving arm.
         if (region.side === "right" && Math.max(ax, bx, cx) > -(region.sideBoundary ?? 0.20)) continue;
         if (region.side === "left" && Math.min(ax, bx, cx) < (region.sideBoundary ?? 0.20)) continue;
         const centerDistance = distanceToSegmentSquared(x, y, z, region);
-        const cornerDistances = [
-          distanceToSegmentSquared(ax, ay, az, region),
-          distanceToSegmentSquared(bx, by, bz, region),
-          distanceToSegmentSquared(cx, cy, cz, region)
-        ];
+        const distanceA = distanceToSegmentSquared(ax, ay, az, region);
+        const distanceB = distanceToSegmentSquared(bx, by, bz, region);
+        const distanceC = distanceToSegmentSquared(cx, cy, cz, region);
         // A torso/arm boundary triangle must not be captured just because one
         // corner touches the arm envelope. Arm triangles are eligible only
         // when every corner fits inside the arm's anatomical capture radius.
         // Other regions retain the nearest-corner fallback used by the rig.
         const cornerDistance = region.side
-          ? Math.max(...cornerDistances)
-          : Math.min(...cornerDistances);
+          ? Math.max(distanceA, distanceB, distanceC)
+          : Math.min(distanceA, distanceB, distanceC);
         const distance = region.side
           ? Math.max(centerDistance, cornerDistance)
           : Math.min(centerDistance, cornerDistance);
