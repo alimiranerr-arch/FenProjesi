@@ -294,6 +294,7 @@ try{
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
 const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
+const {getTopDownCameraFrustum}=await import('./scripts/top-down-camera.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -1888,13 +1889,11 @@ function resize(){
  if(cameraRect.width&&cameraRect.height)fitFoodTrackingCamera(cameraRect.width,cameraRect.height);
 }
 function fitFoodTrackingCamera(width,height){
- const aspect=Math.max(.1,width/Math.max(1,height));
- const halfHeight=.93;
- const halfWidth=halfHeight*aspect;
- foodTrackingCamera.left=-halfWidth;
- foodTrackingCamera.right=halfWidth;
- foodTrackingCamera.top=halfHeight;
- foodTrackingCamera.bottom=-halfHeight;
+ const frustum=getTopDownCameraFrustum(width,height,.93);
+ foodTrackingCamera.left=frustum.left;
+ foodTrackingCamera.right=frustum.right;
+ foodTrackingCamera.top=frustum.top;
+ foodTrackingCamera.bottom=frustum.bottom;
  foodTrackingCamera.updateProjectionMatrix();
 }
 function renderSceneViews(){
@@ -1917,23 +1916,26 @@ function renderSceneViews(){
  // içeriden seçilirken ana kamera aynı kalır.
  const originalRotation=scene.rotation.clone();
  const skinVisibility=[];
- scene.rotation.set(-Math.PI/2,0,0);
- for(const mesh of meshes){
-  if(mesh.userData.part?.system==='integumentary'){
-   skinVisibility.push([mesh,mesh.visible]);
-   mesh.visible=false;
+ try{
+  scene.rotation.set(-Math.PI/2,0,0);
+  for(const mesh of meshes){
+   if(mesh.userData.part?.system==='integumentary'){
+    skinVisibility.push([mesh,mesh.visible]);
+    mesh.visible=false;
+   }
   }
+  scene.updateMatrixWorld(true);
+  renderer.setScissorTest(true);
+  renderer.setViewport(x,y,w,h);
+  renderer.setScissor(x,y,w,h);
+  renderer.render(scene,foodTrackingCamera);
+ }finally{
+  skinVisibility.forEach(([mesh,wasVisible])=>{mesh.visible=wasVisible;});
+  scene.rotation.copy(originalRotation);
+  scene.updateMatrixWorld(true);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0,0,width,height);
  }
- scene.updateMatrixWorld(true);
- renderer.setScissorTest(true);
- renderer.setViewport(x,y,w,h);
- renderer.setScissor(x,y,w,h);
- renderer.render(scene,foodTrackingCamera);
- skinVisibility.forEach(([mesh,wasVisible])=>{mesh.visible=wasVisible;});
- scene.rotation.copy(originalRotation);
- scene.updateMatrixWorld(true);
- renderer.setScissorTest(false);
- renderer.setViewport(0,0,width,height);
 }
 const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};
 observer.observe(stage);resize();
