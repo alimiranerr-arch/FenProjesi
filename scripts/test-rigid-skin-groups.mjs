@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { partitionSkinTriangles } from "./rigid-skin-groups.mjs";
 
+let passed = 0;
 function run(name, fn) {
   fn();
+  passed++;
   console.log("PASS  " + name);
 }
 const regions = [
@@ -75,4 +77,85 @@ run("anatomical right arm outer skin stays inside the right arm groups at should
   assert.equal(groups.torso.length, 0);
 });
 
-console.log("\nRigid skin grouping tests: 4 passed, 0 failed.");
+run("nearby centerline torso skin is not captured by the wide right-arm radius", () => {
+  const wideRightArm = [
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  const positions = new Float32Array([
+    -.12, 1.22, -.02, -.08, 1.23, -.015, -.06, 1.21, -.025
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2]), wideRightArm);
+  assert.equal(groups["right-upper-arm"].length, 0);
+  assert.equal(groups.torso.length, 3);
+});
+
+run("both arms leave the central chest skin attached to the torso", () => {
+  const armRegions = [
+    { id: "left-upper-arm", a: [.17, 1.39, -.02], b: [.205, 1.10, -.015], radius: .105, side: "left", sideBoundary: .12 },
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  const positions = new Float32Array([
+    .16, 1.22, -.02, .17, 1.23, -.015, .15, 1.21, -.025,
+    -.16, 1.22, -.02, -.17, 1.23, -.015, -.15, 1.21, -.025
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2, 3, 4, 5]), armRegions);
+  assert.equal(groups["left-upper-arm"].length, 0);
+  assert.equal(groups["right-upper-arm"].length, 0);
+  assert.equal(groups.torso.length, 6);
+});
+
+
+run("right-arm triangle crossing the torso side boundary stays with the torso", () => {
+  const rightArm = [
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  // One corner crosses the revised inner-arm boundary into the chest.
+  const positions = new Float32Array([
+    -.24, 1.24, -.02, -.11, 1.23, -.02, -.22, 1.22, -.02
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2]), rightArm);
+  assert.equal(groups["right-upper-arm"].length, 0);
+  assert.equal(groups.torso.length, 3);
+});
+
+run("one nearby arm corner cannot pull an otherwise distant torso triangle", () => {
+  const rightArm = [
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  const positions = new Float32Array([
+    -.23, 1.25, -.02, -.42, 1.25, .20, -.40, 1.02, .18
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2]), rightArm);
+  assert.equal(groups["right-upper-arm"].length, 0);
+  assert.equal(groups.torso.length, 3);
+});
+
+run("outer arm shell remains eligible beyond the chest boundary", () => {
+  const armRegions = [
+    { id: "left-upper-arm", a: [.17, 1.39, -.02], b: [.205, 1.10, -.015], radius: .105, side: "left", sideBoundary: .12 },
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  const positions = new Float32Array([
+    .27, 1.22, -.02, .28, 1.23, -.015, .26, 1.21, -.025,
+    -.27, 1.22, -.02, -.28, 1.23, -.015, -.26, 1.21, -.025
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2, 3, 4, 5]), armRegions);
+  assert.equal(groups["left-upper-arm"].length, 3);
+  assert.equal(groups["right-upper-arm"].length, 3);
+});
+
+console.log(`\nRigid skin grouping tests: ${passed} passed, 0 failed.`);
+
+run("upper-arm skin near the shoulder is not excluded by the torso boundary", () => {
+  const armRegions = [
+    { id: "left-upper-arm", a: [.17, 1.39, -.02], b: [.205, 1.10, -.015], radius: .105, side: "left", sideBoundary: .12 },
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .12 }
+  ];
+  const positions = new Float32Array([
+    .16, 1.30, -.02, .17, 1.29, -.015, .18, 1.31, -.025,
+    -.16, 1.30, -.02, -.17, 1.29, -.015, -.18, 1.31, -.025
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0,1,2,3,4,5]), armRegions);
+  assert.equal(groups["left-upper-arm"].length, 3);
+  assert.equal(groups["right-upper-arm"].length, 3);
+});
