@@ -23,5 +23,7 @@ jobs:
         run: node scripts/audit.mjs
       - name: Test alternating running gait
         run: node scripts/test-running-gait.mjs
+      - name: Test rigid skin deformation
+        run: node scripts/test-rigid-skinning.mjs
       - name: Probe external model and library endpoints
         run: node scripts/check-assets.mjs

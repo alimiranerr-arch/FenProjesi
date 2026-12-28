@@ -150,3 +150,22 @@ if (existsSync(manifestPath)) {
 
 console.log("\nQuality audit: " + passed + " passed, " + errors.length + " failed.");
 if (errors.length) process.exitCode = 1;
+
+
+const rigidSkinningPath = join(root, "scripts", "rigid-skinning.mjs");
+check(existsSync(rigidSkinningPath), "rigid quaternion skinning helper exists");
+if (existsSync(rigidSkinningPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", rigidSkinningPath], { encoding: "utf8" });
+  check(syntax.status === 0, "rigid skinning helper has valid JavaScript module syntax");
+  const rigidSource = readFileSync(rigidSkinningPath, "utf8");
+  check(rigidSource.includes("export function blendRigidPoint"), "skin deformation blends rigid rotations rather than vertex positions");
+}
+check(mainPage.includes("await import('./scripts/rigid-skinning.mjs')"), "main anatomy viewer loads the rigid skinning helper");
+check(mainPage.includes("blendRigidPoint(skinRestWorld"), "continuous skin uses rigid-pose blending");
+check(mainPage.includes("skinJointWeights,i*13,13"), "outer skin includes six leg joints and a torso driver");
+check(mainPage.includes("runningRig?.legs?.length===2"), "outer skin reads both running leg rigs");
+check(mainPage.includes("leg.skinRestInverses"), "outer skin stores each running leg's rest transforms");
+check(mainPage.includes("runningRig.bodyPivot.rotation.x=.012*Math.sin(phase*2)"), "outer torso skin receives the running bounce");
+check(mainPage.includes("piece.scale.copy(rest.scale)"), "food fragments keep their original rigid scale during chewing");
+check(!mainPage.includes("multiplyScalar(mashScale)") && !mainPage.includes("multiplyScalar(.48)"), "food fragments are not individually squeezed during eating");
+check(mainPage.includes("coordinate(a.center,axes[0])-coordinate(b.center,axes[0])"), "food fragments are partitioned into contiguous spatial pieces");

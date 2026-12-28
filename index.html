@@ -273,6 +273,7 @@ try{
  });
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
+const {blendRigidPoint}=await import('./scripts/rigid-skinning.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -651,7 +652,7 @@ function setupEatingRig(){
  scene.updateMatrixWorld(true);
  skin.updateMatrixWorld(true);
  const skinRestWorld=new Float32Array(skinPosition.count*3);
- const skinArmWeights=new Float32Array(skinPosition.count*6);
+ const skinJointWeights=new Float32Array(skinPosition.count*13);
  const skinHeadWeights=new Float32Array(skinPosition.count);
  const skinLocalToWorld=skin.matrixWorld.clone();
  const skinWorldToLocal=skin.matrixWorld.clone().invert();
@@ -673,24 +674,48 @@ function setupEatingRig(){
   const t=THREE.MathUtils.clamp((distance-inner)/(outer-inner),0,1);
   return 1-t*t*(3-2*t);
  };
+ const rightElbowPoint=rightShoulder.position.clone().add(rightElbow.position);
+ const rightWristPoint=rightElbowPoint.clone().add(rightWrist.position);
+ const armSegments=[
+  [shoulder,elbow,.045,.105],[elbow,wrist,.042,.095],[wrist,new THREE.Vector3(.32,.76,.17),.025,.085],
+  [rightShoulder.position,rightElbowPoint,.045,.105],[rightElbowPoint,rightWristPoint,.042,.095],[rightWristPoint,new THREE.Vector3(-.32,.76,.17),.025,.085]
+ ];
+ // The outer skin is one continuous mesh, so bind its lower-body vertices to
+ // the same hip, knee and ankle pivots used by the running anatomy structures.
+ const legSegments=[
+  [new THREE.Vector3(.085,.92,-.012),new THREE.Vector3(.085,.46,-.012),.045,.115],
+  [new THREE.Vector3(.085,.46,-.012),new THREE.Vector3(.085,.10,-.012),.04,.105],
+  [new THREE.Vector3(.085,.10,-.012),new THREE.Vector3(.085,.035,.075),.035,.11],
+  [new THREE.Vector3(-.085,.92,-.012),new THREE.Vector3(-.085,.46,-.012),.045,.115],
+  [new THREE.Vector3(-.085,.46,-.012),new THREE.Vector3(-.085,.10,-.012),.04,.105],
+  [new THREE.Vector3(-.085,.10,-.012),new THREE.Vector3(-.085,.035,.075),.035,.11]
+ ];
+ // A subtle torso driver adds the same small vertical bounce as the running cycle.
+ const torsoSegment=[new THREE.Vector3(0,.55,-.012),new THREE.Vector3(0,1.46,-.012),.085,.205];
+ const segments=[...armSegments,...legSegments,torsoSegment];
  for(let i=0;i<skinPosition.count;i++){
   restPoint.set(skinPosition.getX(i),skinPosition.getY(i),skinPosition.getZ(i)).applyMatrix4(skinLocalToWorld);
   const k=i*3;
   skinRestWorld[k]=restPoint.x;skinRestWorld[k+1]=restPoint.y;skinRestWorld[k+2]=restPoint.z;
-  const rightElbowPoint=rightShoulder.position.clone().add(rightElbow.position);
-  const rightWristPoint=rightElbowPoint.clone().add(rightWrist.position);
-  const segments=[
-   [shoulder,elbow,.045,.105],[elbow,wrist,.042,.095],[wrist,new THREE.Vector3(.32,.76,.17),.025,.085],
-   [rightShoulder.position,rightElbowPoint,.045,.105],[rightElbowPoint,rightWristPoint,.042,.095],[rightWristPoint,new THREE.Vector3(-.32,.76,.17),.025,.085]
-  ];
   const headWeight=smoothWeight(Math.max(0,1.55-restPoint.y),0,.07);
   const raw=segments.map(([a,b,inner,outer])=>smoothWeight(segmentDistance(restPoint,a,b),inner,outer));
   const total=raw.reduce((sum,value)=>sum+value,0),available=Math.max(0,1-headWeight);
   const factor=total>available&&total>0?available/total:1;
-  for(let j=0;j<6;j++)skinArmWeights[i*6+j]=raw[j]*factor;
+  for(let j=0;j<13;j++)skinJointWeights[i*13+j]=raw[j]*factor;
   skinHeadWeights[i]=headWeight;
  }
- const skinArmPoint=new THREE.Vector3(),upperPoint=new THREE.Vector3(),lowerPoint=new THREE.Vector3(),headPoint=new THREE.Vector3();
+ const skinArmPoint=new THREE.Vector3();
+ // Base + 13 joints (6 arms, 6 legs, torso) + head.
+ const skinPoseData=new Float64Array(15*7);
+ const skinBlendOut=new Float64Array(3);
+ const posePosition=new THREE.Vector3(),poseQuaternion=new THREE.Quaternion(),poseScale=new THREE.Vector3();
+ const writeRigidPose=(matrix,index)=>{
+  matrix.decompose(posePosition,poseQuaternion,poseScale);
+  const offset=index*7;
+  skinPoseData[offset]=poseQuaternion.x;skinPoseData[offset+1]=poseQuaternion.y;
+  skinPoseData[offset+2]=poseQuaternion.z;skinPoseData[offset+3]=poseQuaternion.w;
+  skinPoseData[offset+4]=posePosition.x;skinPoseData[offset+5]=posePosition.y;skinPoseData[offset+6]=posePosition.z;
+ };
  const updateSkinArmPose=()=>{
   scene.updateMatrixWorld(true);
   skin.updateMatrixWorld(true);
@@ -702,22 +727,31 @@ function setupEatingRig(){
    rightElbow.matrixWorld.clone().multiply(rightElbowRestInverse),
    rightWrist.matrixWorld.clone().multiply(rightWristRestInverse)
   ];
-  const headMap=headPivot.matrixWorld.clone().multiply(headRestInverse);
-  for(let i=0;i<skinPosition.count;i++){
-   const k=i*3,hw=skinHeadWeights[i];
-   let weightTotal=hw;
-   for(let j=0;j<6;j++)weightTotal+=skinArmWeights[i*6+j];
-   if(weightTotal<.0001)continue;
-   skinArmPoint.fromArray(skinRestWorld,k);
-   skinArmPoint.multiplyScalar(Math.max(0,1-weightTotal));
-   for(let j=0;j<6;j++){
-    const weight=skinArmWeights[i*6+j];
-    if(weight<=.0001)continue;
-    upperPoint.fromArray(skinRestWorld,k).applyMatrix4(maps[j]);
-    skinArmPoint.addScaledVector(upperPoint,weight);
+  const jointMaps=[...maps];
+  // The running rig is created immediately after this eating rig. Its saved
+  // rest inverses let the same skin mesh follow both legs without stretching.
+  if(runningRig?.legs?.length===2&&runningRig.bodyRestInverse){
+   for(const leg of runningRig.legs){
+    jointMaps.push(
+     leg.hip.matrixWorld.clone().multiply(leg.skinRestInverses[0]),
+     leg.knee.matrixWorld.clone().multiply(leg.skinRestInverses[1]),
+     leg.ankle.matrixWorld.clone().multiply(leg.skinRestInverses[2])
+    );
    }
-   if(hw>.0001){headPoint.fromArray(skinRestWorld,k).applyMatrix4(headMap);skinArmPoint.addScaledVector(headPoint,hw);}
-   skinArmPoint.applyMatrix4(skinWorldToLocal);
+   jointMaps.push(runningRig.bodyPivot.matrixWorld.clone().multiply(runningRig.bodyRestInverse));
+  }else{
+   for(let i=0;i<7;i++)jointMaps.push(new THREE.Matrix4());
+  }
+  const headMap=headPivot.matrixWorld.clone().multiply(headRestInverse);
+  skinPoseData.fill(0);
+  skinPoseData[3]=1; // Identity is the unweighted/rest skin pose.
+  jointMaps.forEach((matrix,index)=>writeRigidPose(matrix,index+1));
+  writeRigidPose(headMap,14);
+  for(let i=0;i<skinPosition.count;i++){
+   const k=i*3;
+   const point=blendRigidPoint(skinRestWorld[k],skinRestWorld[k+1],skinRestWorld[k+2],
+    skinPoseData,skinJointWeights,i*13,13,skinHeadWeights[i],skinBlendOut);
+   skinArmPoint.set(point[0],point[1],point[2]).applyMatrix4(skinWorldToLocal);
    skinPosition.setXYZ(i,skinArmPoint.x,skinArmPoint.y,skinArmPoint.z);
   }
   skinPosition.needsUpdate=true;
@@ -1199,17 +1233,9 @@ async function createFoodFragments(sourceModel,count=7){
  const dimensions=[size.x,size.y,size.z].map(v=>Math.max(v,1e-6));
  const axes=[0,1,2].sort((a,b)=>dimensions[b]-dimensions[a]);
  const coordinate=(point,axis)=>axis===0?point.x:axis===1?point.y:point.z;
- // En uzun eksen boyunca eşit sayıda üçgeni 7 ayrı parçaya dağıt.
- // Böylece ekmek modelinde bazı lokmaların hiç oluşmaması önlenir.
- records.sort((a,b)=>{
-  const score=record=>{
-   const p=record.center.clone().sub(min);
-   return coordinate(p,axes[0])/dimensions[axes[0]]
-    +.22*coordinate(p,axes[1])/dimensions[axes[1]]
-    +.12*coordinate(p,axes[2])/dimensions[axes[2]];
-  };
-  return score(a)-score(b);
- });
+ // Sort only along the dominant axis so each rigid bite stays spatially contiguous.
+ // Equal triangle counts keep all seven pieces populated without mixing distant surfaces.
+ records.sort((a,b)=>coordinate(a.center,axes[0])-coordinate(b.center,axes[0]));
  const buckets=Array.from({length:count},()=>new Map());
  const centers=Array.from({length:count},()=>new THREE.Vector3());
  const totals=Array(count).fill(0);
@@ -1279,9 +1305,12 @@ async function feedFood(){
   // Gerçek parçalanma: her lokma, orijinal GLB modelinin farklı üçgenlerinden oluşturulur.
   foodPieces=await createFoodFragments(sourceModel,7);
   foodPieceRest=[];
-  for(const piece of foodPieces){
+  for(let i=0;i<foodPieces.length;i++){
+   const piece=foodPieces[i];
    piece.visible=false;model.add(piece);
-   const direction=piece.position.clone().normalize();
+   const direction=piece.position.lengthSq()>1e-8
+    ?piece.position.clone().normalize()
+    :new THREE.Vector3(Math.cos(i*2.399),Math.sin(i*2.399),.35).normalize();
    foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone(),direction});
   }
   foodParticle=model;
@@ -1342,18 +1371,20 @@ function updateFoodSimulation(delta){
   if(foodWholePiece)foodWholePiece.visible=false;
   foodPieces.forEach(piece=>piece.visible=true);
   const mashProgress=THREE.MathUtils.smoothstep(chewTime,foodChewDuration*.12,foodChewDuration*.92);
-  const mashScale=THREE.MathUtils.lerp(1,.48,mashProgress);
-  const pureeCenter=new THREE.Vector3(0,0,0);
+  // Each bite moves and rotates as one rigid chunk. Never squeeze individual
+  // fragments: per-piece scaling made the original triangles look like stretchy cheese.
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
-   const spread=longestFoodScale*.035*(1+.45*cycle)*(1-mashProgress);
-   const target=rest.position.clone().lerp(pureeCenter,mashProgress);
-   piece.position.copy(target).addScaledVector(rest.direction,spread*cycle);
-   piece.position.x+=Math.sin(phase)*spread*.12;
-   piece.position.y+=Math.cos(phase*1.13)*spread*.12;
-   piece.position.z+=Math.sin(phase*.8)*spread*.12;
+   const gather=rest.position.clone().multiplyScalar(1-.12*mashProgress);
+   const spread=longestFoodScale*.095*(1+.35*cycle)*(1-.35*mashProgress);
+   piece.position.copy(gather).addScaledVector(rest.direction,spread*cycle);
+   piece.position.x+=Math.sin(phase)*spread*.18;
+   piece.position.y+=Math.cos(phase*1.13)*spread*.18;
+   piece.position.z+=Math.sin(phase*.8)*spread*.18;
    piece.rotation.copy(rest.rotation);
-   piece.scale.copy(rest.scale).multiplyScalar(mashScale);
+   piece.rotation.x+=Math.sin(phase*.7)*.10*(1-.35*mashProgress);
+   piece.rotation.y+=Math.cos(phase*.6)*.08*(1-.35*mashProgress);
+   piece.scale.copy(rest.scale);
   });
   setJawMotion(cycle);
   document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: besin küçük lokmalara ayrılıyor.':'Besin yumuşayıp tek bir lokma hâlinde birleşiyor.';
@@ -1364,10 +1395,13 @@ function updateFoodSimulation(delta){
   const eased=lowerProgress*lowerProgress*(3-2*lowerProgress);
   setEatingPose(1-eased);
   setJawMotion(0);
-  const pureeCenter=new THREE.Vector3(0,0,0);
   foodPieces.forEach((piece,i)=>{
-   piece.position.lerp(pureeCenter,.18);
-   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.18);
+   const rest=foodPieceRest[i];
+   piece.position.lerp(rest.position.clone().multiplyScalar(.78),.18);
+   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,rest.rotation.x,.18);
+   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,rest.rotation.y,.18);
+   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.18);
+   piece.scale.copy(rest.scale);
   });
   document.getElementById('foodExplanation').textContent='El yavaşça aşağı inerken baş ve gözler yeniden karşıya yöneliyor.';
  }else{
@@ -1384,11 +1418,12 @@ function updateFoodSimulation(delta){
   foodPieces.forEach(piece=>piece.visible=true);
   // Yutma başlarken lokmalar tekrar ayrılmaz; püre kütlesi birlikte ilerler.
   foodPieces.forEach((piece,i)=>{
-   piece.position.lerp(new THREE.Vector3(0,0,0),.12);
-   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,0,.12);
-   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,0,.12);
-   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,0,.12);
-   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.12);
+   const rest=foodPieceRest[i];
+   piece.position.lerp(rest.position.clone().multiplyScalar(.38),.12);
+   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,rest.rotation.x,.12);
+   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,rest.rotation.y,.12);
+   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.12);
+   piece.scale.copy(rest.scale);
   });
   travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration-foodLowerDuration)/foodDuration);
   foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
@@ -1501,6 +1536,10 @@ function setupRunningRig(){
  const rightShoulder=eatingRig?.rightShoulder,rightElbow=eatingRig?.rightElbow,rightWrist=eatingRig?.rightWrist;
  if(!rightShoulder||!rightElbow||!rightWrist)throw new Error('Kol hareket zinciri hazırlanamadı.');
  const legs=[];
+ const bodyPivot=new THREE.Group();
+ bodyPivot.name='running torso skin driver';
+ bodyPivot.position.set(0,.92,-.012);
+ scene.add(bodyPivot);
  for(const side of [{name:'left',sign:1,phase:0},{name:'right',sign:-1,phase:Math.PI}]){
   const hip=new THREE.Group();hip.name=side.name+' running hip';hip.position.set(side.sign*.085,.92,-.012);scene.add(hip);
   const knee=new THREE.Group();knee.name=side.name+' running knee';knee.position.set(0,-.46,0);hip.add(knee);
@@ -1525,7 +1564,18 @@ function setupRunningRig(){
   }
   legs.push({name:side.name,hip,knee,ankle,phase:side.phase,ankleBaseY:ankle.position.y,attached});
  }
- runningRig={rightShoulder,rightElbow,rightWrist,legs,headBaseY:eatingRig?.headPivot.position.y||1.47};
+ scene.updateMatrixWorld(true);
+ for(const leg of legs){
+  leg.skinRestInverses=[leg.hip,leg.knee,leg.ankle].map(pivot=>{
+   pivot.updateMatrixWorld(true);
+   return pivot.matrixWorld.clone().invert();
+  });
+ }
+ bodyPivot.updateMatrixWorld(true);
+ const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
+ runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47,skinReturnActive:false};
+ // Re-evaluate skin once all leg rest matrices exist, before the first animation frame.
+ eatingRig?.updateSkinArmPose?.();
  console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
 }
 async function setRunningMode(active){
@@ -1561,6 +1611,7 @@ async function setRunningMode(active){
   button.disabled=false;
  }else{
   runningState.active=false;
+  if(runningRig)runningRig.skinReturnActive=true;
   if(treadmillRoot)treadmillRoot.visible=false;
   if(runningState.previousVisible){
    visible.clear();runningState.previousVisible.forEach(id=>visible.add(id));
@@ -1589,6 +1640,8 @@ function updateRunningMotion(delta){
   if(runningState.active){
    runningState.phase=(runningState.phase+delta*runningCadenceForPace(runningState.pace))%(Math.PI*2);
    const phase=runningState.phase;
+   runningRig.bodyPivot.position.y=runningRig.bodyBaseY+.004+(.5+.5*Math.cos(phase*2))*.008;
+   runningRig.bodyPivot.rotation.x=.012*Math.sin(phase*2);
    for(const leg of runningRig.legs){
     const gait=sampleRunningGait(phase+leg.phase);
     leg.hip.rotation.x=gait.hip;
@@ -1617,6 +1670,8 @@ function updateRunningMotion(delta){
     leg.ankle.position.y=THREE.MathUtils.damp(leg.ankle.position.y,leg.ankleBaseY,5,delta);
    }
    for(const pivot of [runningRig.rightShoulder,runningRig.rightElbow,runningRig.rightWrist])pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,0,5,delta);
+   runningRig.bodyPivot.position.y=THREE.MathUtils.damp(runningRig.bodyPivot.position.y,runningRig.bodyBaseY,5,delta);
+   runningRig.bodyPivot.rotation.x=THREE.MathUtils.damp(runningRig.bodyPivot.rotation.x,0,5,delta);
    if(eatingRig){
     for(const pivot of [eatingRig.shoulderPivot,eatingRig.elbowPivot,eatingRig.wristPivot])pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,0,5,delta);
     eatingRig.headPivot.position.y=THREE.MathUtils.damp(eatingRig.headPivot.position.y,runningRig.headBaseY,5,delta);
@@ -1624,8 +1679,23 @@ function updateRunningMotion(delta){
    }
   }
  }
- // Keep the continuous skin mesh synchronized while running and while returning to rest.
- eatingRig?.updateSkinArmPose?.();
+ // Recompute the continuous outer skin only during running or while returning
+ // to rest. Eating poses update it from setEatingPose(), so idle frames stay cheap.
+ if(runningState.active||runningRig?.skinReturnActive){
+  eatingRig?.updateSkinArmPose?.();
+  if(!runningState.active&&runningRig){
+   const legsSettled=runningRig.legs.every(leg=>
+    Math.abs(leg.hip.rotation.x)<.001&&Math.abs(leg.knee.rotation.x)<.001&&
+    Math.abs(leg.ankle.rotation.x)<.001&&Math.abs(leg.ankle.position.y-leg.ankleBaseY)<.0005
+   );
+   const armsSettled=[runningRig.rightShoulder,runningRig.rightElbow,runningRig.rightWrist,
+    eatingRig?.shoulderPivot,eatingRig?.elbowPivot,eatingRig?.wristPivot].filter(Boolean)
+    .every(pivot=>Math.abs(pivot.rotation.x)<.001);
+   const torsoSettled=Math.abs(runningRig.bodyPivot.position.y-runningRig.bodyBaseY)<.0005&&
+    Math.abs(runningRig.bodyPivot.rotation.x)<.001;
+   if(legsSettled&&armsSettled&&torsoSettled)runningRig.skinReturnActive=false;
+  }
+ }
  if(runningState.active&&treadmillBeltMaps.length){
   const beltMetresPerSecond=[0,1.55,2.8,4.0][runningState.pace]||2.8;
   const beltDelta=beltMetresPerSecond*delta/.55;

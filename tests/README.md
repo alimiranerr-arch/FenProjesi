@@ -11,6 +11,8 @@ It is also run by the **Quality and compatibility checks** GitHub Actions workfl
 ## Automated coverage
 
 - JavaScript module and inline script syntax, plus import-map JSON.\n- Running gait unit tests: stance vs swing, foot lift, knee drive, cycle continuity, and pace-dependent cadence.
+- Rigid skinning tests: quaternion blending, translation, rotation, sign consistency, and finite blended poses.
+- Food animation checks: rigid bite fragments retain their shape and are grouped along a contiguous spatial axis.
 - HTML language and viewport metadata, duplicate IDs, and static DOM element references.
 - Relative links and local files used by the pages, including all seven mirrored GLB assets.
 - Anatomy catalogue: 2,234 structures, 15 systems, 15 binary chunks, unique IDs, valid bounds, and triangle-count consistency.
