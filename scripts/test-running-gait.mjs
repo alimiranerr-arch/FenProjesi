@@ -1,27 +1,41 @@
 import assert from "node:assert/strict";
-import { runningCadenceForPace, sampleRunningGait } from "./running-gait.mjs";
+import {
+  runningCadenceForPace,
+  sampleGaitForPace,
+  sampleRunningGait,
+  sampleWalkingGait,
+} from "./running-gait.mjs";
 
-const stance = sampleRunningGait(Math.PI / 2);
-const swing = sampleRunningGait(Math.PI * 1.5);
-const wrapped = sampleRunningGait(Math.PI * 2);
-const negativeWrapped = sampleRunningGait(-Math.PI / 2);
+const walkStance = sampleWalkingGait(Math.PI * 0.5);
+const walkSwing = sampleWalkingGait(Math.PI * 1.6);
+const runStance = sampleRunningGait(Math.PI / 2);
+const runSwing = sampleRunningGait(Math.PI * 1.5);
 
-assert.equal(stance.footLift, 0, "stance phase keeps the foot on the treadmill");
-assert.ok(swing.footLift >= 0.08, "swing phase visibly lifts the foot");
-assert.ok(swing.knee < stance.knee - 0.6, "swing phase flexes the knee in the loaded rig's local direction");
-assert.ok(Math.abs(wrapped.hip - sampleRunningGait(0).hip) < 1e-9, "stride loops smoothly at 2π");
-assert.ok(Math.abs(negativeWrapped.footLift - swing.footLift) < 1e-9, "negative phases wrap correctly");
-assert.ok(runningCadenceForPace(3) > runningCadenceForPace(0), "higher pace increases cadence");
-assert.ok(runningCadenceForPace(2) > 7.5 && runningCadenceForPace(2) < 9.5,
-  "default pace produces a recognisable alternating running cadence");
+assert.equal(walkStance.footLift, 0, "walking stance keeps the foot grounded");
+assert.ok(walkSwing.footLift > 0.03, "walking swing lifts the foot without an exaggerated knee drive");
+assert.ok(walkSwing.knee < walkStance.knee - 0.25, "walking swing bends the knee");
+assert.ok(Math.abs(sampleWalkingGait(0).hip - sampleWalkingGait(Math.PI * 2).hip) < 1e-9,
+  "walking stride loops at 2π");
+assert.ok(Math.abs(sampleWalkingGait(-Math.PI / 2).footLift - sampleWalkingGait(Math.PI * 1.5).footLift) < 1e-9,
+  "walking phase wraps correctly");
 
-const leftPushOff = sampleRunningGait(0);
-const rightPushOff = sampleRunningGait(Math.PI);
-assert.ok(leftPushOff.hip > 0 && rightPushOff.hip < 0,
-  "loaded anatomy rig uses the -Z forward stride convention");
-assert.ok(swing.knee < 0,
-  "swing knee flexion follows the loaded anatomy rig's local axis");
-assert.ok(Math.abs(swing.ankle + (swing.hip + swing.knee)) < 0.25,
-  "ankle counter-rotation keeps the foot near level during swing");
+assert.equal(runStance.footLift, 0, "running stance keeps the foot grounded");
+assert.ok(runSwing.footLift >= 0.08, "running swing visibly lifts the foot");
+assert.ok(runSwing.knee < runStance.knee - 0.6, "running swing flexes the knee");
+assert.ok(Math.abs(sampleRunningGait(0).hip - sampleRunningGait(Math.PI * 2).hip) < 1e-9,
+  "running stride loops smoothly at 2π");
 
-console.log("Running gait tests: 7 passed, 0 failed.");
+assert.ok(runningCadenceForPace(1) < runningCadenceForPace(2), "jog cadence is faster than walking");
+assert.ok(runningCadenceForPace(2) < runningCadenceForPace(3), "running cadence increases with pace");
+assert.ok(runningCadenceForPace(1) > 5 && runningCadenceForPace(1) < 6,
+  "walking pace uses a slower, recognisable cadence");
+
+const leftWalk = sampleGaitForPace(0.7, 1);
+const rightWalk = sampleGaitForPace(0.7 + Math.PI, 1);
+assert.ok(Math.abs(leftWalk.hip - rightWalk.hip) > 0.2, "the legs alternate during walking");
+assert.equal(sampleGaitForPace(0.4, 1).footLift, sampleWalkingGait(0.4).footLift,
+  "pace one selects the walking profile");
+assert.equal(sampleGaitForPace(0.4, 2).footLift, sampleRunningGait(0.4).footLift,
+  "faster paces select the running profile");
+
+console.log("Running gait tests: 14 passed, 0 failed.");

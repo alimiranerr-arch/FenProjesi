@@ -109,7 +109,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 .food-camera-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
 .food-camera-head strong{font-size:9px;letter-spacing:1px;color:#9deaf0}
 .food-camera-toggle{border:1px solid #3b667a;border-radius:7px;background:#123448;color:#dff8fa;padding:6px 8px;font:700 9px system-ui;cursor:pointer}
-#foodCameraViewport{position:relative;width:100%;height:254px;overflow:hidden;border:1px solid #34576a;border-radius:9px;background:#102331}
+#foodCameraViewport{position:relative;width:100%;height:254px;overflow:hidden;border:1px solid #34576a;border-radius:9px;background:transparent}
 .food-camera-hud{position:absolute;left:6px;right:6px;bottom:6px;padding:8px;border:1px solid #57748688;border-radius:8px;background:#06131de8;pointer-events:none}
 .food-camera-hud span{display:block;font-size:8px;letter-spacing:.8px;font-weight:900;color:#79dce6}
 .food-camera-hud strong{display:block;margin-top:3px;font-size:11px;line-height:1.25;color:#f1fbff}
@@ -187,7 +187,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card" id="toiletLab">
 <h2>Bağırsak boşaltım simülasyonu</h2>
 <p class="muted">Sindirim yolculuğu tamamlandıktan sonra 3D tuvalet ortamını aç. Gösterim semboliktir; gerçek sindirim ve bağırsak geçişi çok daha uzun sürer.</p>
-<div class="actions"><button class="btn primary" id="startToilet" type="button" disabled>Tuvalet simülasyonunu aç</button><button class="btn" id="closeToilet" type="button" disabled>Vücut görünümüne dön</button></div>
+<div class="actions"><button class="btn primary" id="startToilet" type="button" disabled>Dışkıyı at</button><button class="btn" id="closeToilet" type="button" disabled>Vücut görünümüne dön</button></div>
 <p id="toiletExplanation" class="muted" aria-live="polite">Önce besinle sindirim simülasyonunu tamamla. Ardından bu bölüm etkinleşecek.</p>
 <p class="license">3D klozet modeli: “Wall Hung Toilet” by vinish.dev, CC BY 4.0. <a href="https://vinish.dev/free-3d-models/bathroom-fixtures#wall-hung-toilet" target="_blank" rel="noreferrer">Model kaynağı ve lisans</a>.</p>
 </section>
@@ -206,7 +206,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card" id="systemExplorer"><h2>Etkileşimli vücut sistemleri</h2><p class="muted">Bir sisteme dokun: görevini, temel yapılarını ve nasıl çalıştığını öğren. Aynı anda 3D modelde o sistemin katmanları gösterilir.</p><div class="system-nav" id="systemNav"></div><div class="system-learning" id="systemLearning" aria-live="polite"><div class="system-learning-kicker">SİSTEMİ KEŞFET</div><h3 id="systemLearnTitle">Bir sistem seç</h3><p id="systemLearnRole">Yukarıdaki butonlardan birine basarak öğrenmeye başla.</p><div class="system-learning-subtitle">TEMEL YAPILAR</div><p id="systemLearnParts">Seçtiğin sistemin organları burada listelenecek.</p><div class="system-learning-subtitle">NASIL ÇALIŞIR?</div><p id="systemLearnHow">Sistemin çalışma özeti burada gösterilecek.</p><button class="btn primary" id="systemShowBody" type="button">Tüm vücudu göster</button></div></section>
-<section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
+<section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçalar tam ayrıldığında bir deri bölgesine tıkla: bölge sağ tarafa taşınır ve kamera otomatik olarak inceleme moduna geçer. Her parça tek gövde olarak hareket eder.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div><div class="heal-row"><button id="healSelected" type="button" disabled>İyileştir</button><span id="healStatus" aria-live="polite">Önce bir yapı seç.</span></div></section>
 <section class="card" id="donationCard">
 <h2>Projeye destek</h2>
@@ -291,9 +291,12 @@ try{
   import(url).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
  });
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
-const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
+const {sampleWalkingGait,sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
+const {suspendFoodForMode,resumeFoodAfterMode}=await import('./scripts/simulation-mode.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
+const {getSkinExplodeOffset}=await import('./scripts/skin-explode.mjs');
 const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
+const {resolveRunningLegTarget}=await import('./scripts/running-limb-rig.mjs');
 const {getTopDownCameraFrustum}=await import('./scripts/top-down-camera.mjs');
 
 const systems=[
@@ -391,7 +394,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitCo
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
-let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
+let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false,skinInspection=null;
 let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),mandibleRestPosition=new THREE.Vector3(),foodBaseScale=.105;
 let eatingRig=null;
 const healingMaterial=new THREE.MeshStandardMaterial({color:'#a8f2ce',emissive:'#1c7652',emissiveIntensity:.55,roughness:.45,side:THREE.DoubleSide});
@@ -500,6 +503,13 @@ function applyExplode(){
   const offset=part.system==='integumentary'?0:(collisionOffsets.has(mesh)?collisionOffsets.get(mesh):forwardOffsetForPart(part));
   mesh.position.copy(explodeForward).multiplyScalar(offset);
   if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
+ }
+ // Move each complete skin mesh as one rigid region; no vertex deformation is used.
+ for(const [segmentId,segment] of Object.entries(eatingRig?.skinSegments||{})){
+  const base=segment.userData.skinExplodeBase;
+  if(!base)continue;
+  const [x,y,z]=getSkinExplodeOffset(segmentId,explode);
+  segment.position.copy(base).add(new THREE.Vector3(x,y,z));
  }
  if(eatingRig){
   const headReference=atlas?.parts?.find(part=>part.id==='FJ2810');
@@ -789,8 +799,8 @@ function setupEatingRig(){
   eyePivot.userData.side=side;
   eyePivot.userData.eyelids=[];
   eyePivot.position.copy(eyeCenter).sub(headPivot.position);
-  // Bring the atlas eye structures slightly in front of the outer facial skin.
-  eyePivot.position.z+=.025;
+  // Keep atlas eye geometry on its real facial depth; an extra forward shift
+  // makes the eyeballs and eyelids protrude outside the face.
   headPivot.add(eyePivot);
   for(const mesh of [...meshes]){
    const name=mesh.userData.part?.name||'';
@@ -855,6 +865,11 @@ function setupEatingRig(){
    armRigAssignments[side.name][joint]++;
   }
  }
+ // Move both complete arm chains slightly in front of the chest surface.
+ // This preserves rigid skin/muscle/vessel groups while preventing the hand
+ // from travelling through the torso during the reach-to-mouth animation.
+ shoulderPivot.position.z+=.09;
+ rightShoulder.position.z+=.09;
  console.info('Eating arm anatomy attached to moving pivots:',armRigAssignments);
  eatingRig={
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
@@ -1026,14 +1041,46 @@ function describe(part){
  document.getElementById('organInfoCopy').textContent=copy;
  document.getElementById('organInfoPanel').hidden=false;
 }
+function restoreSkinInspection(){
+ if(!skinInspection)return;
+ const state=skinInspection;
+ if(state.mesh?.parent)state.mesh.position.copy(state.baseLocal);
+ camera.position.copy(state.cameraStartPosition);
+ controls.target.copy(state.cameraStartTarget);
+ controls.update();skinInspection=null;
+}
+function startSkinInspection(mesh){
+ if(!mesh?.userData?.skinSegment||explode<.999||!mesh.userData.skinExplodeBase)return;
+ if(skinInspection?.mesh===mesh)return;
+ restoreSkinInspection();scene.updateMatrixWorld(true);
+ const startWorld=mesh.getWorldPosition(new THREE.Vector3());
+ const screenRight=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).normalize();
+ const targetWorld=startWorld.clone().addScaledVector(screenRight,1.25).add(new THREE.Vector3(0,.04,0));
+ const shift=targetWorld.clone().sub(startWorld);
+ skinInspection={mesh,baseLocal:mesh.position.clone(),startWorld,targetWorld,progress:0,
+  cameraStartPosition:camera.position.clone(),cameraStartTarget:controls.target.clone(),
+  cameraTargetPosition:camera.position.clone().add(shift),cameraTargetLook:controls.target.clone().add(shift)};
+ document.getElementById('selectedMeta').textContent='PARÇA İNCELEME MODU · Sağ tarafta';
+ document.getElementById('selectedCopy').textContent='Seçilen deri bölgesi, anatomik bütünlüğü korunarak diğer yapılardan ayrı inceleniyor. Görünüme dönmek için ayırma kaydırıcısını azalt.';
+}
+function updateSkinInspection(delta){
+ if(!skinInspection)return;const state=skinInspection;
+ state.progress=Math.min(1,state.progress+delta*1.35);const t=state.progress*state.progress*(3-2*state.progress);
+ const world=state.startWorld.clone().lerp(state.targetWorld,t);
+ if(state.mesh.parent){state.mesh.parent.updateMatrixWorld(true);state.mesh.position.copy(state.mesh.parent.worldToLocal(world));}
+ else state.mesh.position.copy(world);
+ camera.position.copy(state.cameraStartPosition).lerp(state.cameraTargetPosition,t);
+ controls.target.copy(state.cameraStartTarget).lerp(state.cameraTargetLook,t);controls.update();
+}
 function selectPart(mesh){
+ if(skinInspection&&skinInspection.mesh!==mesh)restoreSkinInspection();
  if(selected&&selected!==mesh)selected.material=selected.userData.baseMaterial;
  selected=mesh||null;
  const healButton=document.getElementById('healSelected');
  if(healButton)healButton.disabled=!selected;
  const healStatus=document.getElementById('healStatus');
  if(healStatus)healStatus.textContent=selected?'Seçili yapı için iyileştirme hazır.':'Önce bir yapı seç.';
- if(selected){selected.material=highlight;describe(selected.userData.part);}
+ if(selected){selected.material=highlight;describe(selected.userData.part);if(selected.userData.skinSegment&&explode>=.999)startSkinInspection(selected);}
  else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya sağ tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';document.getElementById('organInfoPanel').hidden=true;}
  updateVisibility();
 }
@@ -1076,6 +1123,42 @@ const foodStages=[
 ];
 let toiletGroup=null,toiletMarker=null,toiletMode=false,toiletReady=false,toiletClock=0,toiletSavedVisibility=null;
 let foodParticle=null,foodWholePiece=null,foodPieces=[],foodPieceRest=[],longestFoodScale=1,foodCurve=null,foodClock=0,foodRunning=false,foodPaused=false,foodDuration=30,foodPath=[],foodStageIndex=-1;let foodLoadToken=0,foodSwallowStarted=false;
+let foodExternalModeSnapshot=null;
+function suspendFoodForExternalSimulation(){
+ if(foodExternalModeSnapshot)return;
+ const transition=suspendFoodForMode({
+  running:foodRunning,
+  paused:foodPaused,
+  clock:foodClock,
+  stageIndex:foodStageIndex,
+  particleVisible:foodParticle?.visible??false,
+  markerVisible:foodTrackingMarker.visible
+ });
+ foodExternalModeSnapshot=transition.snapshot;
+ foodPaused=transition.suspended.paused;
+ if(foodParticle)foodParticle.visible=transition.suspended.particleVisible;
+ foodTrackingMarker.visible=transition.suspended.markerVisible;
+ document.getElementById('feedFood').disabled=true;
+ document.getElementById('pauseFood').disabled=true;
+}
+function resumeFoodAfterExternalSimulation(){
+ if(!foodExternalModeSnapshot)return;
+ const restored=resumeFoodAfterMode(foodExternalModeSnapshot,{
+  running:foodRunning,
+  paused:foodPaused,
+  clock:foodClock,
+  stageIndex:foodStageIndex
+ });
+ foodPaused=restored.paused;
+ if(foodParticle)foodParticle.visible=restored.particleVisible;
+ foodTrackingMarker.visible=false;
+ if(restored.markerVisible&&foodParticle?.visible)updateFoodTrackingMarker();
+ document.getElementById('feedFood').disabled=false;
+ document.getElementById('pauseFood').disabled=!foodRunning;
+ document.getElementById('pauseFood').textContent=foodPaused?'Devam et':'Duraklat';
+ foodExternalModeSnapshot=null;
+}
+
 const foodApproachDuration=2.2,foodChewDuration=2.8,foodLowerDuration=1.15;
 const foodModelUrls={
  carb:'https://hidencod.github.io/tge-assets/packs/food-kit/bread.glb',
@@ -1110,23 +1193,98 @@ async function prepareToiletModel(){
  toiletGroup.add(toiletMarker);
  return toiletGroup;
 }
+let toiletAudioContext=null,toiletBodyPoseRest=null,toiletFlushPlayed=false;
+function primeToiletAudio(){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)return;
+ try{
+  if(!toiletAudioContext)toiletAudioContext=new AudioContextClass();
+  if(toiletAudioContext.state==='suspended')toiletAudioContext.resume().catch(()=>{});
+ }catch(error){console.warn('Flush audio unavailable:',error);}
+}
+function playToiletFlushSound(){
+ if(!toiletAudioContext||toiletAudioContext.state!=='running')return;
+ const context=toiletAudioContext,now=context.currentTime,duration=2.55;
+ const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*duration),context.sampleRate);
+ const samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.7+.3*Math.sin(i/context.sampleRate*7));
+ const source=context.createBufferSource();source.buffer=buffer;
+ const filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(1450,now);filter.frequency.exponentialRampToValueAtTime(170,now+2.35);
+ filter.Q.setValueAtTime(.7,now);
+ const gain=context.createGain();gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.2,now+.18);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ source.connect(filter);filter.connect(gain);gain.connect(context.destination);source.start(now);source.stop(now+duration);
+}
+function captureToiletBodyPose(){
+ if(!runningRig||!eatingRig)return null;
+ return {
+  bodyPosition:runningRig.bodyPivot.position.clone(),bodyRotation:runningRig.bodyPivot.rotation.clone(),
+  headPosition:eatingRig.headPivot.position.clone(),headRotation:eatingRig.headPivot.rotation.clone(),
+  legs:runningRig.legs.map(leg=>({
+   hipPosition:leg.hip.position.clone(),hipRotation:leg.hip.rotation.clone(),
+   kneeRotation:leg.knee.rotation.clone(),ankleRotation:leg.ankle.rotation.clone(),
+   ankleY:leg.ankle.position.y
+  }))
+ };
+}
+function applyToiletBodyPose(amount){
+ if(!toiletBodyPoseRest||!runningRig||!eatingRig)return;
+ const t=THREE.MathUtils.clamp(amount,0,1);
+ const eased=t*t*(3-2*t);
+ runningRig.bodyPivot.position.copy(toiletBodyPoseRest.bodyPosition);
+ runningRig.bodyPivot.position.y-=.17*eased;
+ runningRig.bodyPivot.rotation.copy(toiletBodyPoseRest.bodyRotation);
+ runningRig.bodyPivot.rotation.x+=.18*eased;
+ eatingRig.headPivot.position.copy(toiletBodyPoseRest.headPosition);
+ eatingRig.headPivot.position.y-=.14*eased;
+ eatingRig.headPivot.rotation.copy(toiletBodyPoseRest.headRotation);
+ eatingRig.headPivot.rotation.x+=.16*eased;
+ runningRig.legs.forEach((leg,index)=>{
+  const rest=toiletBodyPoseRest.legs[index];
+  leg.hip.position.copy(rest.hipPosition);leg.hip.position.y-=.17*eased;
+  leg.hip.rotation.copy(rest.hipRotation);leg.hip.rotation.x-=1.05*eased;
+  leg.knee.rotation.copy(rest.kneeRotation);leg.knee.rotation.x+=1.2*eased;
+  leg.ankle.rotation.copy(rest.ankleRotation);leg.ankle.rotation.x-=.15*eased;
+  leg.ankle.position.y=rest.ankleY;
+ });
+}
+function restoreToiletBodyPose(){
+ if(toiletBodyPoseRest&&runningRig&&eatingRig){
+  runningRig.bodyPivot.position.copy(toiletBodyPoseRest.bodyPosition);
+  runningRig.bodyPivot.rotation.copy(toiletBodyPoseRest.bodyRotation);
+  eatingRig.headPivot.position.copy(toiletBodyPoseRest.headPosition);
+  eatingRig.headPivot.rotation.copy(toiletBodyPoseRest.headRotation);
+  runningRig.legs.forEach((leg,index)=>{
+   const rest=toiletBodyPoseRest.legs[index];
+   leg.hip.position.copy(rest.hipPosition);leg.hip.rotation.copy(rest.hipRotation);
+   leg.knee.rotation.copy(rest.kneeRotation);leg.ankle.rotation.copy(rest.ankleRotation);
+   leg.ankle.position.y=rest.ankleY;
+  });
+ }
+ toiletBodyPoseRest=null;
+}
 async function startToiletSimulation(){
  if(!toiletReady||foodRunning)return;
+ if(runningState.active)await setRunningMode(false);
+ primeToiletAudio();
  const button=document.getElementById('startToilet');
  button.disabled=true;
- document.getElementById('toiletExplanation').textContent='3D tuvalet modeli yükleniyor…';
+ document.getElementById('toiletExplanation').textContent='3D tuvalet ortamı hazırlanıyor…';
  try{
   await prepareToiletModel();
   if(!toiletSavedVisibility)toiletSavedVisibility=meshes.map(mesh=>({mesh,visible:mesh.visible}));
-  toiletSavedVisibility.forEach(item=>item.mesh.visible=false);
+  toiletSavedVisibility.forEach(item=>{item.mesh.visible=item.mesh.userData.part?.system==='integumentary';});
   if(foodParticle)foodParticle.visible=false;
-  if(toiletMarker){toiletMarker.visible=true;toiletMarker.material.opacity=0;}
+  foodTrackingMarker.visible=false;
+  if(toiletMarker){toiletMarker.visible=false;toiletMarker.material.opacity=0;}
+  toiletBodyPoseRest=captureToiletBodyPose();
+  toiletFlushPlayed=false;
   toiletGroup.visible=true;toiletMode=true;toiletClock=0;
   camera.position.set(1.25,1.15,3.45);
   controls.target.set(0,.68,0);controls.update();
   document.getElementById('closeToilet').disabled=false;
-  document.getElementById('toiletExplanation').textContent='Simgesel gösterim: sindirim sonunda kalın bağırsakta kalan artıklar rektuma ulaşır; uygun zamanda vücuttan uzaklaştırılır. Gerçek süreç burada gösterilenden çok daha uzun sürer.';
+  document.getElementById('toiletExplanation').textContent='Kişi yavaşça eğilip oturma pozisyonuna geçiyor.';
  }catch(error){
+  restoreToiletBodyPose();
   button.disabled=false;
   document.getElementById('toiletExplanation').textContent='Tuvalet modeli yüklenemedi. Bağlantıyı kontrol edip tekrar deneyebilirsin.';
   console.error('Toilet model load failed:',error);
@@ -1135,6 +1293,7 @@ async function startToiletSimulation(){
 function closeToiletSimulation(){
  if(!toiletMode)return;
  toiletMode=false;
+ restoreToiletBodyPose();
  if(toiletGroup)toiletGroup.visible=false;
  if(toiletMarker)toiletMarker.visible=false;
  if(toiletSavedVisibility){toiletSavedVisibility.forEach(item=>item.mesh.visible=item.visible);toiletSavedVisibility=null;}
@@ -1148,12 +1307,34 @@ function closeToiletSimulation(){
 function updateToiletSimulation(delta){
  if(!toiletMode||!toiletMarker)return;
  toiletClock+=delta;
- const progress=Math.min(1,toiletClock/3.2);
- const eased=progress*progress*(3-2*progress);
- toiletMarker.position.set(0,THREE.MathUtils.lerp(.92,.48,eased),.12);
- toiletMarker.scale.setScalar(.55+.45*Math.sin(Math.min(1,progress)*Math.PI));
- toiletMarker.material.opacity=progress<.15?progress/.15:progress>.82?(1-progress)/.18:.78;
- if(progress>=1)toiletMarker.visible=false;
+ const total=7.2;
+ const sitProgress=THREE.MathUtils.clamp(toiletClock/2.8,0,1);
+ applyToiletBodyPose(sitProgress);
+ if(toiletClock<2.8){
+  document.getElementById('toiletExplanation').textContent='Kişi yavaşça öne eğilip oturuyor…';
+ }else if(toiletClock<4.1){
+  document.getElementById('toiletExplanation').textContent='Oturma pozisyonu tamamlandı.';
+ }else if(toiletClock<5.35){
+  document.getElementById('toiletExplanation').textContent='Bağırsak boşaltımı eğitim amaçlı, simgesel olarak gösteriliyor.';
+  const t=THREE.MathUtils.clamp((toiletClock-4.1)/1.25,0,1);
+  toiletMarker.visible=true;
+  toiletMarker.position.set(0,THREE.MathUtils.lerp(.78,.49,t),.12);
+  toiletMarker.scale.setScalar(.5+.35*Math.sin(Math.PI*t));
+  toiletMarker.material.opacity=Math.sin(Math.PI*t)*.48;
+ }else{
+  if(!toiletFlushPlayed){
+   toiletFlushPlayed=true;
+   playToiletFlushSound();
+  }
+  document.getElementById('toiletExplanation').textContent=toiletClock<total
+   ?'Sifon çekiliyor…'
+   :'Atılım tamamlandı; sifon çekildi. Gösterim semboliktir.';
+  toiletMarker.visible=false;
+ }
+ if(toiletClock>=total){
+  toiletMarker.visible=false;
+  document.getElementById('toiletExplanation').textContent='Atılım tamamlandı; sifon çekildi. Gösterim semboliktir.';
+ }
 }
 document.getElementById('startToilet').addEventListener('click',startToiletSimulation);
 document.getElementById('closeToilet').addEventListener('click',closeToiletSimulation);
@@ -1383,6 +1564,7 @@ function updateFoodTrackingMarker(){
 }
 async function feedFood(){
  try{
+  if(toiletMode)closeToiletSimulation();
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
   foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;updateEatingArmTarget(foodPath[0]?.point);
@@ -1432,6 +1614,10 @@ async function feedFood(){
   }else{
    model.position.copy(entry);scene.add(model);
   }
+  // Keep the selected food visible through anatomy for both the hand-to-mouth
+  // phase and the later digestive-tract route in the overhead X-ray view.
+  setFoodXrayVisibility();
+  scene.updateMatrixWorld(true);
   foodBaseScale=model.scale.x;
   const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
@@ -1678,23 +1864,15 @@ function setupRunningRig(){
   const hip=new THREE.Group();hip.name=side.name+' running hip';hip.position.set(side.sign*.085,.92,-.012);scene.add(hip);
   const knee=new THREE.Group();knee.name=side.name+' running knee';knee.position.set(0,-.46,0);hip.add(knee);
   const ankle=new THREE.Group();ankle.name=side.name+' running ankle';ankle.position.set(0,-.36,0);knee.add(ankle);
-  let attached=0;
+  const attached={hip:0,knee:0,ankle:0};
   for(const mesh of [...meshes]){
-   const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
-   if(!bounds)continue;
-   if(/hip bone|pelvis|sacrum|coccyx/i.test(name))continue;
-   const system=part.system;
-   if(!['skeletal','muscular','connective','arterial','venous','nervous','lymphatic'].includes(system))continue;
-   const cx=(bounds[0][0]+bounds[1][0])*.5,cy=(bounds[0][1]+bounds[1][1])*.5;
-   if(Math.abs(cx)<.018||Math.abs(cx)>.205||cy<.018||cy>.99)continue;
-   // Some atlas foot vessels have no left/right label; infer their side from X.
-   const isFootPart=/(foot|tarsal|metatars|toe|plantar|calcane|cuboid|navicular|cuneiform|talus|sesamoid)/i.test(name);
-   const sideLabel=name.match(/\b(left|right)\b/i)?.[1]?.toLowerCase();
-   if(sideLabel&&sideLabel!==side.name)continue;
-   if(!sideLabel&&(!isFootPart||(side.name==='left'?cx<=0:cx>=0)))continue;
-   if(mesh.userData.motionRigged&&!isFootPart)continue;
-   const parent=isFootPart?ankle:cy>=.46?hip:cy>=.105?knee:ankle;
-   parent.attach(mesh);mesh.userData.motionRigged=true;attached++;
+   if(mesh.userData.motionRigged)continue;
+   const target=resolveRunningLegTarget(mesh.userData.part);
+   if(!target||target.side!==side.name)continue;
+   const parent=target.joint==='hip'?hip:target.joint==='knee'?knee:ankle;
+   parent.attach(mesh);
+   mesh.userData.motionRigged=true;
+   attached[target.joint]++;
   }
   // Thigh, lower-leg and foot skin move as whole meshes with their own pivots.
   const sideSkin=eatingRig?.skinSegments;
@@ -1719,13 +1897,17 @@ function setupRunningRig(){
  }
  bodyPivot.updateMatrixWorld(true);
  const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
+ for(const segment of Object.values(eatingRig?.skinSegments||{}))segment.userData.skinExplodeBase=segment.position.clone();
  runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47};
- console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
+ applyExplode();
+ console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached,byJoint:leg.attached})));
 }
 async function setRunningMode(active){
  if(active===runningState.active)return;
  const status=document.getElementById('runStatus'),button=document.getElementById('runToggle');
  if(active){
+  if(toiletMode)closeToiletSimulation();
+  suspendFoodForExternalSimulation();
   button.disabled=true;
   status.textContent='3D koşu bandı yükleniyor…';
   try{
@@ -1736,14 +1918,13 @@ async function setRunningMode(active){
   }catch(error){
    status.textContent='Koşu bandı yüklenemedi. Model bağlantısı/CORS hatasını kontrol et: '+(error?.message||'Bilinmeyen hata');
    console.error('Koşu bandı başlatılamadı:',error);
+   resumeFoodAfterExternalSimulation();
    button.disabled=false;
    return;
   }
   runningState.active=true;
   runningState.phase=0;
   runningState.previousVisible=new Set(visible);
-  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;foodTrackingMarker.visible=false;
-  document.getElementById('feedFood').disabled=true;document.getElementById('pauseFood').disabled=true;
   setEatingPose(0);setJawMotion(0);
   // Deri, gözler ve diğer mevcut katmanları gizleme; yalnızca koşu için gerekli sistemleri ekle.
   ['skeletal','muscular','cardiac','respiratory','connective','arterial','venous','nervous','integumentary','sensory'].forEach(id=>visible.add(id));
@@ -1762,7 +1943,7 @@ async function setRunningMode(active){
    updateVisibility();runningState.previousVisible=null;
   }
   button.textContent='Koşuyu başlat';
-  document.getElementById('feedFood').disabled=false;document.getElementById('pauseFood').disabled=true;
+  resumeFoodAfterExternalSimulation();
   status.textContent='Koşu tamamlandı. Kalp atışı ve solunum dinlenme düzeyine doğru yavaşlıyor.';
  }
 }
@@ -1786,7 +1967,7 @@ function updateRunningMotion(delta){
    runningRig.bodyPivot.position.y=runningRig.bodyBaseY+.004+(.5+.5*Math.cos(phase*2))*.008;
    runningRig.bodyPivot.rotation.x=.012*Math.sin(phase*2);
    for(const leg of runningRig.legs){
-    const gait=sampleRunningGait(phase+leg.phase);
+    const gait=runningState.pace===1?sampleWalkingGait(phase+leg.phase):sampleRunningGait(phase+leg.phase);
     leg.hip.rotation.x=gait.hip;
     leg.knee.rotation.x=gait.knee;
     // The ankle counter-rotates to keep the foot level, then lifts through swing.
@@ -1794,7 +1975,7 @@ function updateRunningMotion(delta){
     leg.ankle.position.y=leg.ankleBaseY+gait.footLift;
    }
    // Arms counter-swing against the legs; the head has a visible two-step bounce.
-   const armSwing=Math.sin(phase+Math.PI)*.24;
+   const armSwing=Math.sin(phase+Math.PI)*(runningState.pace===1?.15:.24);
    if(eatingRig){
     eatingRig.shoulderPivot.rotation.x=armSwing;
     eatingRig.elbowPivot.rotation.x=-.06-Math.max(0,Math.sin(phase+Math.PI+1.05))*.08;
@@ -1827,7 +2008,7 @@ function updateRunningMotion(delta){
   const beltMetresPerSecond=[0,1.55,2.8,4.0][runningState.pace]||2.8;
   const beltDelta=beltMetresPerSecond*delta/.55;
   // The belt model was turned 180 degrees, so reverse the UV scroll as well.
-  for(const texture of treadmillBeltMaps)texture.offset.y+=beltDelta;
+  for(const texture of treadmillBeltMaps)texture.offset.y-=beltDelta;
  }
  const heart=document.getElementById('runHeartRate'),breath=document.getElementById('runBreathRate');
  const now=performance.now();
@@ -1963,9 +2144,9 @@ canvas.addEventListener('contextmenu',e=>{
 });
 document.getElementById('showAll').addEventListener('click',()=>{visible.clear();systems.forEach(s=>visible.add(s.id));document.querySelectorAll('input[data-system]').forEach(x=>x.checked=true);isolate=false;updateVisibility();});
 document.getElementById('hideAll').addEventListener('click',()=>{visible.clear();document.querySelectorAll('input[data-system]').forEach(x=>x.checked=false);updateVisibility();});
-document.getElementById('reset').addEventListener('click',()=>{controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();document.getElementById('explode').value=0;explode=0;document.getElementById('explodeValue').textContent='0%';applyExplode();});
+document.getElementById('reset').addEventListener('click',()=>{restoreSkinInspection();controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();document.getElementById('explode').value=0;explode=0;document.getElementById('explodeValue').textContent='0%';applyExplode();});
 document.getElementById('isolate').addEventListener('click',()=>{if(!selected)return;isolate=!isolate;document.getElementById('isolate').classList.toggle('primary',isolate);updateVisibility();});
-document.getElementById('explode').addEventListener('input',e=>{explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
+document.getElementById('explode').addEventListener('input',e=>{if(Number(e.target.value)<100)restoreSkinInspection();explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
 document.getElementById('search').addEventListener('input',e=>renderResults(e.target.value));
 document.getElementById('healSelected').addEventListener('click',()=>{
  if(!selected)return;
@@ -2019,7 +2200,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateSkinInspection(delta);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();

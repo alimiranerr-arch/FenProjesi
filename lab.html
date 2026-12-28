@@ -962,7 +962,7 @@ function updateRunSpeed(){
  setRunAction(mode);
  if(activeRunAction){
   const naturalSpeed=mode==='Walk'?3.5:6.5;
-  activeRunAction.timeScale=mode==='Idle'?1:THREE.MathUtils.clamp(runSpeed/naturalSpeed,.55,1.4);
+  activeRunAction.timeScale=mode==='Idle'?1:THREE.MathUtils.clamp(runSpeed/naturalSpeed,.3,1.25);
  }
  if(treadmillBeltMaterial?.map)treadmillBeltMaterial.map.userData.runRate=runSpeed/16;
  setRunStatus(runSpeed<=.2?'Bant durdu; koşucu dinleniyor.':runSpeed<5?'Koşucu yürüyor.':runSpeed<10?'Koşucu koşuyor.':'Koşucu yüksek tempoda koşuyor.');
@@ -1180,7 +1180,7 @@ function animate(now=0){
    const distance=2.8*delta*(runSpeed/10);
    for(const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap']){
     const texture=treadmillBeltMaterial[key];
-    if(texture)texture.offset.y+=distance/.55;
+    if(texture)texture.offset.y-=distance/.55;
    }
   }
   if(runnerMixer)runnerMixer.update(delta);
