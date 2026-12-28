@@ -15,4 +15,13 @@ assert.ok(runningCadenceForPace(3) > runningCadenceForPace(0), "higher pace incr
 assert.ok(runningCadenceForPace(2) > 7.5 && runningCadenceForPace(2) < 9.5,
   "default pace produces a recognisable alternating running cadence");
 
+const leftPushOff = sampleRunningGait(0);
+const rightPushOff = sampleRunningGait(Math.PI);
+assert.ok(leftPushOff.hip < 0 && rightPushOff.hip > 0,
+  "forward-facing +Z gait starts with opposite forward/back hip sweeps");
+assert.ok(swing.knee > 0,
+  "swing knee flexion uses the forward-facing anatomy coordinate convention");
+assert.ok(Math.abs(swing.ankle + (swing.hip + swing.knee)) < 0.25,
+  "ankle counter-rotation keeps the foot near level during swing");
+
 console.log("Running gait tests: 7 passed, 0 failed.");
