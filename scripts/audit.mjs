@@ -233,7 +233,7 @@ check(mainPage.includes("updateFoodCameraHud()"), "live digestion location and e
 check(mainPage.includes("#foodCameraViewport") && mainPage.includes("background:transparent"), "X-ray viewport background is transparent so the render is visible");
 check(mainPage.includes("setFoodXrayVisibility();"), "food is X-ray visible from the hand-to-mouth phase");
 check(!mainPage.includes("eyePivot.position.z+=.025"), "eyes remain at atlas facial depth instead of protruding");
-check(mainPage.includes("shoulderPivot.position.z+=.09") && mainPage.includes("rightShoulder.position.z+=.09"), "eating arm chains sit in front of the torso");
+check(mainPage.includes("shoulderPivot.position.z+=.17") && mainPage.includes("rightShoulder.position.z+=.17"), "eating arm chains sit in front of the torso");
 check(mainPage.includes("if(toiletMode)closeToiletSimulation()"), "opening running simulation automatically closes toilet mode");
 check(mainPage.includes("if(toiletMode)closeToiletSimulation();"), "starting food simulation automatically closes toilet mode");
 check(mainPage.includes("primeToiletAudio()") && mainPage.includes("playToiletFlushSound()"), "toilet mode primes and plays the flush sound");
