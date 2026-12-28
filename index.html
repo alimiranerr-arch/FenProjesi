@@ -1573,7 +1573,7 @@ function setupRunningRig(){
  }
  bodyPivot.updateMatrixWorld(true);
  const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
- runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47};
+ runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47,skinReturnActive:false};
  // Re-evaluate skin once all leg rest matrices exist, before the first animation frame.
  eatingRig?.updateSkinArmPose?.();
  console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
@@ -1611,6 +1611,7 @@ async function setRunningMode(active){
   button.disabled=false;
  }else{
   runningState.active=false;
+  if(runningRig)runningRig.skinReturnActive=true;
   if(treadmillRoot)treadmillRoot.visible=false;
   if(runningState.previousVisible){
    visible.clear();runningState.previousVisible.forEach(id=>visible.add(id));
@@ -1678,8 +1679,23 @@ function updateRunningMotion(delta){
    }
   }
  }
- // Keep the continuous skin mesh synchronized while running and while returning to rest.
- eatingRig?.updateSkinArmPose?.();
+ // Recompute the continuous outer skin only during running or while returning
+ // to rest. Eating poses update it from setEatingPose(), so idle frames stay cheap.
+ if(runningState.active||runningRig?.skinReturnActive){
+  eatingRig?.updateSkinArmPose?.();
+  if(!runningState.active&&runningRig){
+   const legsSettled=runningRig.legs.every(leg=>
+    Math.abs(leg.hip.rotation.x)<.001&&Math.abs(leg.knee.rotation.x)<.001&&
+    Math.abs(leg.ankle.rotation.x)<.001&&Math.abs(leg.ankle.position.y-leg.ankleBaseY)<.0005
+   );
+   const armsSettled=[runningRig.rightShoulder,runningRig.rightElbow,runningRig.rightWrist,
+    eatingRig?.shoulderPivot,eatingRig?.elbowPivot,eatingRig?.wristPivot].filter(Boolean)
+    .every(pivot=>Math.abs(pivot.rotation.x)<.001);
+   const torsoSettled=Math.abs(runningRig.bodyPivot.position.y-runningRig.bodyBaseY)<.0005&&
+    Math.abs(runningRig.bodyPivot.rotation.x)<.001;
+   if(legsSettled&&armsSettled&&torsoSettled)runningRig.skinReturnActive=false;
+  }
+ }
  if(runningState.active&&treadmillBeltMaps.length){
   const beltMetresPerSecond=[0,1.55,2.8,4.0][runningState.pace]||2.8;
   const beltDelta=beltMetresPerSecond*delta/.55;
