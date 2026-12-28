@@ -714,11 +714,12 @@ function setupEatingRig(){
   {id:'left-forearm',a:[.205,1.10,-.015],b:[.25,.875,.035],radius:.09},
   {id:'left-hand',a:[.25,.875,.035],b:[.32,.76,.17],radius:.095},
   // The anatomical right arm is on negative X in this front-facing model.
-  // Slightly broader capture envelopes keep the outer skin shell continuous
-  // around the shoulder and elbow instead of leaving narrow torso-assigned gaps.
-  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.125},
-  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.115},
-  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.115},
+  // Its outer shoulder contour sits farther from the centerline than the old
+  // envelope allowed; keep the complete shell with a measured wider shoulder
+  // and forearm capture radius, paired with vertex-aware triangle assignment.
+  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.18},
+  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.15},
+  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.14},
   {id:'left-thigh',a:[.085,.92,-.012],b:[.085,.46,-.012],radius:.105},
   {id:'left-lower-leg',a:[.085,.46,-.012],b:[.085,.10,-.012],radius:.095},
   {id:'left-foot',a:[.085,.10,-.012],b:[.085,.035,.075],radius:.105},
@@ -886,7 +887,7 @@ function setupEatingRig(){
 function updateEatingArmTarget(mouthPoint){
  if(!eatingRig||!mouthPoint)return;
  const s=eatingRig.shoulderBase,e=eatingRig.elbowBase,h=eatingRig.handBase;
- const target=mouthPoint.clone().add(new THREE.Vector3(0,-.018,-.015));
+ const target=mouthPoint.clone().add(new THREE.Vector3(.035,-.025,.105));
  const upperLength=s.distanceTo(e),lowerLength=e.distanceTo(h);
  const reach=target.clone().sub(s);
  const rawDistance=reach.length();
@@ -894,8 +895,8 @@ function updateEatingArmTarget(mouthPoint){
  const maxReach=upperLength+lowerLength-.003;
  const distance=THREE.MathUtils.clamp(rawDistance,minReach,maxReach);
  const direction=reach.lengthSq()>1e-10?reach.normalize():new THREE.Vector3(0,-1,0);
- // Keep the elbow on the same natural side of the arm by projecting its
- // rest-pose direction onto the plane perpendicular to the shoulder-to-hand line.
+ // Keep a natural elbow bend while the palm approaches the front of the mouth.
+ // The target is deliberately offset toward the model's front (+Z), not into the skull.
  const restUpper=e.clone().sub(s);
  const pole=restUpper.clone().addScaledVector(direction,-restUpper.dot(direction));
  if(pole.lengthSq()<1e-8){
@@ -924,7 +925,7 @@ function setEatingPose(raise){
  eatingRig.elbowPivot.quaternion.copy(identity).slerp(eatingRig.elbowTargetQuaternion||identity,eased);
  // The full 3D two-bone solution moves the hand forward as well as upward;
  // both skin segments and anatomical meshes share these exact pivots.
- eatingRig.headPivot.rotation.set(.22*eased,0,.025*eased);
+ eatingRig.headPivot.rotation.set(.055*eased,0,0);
  scene.updateMatrixWorld(true);
  const handWorld=new THREE.Vector3();
  eatingRig.handAnchor.getWorldPosition(handWorld);
