@@ -893,7 +893,9 @@ function updateEatingArmTarget(mouthPoint){
  const offset=Math.acos(cosine);
  const candidates=[direction-offset,direction+offset].map(angle=>new THREE.Vector2(s.x+Math.cos(angle)*upperLength,s.y+Math.sin(angle)*upperLength));
  candidates.sort((a,b)=>{
-  const score=p=>(p.y<s.y?0:10)+ (p.x<s.x?0:2)+Math.abs(p.y-e.y)*.2+Math.abs(p.x-e.x)*.2;
+  // The active eating arm is the anatomical left arm (positive X):
+  // keep its elbow outside the torso instead of selecting the inward solution.
+  const score=p=>(p.x>s.x?0:10)+(p.y<s.y?0:2)+Math.abs(p.y-e.y)*.2+Math.abs(p.x-e.x)*.2;
   return score(a)-score(b);
  });
  const targetElbow=candidates[0];
