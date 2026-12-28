@@ -163,6 +163,7 @@ if (existsSync(rigidSkinGroupsPath)) {
 check(mainPage.includes("await import('./scripts/rigid-skin-groups.mjs')"), "main anatomy viewer loads rigid skin grouping");
 check(mainPage.includes("partitionSkinTriangles(worldSkinPositions"), "outer skin is partitioned once into anatomical mesh groups");
 check(mainPage.includes("parent.attach(segment)"), "complete skin regions are attached to their anatomical pivots");
+check(mainPage.includes("skinSegment:segmentId,motionRigged:true"), "all skin regions are protected from exploded-view offsets before attachment");
 check(mainPage.includes("side.name+'-thigh'"), "both thigh skin groups follow the running hip pivots");
 check(mainPage.includes("side.name+'-lower-leg'"), "both lower-leg skin groups follow the knee pivots");
 check(mainPage.includes("side.name+'-foot'"), "both foot skin groups follow the ankle pivots");
