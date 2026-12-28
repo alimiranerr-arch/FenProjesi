@@ -294,6 +294,7 @@ try{
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
 const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
+const {resolveRunningLegTarget}=await import('./scripts/running-limb-rig.mjs');
 const {getTopDownCameraFrustum}=await import('./scripts/top-down-camera.mjs');
 
 const systems=[
@@ -1678,23 +1679,15 @@ function setupRunningRig(){
   const hip=new THREE.Group();hip.name=side.name+' running hip';hip.position.set(side.sign*.085,.92,-.012);scene.add(hip);
   const knee=new THREE.Group();knee.name=side.name+' running knee';knee.position.set(0,-.46,0);hip.add(knee);
   const ankle=new THREE.Group();ankle.name=side.name+' running ankle';ankle.position.set(0,-.36,0);knee.add(ankle);
-  let attached=0;
+  const attached={hip:0,knee:0,ankle:0};
   for(const mesh of [...meshes]){
-   const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
-   if(!bounds)continue;
-   if(/hip bone|pelvis|sacrum|coccyx/i.test(name))continue;
-   const system=part.system;
-   if(!['skeletal','muscular','connective','arterial','venous','nervous','lymphatic'].includes(system))continue;
-   const cx=(bounds[0][0]+bounds[1][0])*.5,cy=(bounds[0][1]+bounds[1][1])*.5;
-   if(Math.abs(cx)<.018||Math.abs(cx)>.205||cy<.018||cy>.99)continue;
-   // Some atlas foot vessels have no left/right label; infer their side from X.
-   const isFootPart=/(foot|tarsal|metatars|toe|plantar|calcane|cuboid|navicular|cuneiform|talus|sesamoid)/i.test(name);
-   const sideLabel=name.match(/\b(left|right)\b/i)?.[1]?.toLowerCase();
-   if(sideLabel&&sideLabel!==side.name)continue;
-   if(!sideLabel&&(!isFootPart||(side.name==='left'?cx<=0:cx>=0)))continue;
-   if(mesh.userData.motionRigged&&!isFootPart)continue;
-   const parent=isFootPart?ankle:cy>=.46?hip:cy>=.105?knee:ankle;
-   parent.attach(mesh);mesh.userData.motionRigged=true;attached++;
+   if(mesh.userData.motionRigged)continue;
+   const target=resolveRunningLegTarget(mesh.userData.part);
+   if(!target||target.side!==side.name)continue;
+   const parent=target.joint==='hip'?hip:target.joint==='knee'?knee:ankle;
+   parent.attach(mesh);
+   mesh.userData.motionRigged=true;
+   attached[target.joint]++;
   }
   // Thigh, lower-leg and foot skin move as whole meshes with their own pivots.
   const sideSkin=eatingRig?.skinSegments;
@@ -1720,7 +1713,7 @@ function setupRunningRig(){
  bodyPivot.updateMatrixWorld(true);
  const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
  runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47};
- console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
+ console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached,byJoint:leg.attached})));
 }
 async function setRunningMode(active){
  if(active===runningState.active)return;
