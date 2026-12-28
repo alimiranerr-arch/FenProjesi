@@ -16,7 +16,7 @@ assert.ok(walkSwing.footLift > 0.03, "walking swing lifts the foot without an ex
 assert.ok(walkSwing.knee < walkStance.knee - 0.25, "walking swing bends the knee");
 assert.ok(Math.abs(sampleWalkingGait(0).hip - sampleWalkingGait(Math.PI * 2).hip) < 1e-9,
   "walking stride loops at 2π");
-assert.ok(Math.abs(sampleWalkingGait(-Math.PI / 2).footLift - sampleWalkingGait(Math.PI * 1.6).footLift) < 1e-9,
+assert.ok(Math.abs(sampleWalkingGait(-Math.PI / 2).footLift - sampleWalkingGait(Math.PI * 1.5).footLift) < 1e-9,
   "walking phase wraps correctly");
 
 assert.equal(runStance.footLift, 0, "running stance keeps the foot grounded");
