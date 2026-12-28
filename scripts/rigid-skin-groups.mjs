@@ -61,8 +61,8 @@ export function partitionSkinTriangles(worldPositions, indices, regions, headThr
         // For arm triangles, all three corners must remain on the outer side
         // of the torso boundary. Checking only the centroid lets a triangle
         // that crosses into the chest get pulled away with the moving arm.
-        if (region.side === "right" && Math.max(ax, bx, cx) > -(region.sideBoundary ?? 0.20)) continue;
-        if (region.side === "left" && Math.min(ax, bx, cx) < (region.sideBoundary ?? 0.20)) continue;
+        if (region.side === "right" && Math.max(ax, bx, cx) > -(region.sideBoundary ?? 0.12)) continue;
+        if (region.side === "left" && Math.min(ax, bx, cx) < (region.sideBoundary ?? 0.12)) continue;
         const centerDistance = distanceToSegmentSquared(x, y, z, region);
         const distanceA = distanceToSegmentSquared(ax, ay, az, region);
         const distanceB = distanceToSegmentSquared(bx, by, bz, region);
