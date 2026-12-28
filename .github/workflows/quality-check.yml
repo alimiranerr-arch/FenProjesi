@@ -27,6 +27,8 @@ jobs:
         run: node scripts/test-rigid-skin-groups.mjs
       - name: Test moving arm muscles and vessels
         run: node scripts/test-arm-rig.mjs
+      - name: Test running leg muscles and vessels
+        run: node scripts/test-running-limb-rig.mjs
       - name: Test fixed overhead digestion camera
         run: node scripts/test-top-down-camera.mjs
       - name: Probe external model and library endpoints
