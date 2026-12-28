@@ -65,7 +65,7 @@ export function partitionSkinTriangles(worldPositions, indices, regions, headThr
           distanceToSegmentSquared(worldPositions[ib * 3], worldPositions[ib * 3 + 1], worldPositions[ib * 3 + 2], region),
           distanceToSegmentSquared(worldPositions[ic * 3], worldPositions[ic * 3 + 1], worldPositions[ic * 3 + 2], region)
         );
-        const distance = Math.min(centerDistance, cornerDistance + 0.008);
+        const distance = Math.min(centerDistance, cornerDistance);
         if (distance < closest && distance <= radiusSquared[j]) {
           closest = distance;
           target = region.id;
