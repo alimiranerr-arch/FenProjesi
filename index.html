@@ -156,7 +156,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </script>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><nav class="header-links" aria-label="Proje bağlantıları"><a class="home" href="./lab.html">← Eğitim laboratuvarı</a><a class="home" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></header>
 <main>
-<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tık: organı seç</div><section id="organInfoPanel" aria-live="polite" aria-label="Seçili anatomik yapı" hidden><div class="organInfoEyebrow">ANATOMİK İNCELEME</div><h3 id="organInfoName">Henüz yapı seçilmedi</h3><div id="organInfoMeta"></div><p id="organInfoCopy">Bir organa sağ tıklayarak adını ve görevini görüntüle.</p></section><section id="foodTrackingCamera" aria-label="Sabit sindirim takip kamerası"><div class="food-camera-head"><strong>SABİT TAKİP KAMERASI</strong><button id="foodCameraToggle" class="food-camera-toggle" type="button" aria-expanded="true">Kamerayı kapat</button></div><div id="foodCameraViewport" aria-label="Besinin vücuttaki konumunu gösteren sabit kamera"><div class="food-camera-hud"><span>BESİNİN KONUMU</span><strong id="foodCameraLocation">Beklemede</strong><span style="margin-top:6px">GERÇEKLEŞEN OLAY</span><strong id="foodCameraEvent">Besin seçilmedi</strong><p id="foodCameraDetail">Simülasyon başladığında olaylar burada canlı gösterilecek.</p></div></div></section><button id="foodCameraReopen" type="button" hidden>Takip kamerasını aç</button><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tık: organı seç</div><section id="organInfoPanel" aria-live="polite" aria-label="Seçili anatomik yapı" hidden><div class="organInfoEyebrow">ANATOMİK İNCELEME</div><h3 id="organInfoName">Henüz yapı seçilmedi</h3><div id="organInfoMeta"></div><p id="organInfoCopy">Bir organa sağ tıklayarak adını ve görevini görüntüle.</p></section><section id="foodTrackingCamera" aria-label="Sabit sindirim takip kamerası"><div class="food-camera-head"><strong>DİK KUŞBAKIŞI · X-RAY</strong><button id="foodCameraToggle" class="food-camera-toggle" type="button" aria-expanded="true">Kamerayı kapat</button></div><div id="foodCameraViewport" aria-label="Vücudun üstünden dik bakışla iç organları ve besini gösteren röntgen kamerası"><div class="food-camera-hud"><span>BESİNİN KONUMU</span><strong id="foodCameraLocation">Beklemede</strong><span style="margin-top:6px">GERÇEKLEŞEN OLAY</span><strong id="foodCameraEvent">Besin seçilmedi</strong><p id="foodCameraDetail">Simülasyon başladığında olaylar burada canlı gösterilecek.</p></div></div></section><button id="foodCameraReopen" type="button" hidden>Takip kamerasını aç</button><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
@@ -294,6 +294,7 @@ try{
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
 const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
+const {getTopDownCameraFrustum}=await import('./scripts/top-down-camera.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -357,9 +358,12 @@ const loading=document.getElementById('loading'),progress=document.getElementByI
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
 camera.position.set(1.25,1.12,3.8);
-const foodTrackingCamera=new THREE.PerspectiveCamera(27,1,.01,100);
-foodTrackingCamera.position.set(0,.91,4.5);
-foodTrackingCamera.lookAt(0,.86,0);
+// Sabit, tam dik kuşbakışı kamera. Anatomik gövde yalnızca bu ikinci
+// görünüm çizilirken yatay düzleme alınır; ana 3D görünüm etkilenmez.
+const foodTrackingCamera=new THREE.OrthographicCamera(-.8,.8,.93,-.93,.01,100);
+foodTrackingCamera.position.set(0,4.5,-.84);
+foodTrackingCamera.up.set(0,0,-1);
+foodTrackingCamera.lookAt(0,0,-.84);
 foodTrackingCamera.layers.enable(1);
 const foodTrackingMarker=new THREE.Mesh(
  new THREE.SphereGeometry(.014,16,12),
@@ -1214,7 +1218,7 @@ function setFoodTrackingCameraVisible(visible){
  document.getElementById('foodCameraToggle').setAttribute('aria-expanded',String(visible));
  if(visible){
   const rect=foodCameraViewport.getBoundingClientRect();
-  if(rect.width&&rect.height){foodTrackingCamera.aspect=rect.width/rect.height;foodTrackingCamera.updateProjectionMatrix();}
+  if(rect.width&&rect.height)fitFoodTrackingCamera(rect.width,rect.height);
  }
 }
 document.getElementById('foodCameraToggle').addEventListener('click',()=>setFoodTrackingCameraVisible(false));
@@ -1882,7 +1886,15 @@ function resize(){
  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  const cameraRect=foodCameraViewport.getBoundingClientRect();
- if(cameraRect.width&&cameraRect.height){foodTrackingCamera.aspect=cameraRect.width/cameraRect.height;foodTrackingCamera.updateProjectionMatrix();}
+ if(cameraRect.width&&cameraRect.height)fitFoodTrackingCamera(cameraRect.width,cameraRect.height);
+}
+function fitFoodTrackingCamera(width,height){
+ const frustum=getTopDownCameraFrustum(width,height,.93);
+ foodTrackingCamera.left=frustum.left;
+ foodTrackingCamera.right=frustum.right;
+ foodTrackingCamera.top=frustum.top;
+ foodTrackingCamera.bottom=frustum.bottom;
+ foodTrackingCamera.updateProjectionMatrix();
 }
 function renderSceneViews(){
  const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
@@ -1896,13 +1908,34 @@ function renderSceneViews(){
  const y=canvasRect.bottom-viewRect.bottom;
  const w=viewRect.width,h=viewRect.height;
  if(w<1||h<1)return;
- foodTrackingCamera.aspect=w/h;foodTrackingCamera.updateProjectionMatrix();
- renderer.setScissorTest(true);
- renderer.setViewport(x,y,w,h);
- renderer.setScissor(x,y,w,h);
- renderer.render(scene,foodTrackingCamera);
- renderer.setScissorTest(false);
- renderer.setViewport(0,0,width,height);
+ fitFoodTrackingCamera(w,h);
+
+ // Ana görüntüden bağımsız X-ray katmanı:
+ // vücut dikey ekseninde yatay düzleme çevrilir ve deri yalnızca bu
+ // ikinci çizim süresince gizlenir. Böylece kuşbakışı görünümde organlar
+ // içeriden seçilirken ana kamera aynı kalır.
+ const originalRotation=scene.rotation.clone();
+ const skinVisibility=[];
+ try{
+  scene.rotation.set(-Math.PI/2,0,0);
+  for(const mesh of meshes){
+   if(mesh.userData.part?.system==='integumentary'){
+    skinVisibility.push([mesh,mesh.visible]);
+    mesh.visible=false;
+   }
+  }
+  scene.updateMatrixWorld(true);
+  renderer.setScissorTest(true);
+  renderer.setViewport(x,y,w,h);
+  renderer.setScissor(x,y,w,h);
+  renderer.render(scene,foodTrackingCamera);
+ }finally{
+  skinVisibility.forEach(([mesh,wasVisible])=>{mesh.visible=wasVisible;});
+  scene.rotation.copy(originalRotation);
+  scene.updateMatrixWorld(true);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0,0,width,height);
+ }
 }
 const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};
 observer.observe(stage);resize();

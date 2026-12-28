@@ -192,6 +192,29 @@ check(mainPage.includes("renderSceneViews();"), "main anatomy and fixed tracking
 check(mainPage.includes("setFoodTrackingCameraVisible(false)") && mainPage.includes("setFoodTrackingCameraVisible(true)"), "tracking camera can be hidden and reopened by buttons");
 check(mainPage.includes("updateFoodCameraHud()"), "live digestion location and event are mirrored into the camera HUD");
 
+
+const topDownCameraHelperPath = join(root, "scripts", "top-down-camera.mjs");
+const topDownCameraTestPath = join(root, "scripts", "test-top-down-camera.mjs");
+check(existsSync(topDownCameraHelperPath), "orthographic top-down camera helper exists");
+check(existsSync(topDownCameraTestPath), "top-down camera framing tests exist");
+if (existsSync(topDownCameraHelperPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", topDownCameraHelperPath], { encoding: "utf8" });
+  check(syntax.status === 0, "top-down camera helper has valid JavaScript syntax");
+}
+if (existsSync(topDownCameraTestPath)) {
+  const test = spawnSync(process.execPath, [topDownCameraTestPath], { encoding: "utf8" });
+  check(test.status === 0, "portrait and desktop top-down camera framing tests pass" +
+    (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\n").slice(0, 3).join(" | ") + ")"));
+}
+check(mainPage.includes("await import('./scripts/top-down-camera.mjs')"), "main viewer loads top-down camera framing helper");
+check(mainPage.includes("new THREE.OrthographicCamera"), "digestion tracker uses a non-perspective orthographic camera");
+check(mainPage.includes("foodTrackingCamera.position.set(0,4.5,-.84)"), "tracking camera is directly above the anatomical preview");
+check(mainPage.includes("foodTrackingCamera.up.set(0,0,-1)"), "top-down camera keeps the head-to-foot direction upright");
+check(mainPage.includes("scene.rotation.set(-Math.PI/2,0,0)"), "preview rotates the body horizontally only for the overhead view");
+check(mainPage.includes("mesh.userData.part?.system==='integumentary'"), "outer skin is hidden only for the X-ray preview");
+check(mainPage.includes("skinVisibility.forEach(([mesh,wasVisible])=>{mesh.visible=wasVisible;})"), "main-view skin visibility is restored after the X-ray render");
+check(mainPage.includes("scene.rotation.copy(originalRotation)"), "main anatomical scene orientation is restored after the X-ray render");
+
 console.log("\nQuality audit: " + passed + " passed, " + errors.length + " failed.");
 if (errors.length) process.exitCode = 1;
 
