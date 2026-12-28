@@ -877,7 +877,7 @@ function setupEatingRig(){
  console.info('Eating arm anatomy attached to moving pivots:',armRigAssignments);
  eatingRig={
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
-  shoulderBase:shoulder.clone().add(new THREE.Vector3(0,0,.09)),elbowBase:elbow.clone().add(new THREE.Vector3(0,0,.09)),handBase:palm.clone().add(new THREE.Vector3(0,0,.09)),
+  shoulderBase:shoulder.clone().add(new THREE.Vector3(0,0,.17)),elbowBase:elbow.clone().add(new THREE.Vector3(0,0,.17)),handBase:palm.clone().add(new THREE.Vector3(0,0,.17)),
   shoulderPart:atlas?.parts?.find(part=>part.id==='FJ3262')||null,
   skinSegments,shoulderAngle:0,elbowAngle:0,shoulderTargetQuaternion:new THREE.Quaternion(),elbowTargetQuaternion:new THREE.Quaternion()
  };
