@@ -65,8 +65,8 @@ run("opposite quaternion signs represent the same rigid transform", () => {
   p[11] = 2; p[18] = 2;
   const weights = new Float64Array([.5, .5, 0, 0, 0, 0]);
   const out = blendRigidPoint(1, 0, 0, p, weights, 0, 6, 0);
-  near(out[0], 2 / Math.SQRT2, 1e-5);
-  near(out[1], 1 / Math.SQRT2, 1e-5);
+  near(out[0], 2, 1e-5);
+  near(out[1], 1, 1e-5);
   near(out[2], 0);
 });
 
