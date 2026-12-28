@@ -58,6 +58,12 @@ export function resolveArmRigTarget(part, side) {
   })).filter((candidate) => candidate.distance <= candidate.limit);
 
   if (!candidates.length) return null;
-  candidates.sort((a, b) => a.distance - b.distance);
+  const distalOrder = { shoulder: 0, elbow: 1, wrist: 2 };
+  candidates.sort((a, b) => {
+    const difference = a.distance - b.distance;
+    return Math.abs(difference) < 0.002
+      ? distalOrder[b.joint] - distalOrder[a.joint]
+      : difference;
+  });
   return candidates[0].joint;
 }
