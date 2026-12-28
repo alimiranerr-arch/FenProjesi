@@ -878,66 +878,53 @@ function setupEatingRig(){
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
   shoulderBase:shoulder.clone().add(new THREE.Vector3(0,0,.09)),elbowBase:elbow.clone().add(new THREE.Vector3(0,0,.09)),handBase:palm.clone().add(new THREE.Vector3(0,0,.09)),
   shoulderPart:atlas?.parts?.find(part=>part.id==='FJ3262')||null,
-  skinSegments,shoulderAngle:0,elbowAngle:0
+  skinSegments,shoulderAngle:0,elbowAngle:0,shoulderTargetQuaternion:new THREE.Quaternion(),elbowTargetQuaternion:new THREE.Quaternion()
  };
  updateMandiblePivotPosition();
  applyExplode();
 }
-function normalizeAnimationAngle(angle){return Math.atan2(Math.sin(angle),Math.cos(angle));}
 function updateEatingArmTarget(mouthPoint){
  if(!eatingRig||!mouthPoint)return;
  const s=eatingRig.shoulderBase,e=eatingRig.elbowBase,h=eatingRig.handBase;
  const target=mouthPoint.clone().add(new THREE.Vector3(0,-.018,-.015));
  const upperLength=s.distanceTo(e),lowerLength=e.distanceTo(h);
-
- // Solve the reach in two planes: XY brings the hand across the body,
- // while YZ carries it forward from the chest toward the mouth.
- const solvePlane=(start,mid,hand,targetPoint,axisA,axisB)=>{
-  const a=mid[axisA]-start[axisA],b=mid[axisB]-start[axisB];
-  const c=hand[axisA]-mid[axisA],d=hand[axisB]-mid[axisB];
-  const upper=Math.hypot(a,b),lower=Math.hypot(c,d);
-  let dx=targetPoint[axisA]-start[axisA],dy=targetPoint[axisB]-start[axisB];
-  let distance=Math.hypot(dx,dy);
-  distance=THREE.MathUtils.clamp(distance,Math.abs(upper-lower)+.003,upper+lower-.003);
-  const direction=Math.atan2(dy,dx);
-  const cosine=THREE.MathUtils.clamp((upper*upper+distance*distance-lower*lower)/(2*upper*distance),-1,1);
-  const offset=Math.acos(cosine);
-  const candidates=[direction-offset,direction+offset].map(angle=>({
-   [axisA]:start[axisA]+Math.cos(angle)*upper,
-   [axisB]:start[axisB]+Math.sin(angle)*upper
-  }));
-  candidates.sort((p,q)=>{
-   const score=v=>Math.abs(v[axisA]-mid[axisA])+Math.abs(v[axisB]-mid[axisB])*.35;
-   return score(p)-score(q);
-  });
-  const elbow=candidates[0];
-  const restUpper=Math.atan2(b,a),restLower=Math.atan2(d,c);
-  const targetUpper=Math.atan2(elbow[axisB]-start[axisB],elbow[axisA]-start[axisA]);
-  const targetLower=Math.atan2(targetPoint[axisB]-elbow[axisB],targetPoint[axisA]-elbow[axisA]);
-  return {
-   shoulder:normalizeAnimationAngle(targetUpper-restUpper),
-   elbow:normalizeAnimationAngle((targetLower-targetUpper)-(restLower-restUpper))
-  };
- };
- const xy=solvePlane(s,e,h,target,'x','y');
- const yz=solvePlane(s,e,h,target,'y','z');
- eatingRig.shoulderAngle=xy.shoulder;
- eatingRig.elbowAngle=xy.elbow;
- eatingRig.shoulderForwardAngle=yz.shoulder;
- eatingRig.elbowForwardAngle=yz.elbow;
+ const reach=target.clone().sub(s);
+ const rawDistance=reach.length();
+ const minReach=Math.abs(upperLength-lowerLength)+.003;
+ const maxReach=upperLength+lowerLength-.003;
+ const distance=THREE.MathUtils.clamp(rawDistance,minReach,maxReach);
+ const direction=reach.lengthSq()>1e-10?reach.normalize():new THREE.Vector3(0,-1,0);
+ // Keep the elbow on the same natural side of the arm by projecting its
+ // rest-pose direction onto the plane perpendicular to the shoulder-to-hand line.
+ const restUpper=e.clone().sub(s);
+ const pole=restUpper.clone().addScaledVector(direction,-restUpper.dot(direction));
+ if(pole.lengthSq()<1e-8){
+  pole.set(0,0,1).addScaledVector(direction,-direction.z);
+  if(pole.lengthSq()<1e-8)pole.set(1,0,0).addScaledVector(direction,-direction.x);
+ }
+ pole.normalize();
+ const along=(upperLength*upperLength-lowerLength*lowerLength+distance*distance)/(2*distance);
+ const height=Math.sqrt(Math.max(0,upperLength*upperLength-along*along));
+ const elbowTarget=s.clone().addScaledVector(direction,along).addScaledVector(pole,height);
+ const desiredUpper=elbowTarget.clone().sub(s).normalize();
+ const desiredLower=target.clone().sub(elbowTarget).normalize();
+ const shoulderQuaternion=new THREE.Quaternion().setFromUnitVectors(restUpper.normalize(),desiredUpper);
+ const desiredLowerLocal=desiredLower.applyQuaternion(shoulderQuaternion.clone().invert());
+ const restLower=h.clone().sub(e).normalize();
+ const elbowQuaternion=new THREE.Quaternion().setFromUnitVectors(restLower,desiredLowerLocal);
+ eatingRig.shoulderTargetQuaternion=shoulderQuaternion;
+ eatingRig.elbowTargetQuaternion=elbowQuaternion;
 }
 function setEatingPose(raise){
  if(!eatingRig)return;
  const t=THREE.MathUtils.clamp(raise,0,1);
  const eased=t*t*(3-2*t);
- eatingRig.shoulderPivot.rotation.z=eatingRig.shoulderAngle*eased;
- eatingRig.elbowPivot.rotation.z=eatingRig.elbowAngle*eased;
- // Forward reach is a separate shoulder/elbow rotation, not a shoulder-only twist.
- eatingRig.shoulderPivot.rotation.x=eatingRig.shoulderForwardAngle*eased;
- eatingRig.elbowPivot.rotation.x=eatingRig.elbowForwardAngle*eased;
- // Baş, elin yaklaştığı yöne hafifçe döner ve öne eğilir.
+ const identity=new THREE.Quaternion();
+ eatingRig.shoulderPivot.quaternion.copy(identity).slerp(eatingRig.shoulderTargetQuaternion||identity,eased);
+ eatingRig.elbowPivot.quaternion.copy(identity).slerp(eatingRig.elbowTargetQuaternion||identity,eased);
+ // The full 3D two-bone solution moves the hand forward as well as upward;
+ // both skin segments and anatomical meshes share these exact pivots.
  eatingRig.headPivot.rotation.set(.22*eased,0,.025*eased);
- // Gözlerin hedefi sabit bir açı değil, hareket eden elin gerçek dünya konumudur.
  scene.updateMatrixWorld(true);
  const handWorld=new THREE.Vector3();
  eatingRig.handAnchor.getWorldPosition(handWorld);
@@ -951,9 +938,7 @@ function setEatingPose(raise){
   eyePivot.rotation.y=THREE.MathUtils.clamp(yaw,-.32,.32)*eased;
   eyePivot.rotation.x=THREE.MathUtils.clamp(pitch,-.22,.28)*eased;
  }
- // Complete rigid skin regions follow the same pivots as the anatomy.
 }
-
 function triggerEyeResponse(){
  if(!eatingRig?.eyePivots?.length)return;
  const now=clock.elapsedTime;
