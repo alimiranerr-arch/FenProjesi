@@ -17,6 +17,7 @@ assert.deepEqual(resolveRunningLegTarget(part("Left gluteus medius", "muscular",
 assert.deepEqual(resolveRunningLegTarget(part("Right gastrocnemius", "muscular", -0.09, 0.35, -0.05)), { side: "right", joint: "knee" });
 assert.deepEqual(resolveRunningLegTarget(part("Left flexor hallucis brevis", "muscular", 0.09, 0.03, 0.055)), { side: "left", joint: "ankle" });
 assert.deepEqual(resolveRunningLegTarget(part("Left anterior tibial artery", "arterial", 0.087, 0.24, -0.016)), { side: "left", joint: "knee" });
+assert.deepEqual(resolveRunningLegTarget(part("Unlabelled lower-limb structure", "skeletal", 0.09, 0.28, -0.01)), { side: "left", joint: "knee" }, "spatial fallback keeps unnamed atlas structures moving with the leg");
 assert.deepEqual(resolveRunningLegTarget(part("Right deep femoral vein", "venous", -0.06, 0.72, 0.02)), { side: "right", joint: "hip" });
 assert.equal(resolveRunningLegTarget(part("Left ulnar artery", "arterial", 0.19, 1.10, -0.02)), null);
 assert.equal(resolveRunningLegTarget(part("Pectoralis major", "muscular", 0.15, 1.30, 0.03)), null);
