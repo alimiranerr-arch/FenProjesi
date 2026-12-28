@@ -58,8 +58,8 @@ export function partitionSkinTriangles(worldPositions, indices, regions, headThr
         // Keep arm skin on its own side of the torso centerline. A broad
         // capture radius may reach nearby torso triangles, but those must
         // remain attached to the torso instead of following the moving arm.
-        if (region.side === "right" && x > -(region.sideBoundary ?? 0.14)) continue;
-        if (region.side === "left" && x < (region.sideBoundary ?? 0.14)) continue;
+        if (region.side === "right" && x > -(region.sideBoundary ?? 0.20)) continue;
+        if (region.side === "left" && x < (region.sideBoundary ?? 0.20)) continue;
         const centerDistance = distanceToSegmentSquared(x, y, z, region);
         // A triangle can straddle the arm/torso boundary: its centroid may
         // fall on the torso side even while one corner belongs to the arm.
