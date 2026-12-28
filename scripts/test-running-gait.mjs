@@ -17,10 +17,10 @@ assert.ok(runningCadenceForPace(2) > 7.5 && runningCadenceForPace(2) < 9.5,
 
 const leftPushOff = sampleRunningGait(0);
 const rightPushOff = sampleRunningGait(Math.PI);
-assert.ok(leftPushOff.hip < 0 && rightPushOff.hip > 0,
-  "forward-facing +Z gait starts with opposite forward/back hip sweeps");
-assert.ok(swing.knee > 0,
-  "swing knee flexion uses the forward-facing anatomy coordinate convention");
+assert.ok(leftPushOff.hip > 0 && rightPushOff.hip < 0,
+  "loaded anatomy rig uses the -Z forward stride convention");
+assert.ok(swing.knee < 0,
+  "swing knee flexion follows the loaded anatomy rig's local axis");
 assert.ok(Math.abs(swing.ankle + (swing.hip + swing.knee)) < 0.25,
   "ankle counter-rotation keeps the foot near level during swing");
 
