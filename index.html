@@ -187,7 +187,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card" id="toiletLab">
 <h2>Bağırsak boşaltım simülasyonu</h2>
 <p class="muted">Sindirim yolculuğu tamamlandıktan sonra 3D tuvalet ortamını aç. Gösterim semboliktir; gerçek sindirim ve bağırsak geçişi çok daha uzun sürer.</p>
-<div class="actions"><button class="btn primary" id="startToilet" type="button" disabled>Dışkıyı at</button><button class="btn" id="closeToilet" type="button" disabled>Vücut görünümüne dön</button></div>
+<div class="actions"><button class="btn primary" id="startToilet" type="button" disabled>Boşaltım simülasyonunu başlat</button><button class="btn" id="flushToilet" type="button" hidden disabled style="background:#111;color:#fff;border-color:#111">Siyah sifon tuşuna bas</button><button class="btn" id="closeToilet" type="button" disabled>Vücut görünümüne dön</button></div>
 <p id="toiletExplanation" class="muted" aria-live="polite">Önce besinle sindirim simülasyonunu tamamla. Ardından bu bölüm etkinleşecek.</p>
 <p class="license">3D klozet modeli: “Wall Hung Toilet” by vinish.dev, CC BY 4.0. <a href="https://vinish.dev/free-3d-models/bathroom-fixtures#wall-hung-toilet" target="_blank" rel="noreferrer">Model kaynağı ve lisans</a>.</p>
 </section>
@@ -1193,7 +1193,7 @@ async function prepareToiletModel(){
  toiletGroup.add(toiletMarker);
  return toiletGroup;
 }
-let toiletAudioContext=null,toiletBodyPoseRest=null,toiletFlushPlayed=false;
+let toiletAudioContext=null,toiletBodyPoseRest=null,toiletFlushPlayed=false,toiletFlushAt=null,toiletCompleted=false;
 function primeToiletAudio(){
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
  if(!AudioContextClass)return;
@@ -1223,7 +1223,11 @@ function captureToiletBodyPose(){
    hipPosition:leg.hip.position.clone(),hipRotation:leg.hip.rotation.clone(),
    kneeRotation:leg.knee.rotation.clone(),ankleRotation:leg.ankle.rotation.clone(),
    ankleY:leg.ankle.position.y
-  }))
+  })),
+  arms:{
+   left:[eatingRig.shoulderPivot,eatingRig.elbowPivot,eatingRig.wristPivot].map(pivot=>({position:pivot.position.clone(),rotation:pivot.rotation.clone()})),
+   right:[eatingRig.rightShoulder,eatingRig.rightElbow,eatingRig.rightWrist].map(pivot=>({position:pivot.position.clone(),rotation:pivot.rotation.clone()}))
+  }
  };
 }
 function applyToiletBodyPose(amount){
@@ -1246,6 +1250,16 @@ function applyToiletBodyPose(amount){
   leg.ankle.rotation.copy(rest.ankleRotation);leg.ankle.rotation.x-=.15*eased;
   leg.ankle.position.y=rest.ankleY;
  });
+ const armPivots={left:[eatingRig.shoulderPivot,eatingRig.elbowPivot,eatingRig.wristPivot],right:[eatingRig.rightShoulder,eatingRig.rightElbow,eatingRig.rightWrist]};
+ for(const side of ["left","right"]){
+  armPivots[side].forEach((pivot,index)=>{
+   const rest=toiletBodyPoseRest.arms[side][index];
+   pivot.position.copy(rest.position);pivot.rotation.copy(rest.rotation);
+  });
+  armPivots[side][0].rotation.x-=.18*eased;
+  armPivots[side][1].rotation.x+=.42*eased;
+  armPivots[side][2].rotation.x-=.08*eased;
+ }
 }
 function restoreToiletBodyPose(){
  if(toiletBodyPoseRest&&runningRig&&eatingRig){
@@ -1258,6 +1272,11 @@ function restoreToiletBodyPose(){
    leg.hip.position.copy(rest.hipPosition);leg.hip.rotation.copy(rest.hipRotation);
    leg.knee.rotation.copy(rest.kneeRotation);leg.ankle.rotation.copy(rest.ankleRotation);
    leg.ankle.position.y=rest.ankleY;
+  });
+  const armPivots={left:[eatingRig.shoulderPivot,eatingRig.elbowPivot,eatingRig.wristPivot],right:[eatingRig.rightShoulder,eatingRig.rightElbow,eatingRig.rightWrist]};
+  for(const side of ["left","right"])armPivots[side].forEach((pivot,index)=>{
+   pivot.position.copy(toiletBodyPoseRest.arms[side][index].position);
+   pivot.rotation.copy(toiletBodyPoseRest.arms[side][index].rotation);
   });
  }
  toiletBodyPoseRest=null;
@@ -1277,7 +1296,8 @@ async function startToiletSimulation(){
   foodTrackingMarker.visible=false;
   if(toiletMarker){toiletMarker.visible=false;toiletMarker.material.opacity=0;}
   toiletBodyPoseRest=captureToiletBodyPose();
-  toiletFlushPlayed=false;
+  toiletFlushPlayed=false;toiletFlushAt=null;toiletCompleted=false;
+  const flushButton=document.getElementById('flushToilet');flushButton.hidden=true;flushButton.disabled=true;
   toiletGroup.visible=true;toiletMode=true;toiletClock=0;
   camera.position.set(1.25,1.15,3.45);
   controls.target.set(0,.68,0);controls.update();
@@ -1296,6 +1316,7 @@ function closeToiletSimulation(){
  restoreToiletBodyPose();
  if(toiletGroup)toiletGroup.visible=false;
  if(toiletMarker)toiletMarker.visible=false;
+ const flushButton=document.getElementById('flushToilet');flushButton.hidden=true;flushButton.disabled=true;
  if(toiletSavedVisibility){toiletSavedVisibility.forEach(item=>item.mesh.visible=item.visible);toiletSavedVisibility=null;}
  if(foodParticle)foodParticle.visible=true;
  camera.position.set(1.25,1.12,3.8);
@@ -1305,38 +1326,49 @@ function closeToiletSimulation(){
  document.getElementById('toiletExplanation').textContent='Tuvalet ortamı kapatıldı. Sindirim sistemine geri döndün.';
 }
 function updateToiletSimulation(delta){
- if(!toiletMode||!toiletMarker)return;
+ if(!toiletMode||!toiletMarker||toiletCompleted)return;
  toiletClock+=delta;
- const total=7.2;
- const sitProgress=THREE.MathUtils.clamp(toiletClock/2.8,0,1);
- applyToiletBodyPose(sitProgress);
- if(toiletClock<2.8){
-  document.getElementById('toiletExplanation').textContent='Kişi yavaşça öne eğilip oturuyor…';
- }else if(toiletClock<4.1){
-  document.getElementById('toiletExplanation').textContent='Oturma pozisyonu tamamlandı.';
- }else if(toiletClock<5.35){
-  document.getElementById('toiletExplanation').textContent='Bağırsak boşaltımı eğitim amaçlı, simgesel olarak gösteriliyor.';
-  const t=THREE.MathUtils.clamp((toiletClock-4.1)/1.25,0,1);
-  toiletMarker.visible=true;
-  toiletMarker.position.set(0,THREE.MathUtils.lerp(.78,.49,t),.12);
-  toiletMarker.scale.setScalar(.5+.35*Math.sin(Math.PI*t));
-  toiletMarker.material.opacity=Math.sin(Math.PI*t)*.48;
- }else{
-  if(!toiletFlushPlayed){
-   toiletFlushPlayed=true;
-   playToiletFlushSound();
+ if(toiletFlushAt===null){
+  const sitProgress=THREE.MathUtils.clamp(toiletClock/2.8,0,1);
+  applyToiletBodyPose(sitProgress);
+  if(toiletClock<2.8){
+   document.getElementById('toiletExplanation').textContent='Kişi yavaşça öne eğilip oturuyor…';
+  }else if(toiletClock<4.1){
+   document.getElementById('toiletExplanation').textContent='Oturma pozisyonu tamamlanıyor…';
+  }else if(toiletClock<5.35){
+   document.getElementById('toiletExplanation').textContent='Bağırsak boşaltımı eğitim amaçlı, simgesel olarak gösteriliyor.';
+   const t=THREE.MathUtils.clamp((toiletClock-4.1)/1.25,0,1);
+   toiletMarker.visible=true;
+   toiletMarker.position.set(0,THREE.MathUtils.lerp(.78,.49,t),.12);
+   toiletMarker.scale.setScalar(.5+.35*Math.sin(Math.PI*t));
+   toiletMarker.material.opacity=Math.sin(Math.PI*t)*.48;
+  }else{
+   toiletMarker.visible=false;
+   const flushButton=document.getElementById('flushToilet');flushButton.hidden=false;flushButton.disabled=false;
+   document.getElementById('toiletExplanation').textContent='Oturma tamamlandı. Devam etmek için siyah sifon tuşuna bas.';
   }
-  document.getElementById('toiletExplanation').textContent=toiletClock<total
-   ?'Sifon çekiliyor…'
-   :'Atılım tamamlandı; sifon çekildi. Gösterim semboliktir.';
-  toiletMarker.visible=false;
+  return;
  }
- if(toiletClock>=total){
+ const flushElapsed=toiletClock-toiletFlushAt;
+ if(flushElapsed<2.55){
   toiletMarker.visible=false;
-  document.getElementById('toiletExplanation').textContent='Atılım tamamlandı; sifon çekildi. Gösterim semboliktir.';
+  document.getElementById('toiletExplanation').textContent='Sifon çekiliyor…';
+  return;
+ }
+ const standProgress=THREE.MathUtils.clamp((flushElapsed-2.55)/2.8,0,1);
+ applyToiletBodyPose(1-standProgress);
+ if(standProgress>=1){
+  toiletCompleted=true;toiletMarker.visible=false;
+  document.getElementById('toiletExplanation').textContent='Sifon çekildi. Kişi ayağa kalktı.';
  }
 }
 document.getElementById('startToilet').addEventListener('click',startToiletSimulation);
+document.getElementById('flushToilet').addEventListener('click',()=>{
+ if(!toiletMode||toiletFlushAt!==null||toiletClock<5.35)return;
+ toiletFlushAt=toiletClock;toiletFlushPlayed=true;
+ document.getElementById('flushToilet').disabled=true;
+ playToiletFlushSound();
+});
 document.getElementById('closeToilet').addEventListener('click',closeToiletSimulation);
 
 function stagePoint(stage){
