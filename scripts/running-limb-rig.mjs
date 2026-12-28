@@ -38,7 +38,15 @@ export function resolveRunningLegTarget(part) {
   const vascularOrTendon = /(artery|vein|nerve|tendon|ligament)/i.test(name) &&
     ["arterial", "venous", "nervous", "connective"].includes(part.system);
   const muscleInLimbEnvelope = part.system === "muscular" && y <= 0.99;
-  if (!legNamed && !vascularOrTendon && !muscleInLimbEnvelope) return null;
+
+  // Atlas labels are not always consistent. After excluding named arm, trunk,
+  // and core structures above, allow a geometry-based limb candidate too.
+  // The final joint-distance check prevents unrelated nearby anatomy from
+  // being attached merely because its center is inside a broad box.
+  const spatialLimbCandidate = Math.abs(x) >= 0.035 &&
+    Math.abs(x) <= 0.205 && y >= 0.015 && y <= 1.02 &&
+    Math.abs(z) <= 0.16;
+  if (!legNamed && !vascularOrTendon && !muscleInLimbEnvelope && !spatialLimbCandidate) return null;
 
   const side = x > 0 ? "left" : "right";
   const sign = side === "left" ? 1 : -1;
