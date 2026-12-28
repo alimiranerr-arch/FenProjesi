@@ -42,4 +42,25 @@ run("malformed geometry and missing vertex indices are rejected", () => {
   assert.throws(() => partitionSkinTriangles([0, 0, 0], [0, 1, 2], regions), /missing vertex/);
 });
 
-console.log("\nRigid skin grouping tests: 3 passed, 0 failed.");
+
+run("anatomical right arm outer skin stays inside the right arm groups at shoulder and elbow", () => {
+  const rightArmRegions = [
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .125 },
+    { id: "right-forearm", a: [-.205, 1.10, -.015], b: [-.25, .875, .035], radius: .115 },
+    { id: "right-hand", a: [-.25, .875, .035], b: [-.32, .76, .17], radius: .115 }
+  ];
+  const positions = new Float32Array([
+    -.285, 1.22, -.02, -.285, 1.23, -.015, -.285, 1.21, -.025,
+    -.315, .99, .045, -.315, 1.00, .05, -.315, .98, .04
+  ]);
+  const groups = partitionSkinTriangles(
+    positions,
+    Uint16Array.from([0, 1, 2, 3, 4, 5]),
+    rightArmRegions
+  );
+  assert.equal(groups["right-upper-arm"].length, 3);
+  assert.equal(groups["right-forearm"].length, 3);
+  assert.equal(groups.torso.length, 0);
+});
+
+console.log("\nRigid skin grouping tests: 4 passed, 0 failed.");
