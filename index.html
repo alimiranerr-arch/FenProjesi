@@ -1324,6 +1324,20 @@ document.getElementById('pauseFood').addEventListener('click',()=>{
  if(!foodRunning)return;foodPaused=!foodPaused;
  document.getElementById('pauseFood').textContent=foodPaused?'Devam et':'Duraklat';
 });
+function setFoodXrayVisibility(){
+ if(!foodParticle)return;
+ foodParticle.traverse(node=>{
+  if(!node.isMesh)return;
+  node.renderOrder=1000;
+  const materials=Array.isArray(node.material)?node.material:[node.material];
+  materials.forEach(material=>{
+   if(!material)return;
+   material.depthTest=false;
+   material.depthWrite=false;
+   material.needsUpdate=true;
+  });
+ });
+}
 function updateFoodSimulation(delta){
  if(!foodRunning||foodPaused||!foodCurve)return;
  const totalDuration=foodApproachDuration+foodChewDuration+foodLowerDuration+foodDuration;
@@ -1388,6 +1402,8 @@ function updateFoodSimulation(delta){
    foodSwallowStarted=true;
    // El ağza ulaştı ve çiğneme tamamlandı: besini elden ayırıp sindirim yoluna aktar.
    if(foodParticle.parent===eatingRig?.handAnchor)scene.attach(foodParticle);
+   // Sindirim yolculuğunda besin, dış deri ve organların arkasında kaybolmasın.
+   setFoodXrayVisibility();
    document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';
   }
   setEatingPose(0);
