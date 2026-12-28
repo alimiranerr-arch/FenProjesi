@@ -206,7 +206,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <section class="card"><h2>Anatomik sistemler</h2><div id="systems" class="systems"></div><div class="actions" style="margin-top:10px"><button class="btn" id="showAll">Tümünü göster</button><button class="btn" id="hideAll">Tümünü gizle</button></div></section>
 
 <section class="card" id="systemExplorer"><h2>Etkileşimli vücut sistemleri</h2><p class="muted">Bir sisteme dokun: görevini, temel yapılarını ve nasıl çalıştığını öğren. Aynı anda 3D modelde o sistemin katmanları gösterilir.</p><div class="system-nav" id="systemNav"></div><div class="system-learning" id="systemLearning" aria-live="polite"><div class="system-learning-kicker">SİSTEMİ KEŞFET</div><h3 id="systemLearnTitle">Bir sistem seç</h3><p id="systemLearnRole">Yukarıdaki butonlardan birine basarak öğrenmeye başla.</p><div class="system-learning-subtitle">TEMEL YAPILAR</div><p id="systemLearnParts">Seçtiğin sistemin organları burada listelenecek.</p><div class="system-learning-subtitle">NASIL ÇALIŞIR?</div><p id="systemLearnHow">Sistemin çalışma özeti burada gösterilecek.</p><button class="btn primary" id="systemShowBody" type="button">Tüm vücudu göster</button></div></section>
-<section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçaları birbirinden uzaklaştırarak anatomik yerleşimi incele.</p></section>
+<section class="card"><h2>Görünüm ve inceleme</h2><div class="actions"><button class="btn primary" id="reset">Görünümü sıfırla</button><button class="btn" id="isolate">Seçileni izole et</button></div><div class="range-row" style="margin-top:14px"><span>Parçaları ayır</span><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"><p class="muted">Parçalar tam ayrıldığında bir deri bölgesine tıkla: bölge sağ tarafa taşınır ve kamera otomatik olarak inceleme moduna geçer. Her parça tek gövde olarak hareket eder.</p></section>
 <section class="card"><h2>Seçili yapı</h2><h3 id="selectedName">Henüz yapı seçilmedi</h3><div id="selectedMeta">3D modelden bir parçaya tıkla</div><div id="selectedCopy" class="muted">Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.</div><div class="heal-row"><button id="healSelected" type="button" disabled>İyileştir</button><span id="healStatus" aria-live="polite">Önce bir yapı seç.</span></div></section>
 <section class="card" id="donationCard">
 <h2>Projeye destek</h2>
@@ -294,6 +294,7 @@ try{
 const {sampleWalkingGait,sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 const {suspendFoodForMode,resumeFoodAfterMode}=await import('./scripts/simulation-mode.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
+const {getSkinExplodeOffset}=await import('./scripts/skin-explode.mjs');
 const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
 const {resolveRunningLegTarget}=await import('./scripts/running-limb-rig.mjs');
 const {getTopDownCameraFrustum}=await import('./scripts/top-down-camera.mjs');
@@ -393,7 +394,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/controls/OrbitCo
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 
 const meshes=[],bySystem=new Map(),materials=new Map(),visible=new Set(systems.map(s=>s.id));
-let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false;
+let atlas=null,selected=null,isolate=false,explode=0,down=null,disposed=false,skinInspection=null;
 let mandibleMesh=null,mandiblePivot=null,mandibleHinge=new THREE.Vector3(0,1.555,0.015),mandibleRestPosition=new THREE.Vector3(),foodBaseScale=.105;
 let eatingRig=null;
 const healingMaterial=new THREE.MeshStandardMaterial({color:'#a8f2ce',emissive:'#1c7652',emissiveIntensity:.55,roughness:.45,side:THREE.DoubleSide});
@@ -502,6 +503,13 @@ function applyExplode(){
   const offset=part.system==='integumentary'?0:(collisionOffsets.has(mesh)?collisionOffsets.get(mesh):forwardOffsetForPart(part));
   mesh.position.copy(explodeForward).multiplyScalar(offset);
   if(!reproductivePart&&part.system==='reproductive')reproductivePart=part;
+ }
+ // Move each complete skin mesh as one rigid region; no vertex deformation is used.
+ for(const [segmentId,segment] of Object.entries(eatingRig?.skinSegments||{})){
+  const base=segment.userData.skinExplodeBase;
+  if(!base)continue;
+  const [x,y,z]=getSkinExplodeOffset(segmentId,explode);
+  segment.position.copy(base).add(new THREE.Vector3(x,y,z));
  }
  if(eatingRig){
   const headReference=atlas?.parts?.find(part=>part.id==='FJ2810');
@@ -1033,14 +1041,46 @@ function describe(part){
  document.getElementById('organInfoCopy').textContent=copy;
  document.getElementById('organInfoPanel').hidden=false;
 }
+function restoreSkinInspection(){
+ if(!skinInspection)return;
+ const state=skinInspection;
+ if(state.mesh?.parent)state.mesh.position.copy(state.baseLocal);
+ camera.position.copy(state.cameraStartPosition);
+ controls.target.copy(state.cameraStartTarget);
+ controls.update();skinInspection=null;
+}
+function startSkinInspection(mesh){
+ if(!mesh?.userData?.skinSegment||explode<.999||!mesh.userData.skinExplodeBase)return;
+ if(skinInspection?.mesh===mesh)return;
+ restoreSkinInspection();scene.updateMatrixWorld(true);
+ const startWorld=mesh.getWorldPosition(new THREE.Vector3());
+ const screenRight=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).normalize();
+ const targetWorld=startWorld.clone().addScaledVector(screenRight,1.25).add(new THREE.Vector3(0,.04,0));
+ const shift=targetWorld.clone().sub(startWorld);
+ skinInspection={mesh,baseLocal:mesh.position.clone(),startWorld,targetWorld,progress:0,
+  cameraStartPosition:camera.position.clone(),cameraStartTarget:controls.target.clone(),
+  cameraTargetPosition:camera.position.clone().add(shift),cameraTargetLook:controls.target.clone().add(shift)};
+ document.getElementById('selectedMeta').textContent='PARÇA İNCELEME MODU · Sağ tarafta';
+ document.getElementById('selectedCopy').textContent='Seçilen deri bölgesi, anatomik bütünlüğü korunarak diğer yapılardan ayrı inceleniyor. Görünüme dönmek için ayırma kaydırıcısını azalt.';
+}
+function updateSkinInspection(delta){
+ if(!skinInspection)return;const state=skinInspection;
+ state.progress=Math.min(1,state.progress+delta*1.35);const t=state.progress*state.progress*(3-2*state.progress);
+ const world=state.startWorld.clone().lerp(state.targetWorld,t);
+ if(state.mesh.parent){state.mesh.parent.updateMatrixWorld(true);state.mesh.position.copy(state.mesh.parent.worldToLocal(world));}
+ else state.mesh.position.copy(world);
+ camera.position.copy(state.cameraStartPosition).lerp(state.cameraTargetPosition,t);
+ controls.target.copy(state.cameraStartTarget).lerp(state.cameraTargetLook,t);controls.update();
+}
 function selectPart(mesh){
+ if(skinInspection&&skinInspection.mesh!==mesh)restoreSkinInspection();
  if(selected&&selected!==mesh)selected.material=selected.userData.baseMaterial;
  selected=mesh||null;
  const healButton=document.getElementById('healSelected');
  if(healButton)healButton.disabled=!selected;
  const healStatus=document.getElementById('healStatus');
  if(healStatus)healStatus.textContent=selected?'Seçili yapı için iyileştirme hazır.':'Önce bir yapı seç.';
- if(selected){selected.material=highlight;describe(selected.userData.part);}
+ if(selected){selected.material=highlight;describe(selected.userData.part);if(selected.userData.skinSegment&&explode>=.999)startSkinInspection(selected);}
  else{document.getElementById('selectedName').textContent='Henüz yapı seçilmedi';document.getElementById('selectedMeta').textContent='3D modelden bir parçaya sağ tıkla';document.getElementById('selectedCopy').textContent='Her yapı ayrı ayrı seçilebilir. Sistem görünürlüğünü değiştirerek katmanları inceleyebilirsin.';document.getElementById('organInfoPanel').hidden=true;}
  updateVisibility();
 }
@@ -1857,7 +1897,9 @@ function setupRunningRig(){
  }
  bodyPivot.updateMatrixWorld(true);
  const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
+ for(const segment of Object.values(eatingRig?.skinSegments||{}))segment.userData.skinExplodeBase=segment.position.clone();
  runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47};
+ applyExplode();
  console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached,byJoint:leg.attached})));
 }
 async function setRunningMode(active){
@@ -2102,9 +2144,9 @@ canvas.addEventListener('contextmenu',e=>{
 });
 document.getElementById('showAll').addEventListener('click',()=>{visible.clear();systems.forEach(s=>visible.add(s.id));document.querySelectorAll('input[data-system]').forEach(x=>x.checked=true);isolate=false;updateVisibility();});
 document.getElementById('hideAll').addEventListener('click',()=>{visible.clear();document.querySelectorAll('input[data-system]').forEach(x=>x.checked=false);updateVisibility();});
-document.getElementById('reset').addEventListener('click',()=>{controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();document.getElementById('explode').value=0;explode=0;document.getElementById('explodeValue').textContent='0%';applyExplode();});
+document.getElementById('reset').addEventListener('click',()=>{restoreSkinInspection();controls.target.set(0,.84,0);camera.position.set(1.25,1.12,3.8);controls.update();document.getElementById('explode').value=0;explode=0;document.getElementById('explodeValue').textContent='0%';applyExplode();});
 document.getElementById('isolate').addEventListener('click',()=>{if(!selected)return;isolate=!isolate;document.getElementById('isolate').classList.toggle('primary',isolate);updateVisibility();});
-document.getElementById('explode').addEventListener('input',e=>{explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
+document.getElementById('explode').addEventListener('input',e=>{if(Number(e.target.value)<100)restoreSkinInspection();explode=Number(e.target.value)/100;document.getElementById('explodeValue').textContent=e.target.value+'%';applyExplode();});
 document.getElementById('search').addEventListener('input',e=>renderResults(e.target.value));
 document.getElementById('healSelected').addEventListener('click',()=>{
  if(!selected)return;
@@ -2158,7 +2200,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateSkinInspection(delta);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
