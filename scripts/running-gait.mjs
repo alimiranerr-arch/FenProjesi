@@ -35,14 +35,14 @@ export function sampleWalkingGait(phase) {
     const progress = wrapped / (TWO_PI * stanceFraction);
     const toeOff = smoothStep((progress - 0.84) / 0.16);
     hip = 0.24 - 0.48 * smoothStep(progress);
-    knee = -(0.025 + 0.055 * Math.sin(progress * Math.PI) + 0.06 * toeOff);
+    knee = 0.025 + 0.055 * Math.sin(progress * Math.PI) + 0.06 * toeOff;
     footLift = 0.004 * toeOff;
     toePitch = 0.08 * toeOff;
   } else {
     const progress = (wrapped - TWO_PI * stanceFraction) / (TWO_PI * (1 - stanceFraction));
     const swingArc = Math.max(0, Math.sin(progress * Math.PI));
     hip = -0.24 + 0.48 * smoothStep(progress);
-    knee = -(0.025 + 0.42 * swingArc);
+    knee = 0.025 + 0.42 * swingArc;
     footLift = 0.038 * Math.pow(swingArc, 0.8);
     toePitch = -0.05 * swingArc;
   }
@@ -67,14 +67,14 @@ export function sampleRunningGait(phase) {
     const progress = wrapped / Math.PI;
     const toeOff = smoothStep((progress - 0.76) / 0.24);
     hip = 0.52 - 1.04 * smoothStep(progress);
-    knee = -(0.10 + 0.12 * Math.sin(progress * Math.PI) + 0.16 * toeOff);
+    knee = 0.10 + 0.12 * Math.sin(progress * Math.PI) + 0.16 * toeOff;
     footLift = 0.018 * toeOff;
     toePitch = 0.16 * toeOff;
   } else {
     const progress = (wrapped - Math.PI) / Math.PI;
     const swingArc = Math.max(0, Math.sin(progress * Math.PI));
     hip = -0.52 + 1.04 * smoothStep(progress);
-    knee = -(0.10 + 0.88 * swingArc);
+    knee = 0.10 + 0.88 * swingArc;
     footLift = 0.085 * Math.pow(swingArc, 0.85);
     toePitch = -0.08 * swingArc;
   }
