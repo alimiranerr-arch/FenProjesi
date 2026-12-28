@@ -1,0 +1,37 @@
+name: Quality and compatibility checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Static, anatomy, and touch compatibility audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run quality audit
+        run: node scripts/audit.mjs
+      - name: Test walking and running gait profiles
+        run: node scripts/test-running-gait.mjs
+      - name: Test food pause/resume across simulation modes
+        run: node scripts/test-simulation-mode.mjs
+      - name: Test rigid anatomical skin groups
+        run: node scripts/test-rigid-skin-groups.mjs
+      - name: Test moving arm muscles and vessels
+        run: node scripts/test-arm-rig.mjs
+      - name: Test running leg muscles and vessels
+        run: node scripts/test-running-limb-rig.mjs
+      - name: Test fixed overhead digestion camera
+        run: node scripts/test-top-down-camera.mjs
+      - name: Probe external model and library endpoints
+        run: node scripts/check-assets.mjs

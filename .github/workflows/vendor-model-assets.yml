@@ -1,0 +1,91 @@
+name: Mirror browser-loaded GLB assets
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Download models that need same-origin hosting
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p models/assets
+
+          fetch_if_missing() {
+            local destination="$1"
+            local source="$2"
+            if [ -s "$destination" ]; then
+              echo "Already mirrored: $destination"
+              return
+            fi
+            echo "Downloading $destination"
+            curl --fail --location --retry 3 --retry-delay 2 --silent --show-error "$source" --output "$destination"
+          }
+
+          fetch_if_missing models/assets/treadmill-vinish.glb "https://vinish-models.pages.dev/gym-equipment/treadmill.glb"
+          fetch_if_missing models/assets/wall-hung-toilet.glb "https://vinish-models.pages.dev/bathroom-fixtures/wall-hung-toilet.glb"
+          fetch_if_missing models/assets/mannequin-man.glb "https://models.vinish.dev/animations/mannequin-man.glb"
+          fetch_if_missing models/assets/lungs-with-trachea.glb "https://www.innerscene.com/api/library/lungs-with-trachea-respiratory-system-1d019b26/download"
+          fetch_if_missing models/assets/treadmill-tevy.glb "https://tevy.dev/models/treadmill/v1/lod0.glb"
+          fetch_if_missing models/assets/lungs-inhale.glb "https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-inhale-fb52b52b/download"
+          fetch_if_missing models/assets/lungs-exhale.glb "https://www.innerscene.com/api/library/rib-cage-diaphragm-and-lungs-exhale-69e2f729/download"
+
+      - name: Validate GLB binary headers and lengths
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, statSync } from 'node:fs';
+
+          const files = [
+            'models/assets/treadmill-vinish.glb',
+            'models/assets/wall-hung-toilet.glb',
+            'models/assets/mannequin-man.glb',
+            'models/assets/lungs-with-trachea.glb',
+            'models/assets/treadmill-tevy.glb',
+            'models/assets/lungs-inhale.glb',
+            'models/assets/lungs-exhale.glb'
+          ];
+
+          for (const path of files) {
+            const buffer = readFileSync(path);
+            if (buffer.toString('ascii', 0, 4) !== 'glTF') {
+              throw new Error(path + ': GLB magic header is missing');
+            }
+            const version = buffer.readUInt32LE(4);
+            const declaredLength = buffer.readUInt32LE(8);
+            if (version !== 2 || declaredLength !== buffer.length) {
+              throw new Error(path + ': invalid GLB v2 header or declared length');
+            }
+            console.log('PASS ' + path + ' | ' + statSync(path).size + ' bytes | GLB v' + version);
+          }
+          NODE
+
+      - name: Commit same-origin model assets to the PR branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/assets
+          if git diff --cached --quiet; then
+            echo "All model assets are already mirrored."
+            exit 0
+          fi
+          git commit -m "Mirror 3D models for same-origin loading"
+          git push origin "HEAD:${HEAD_REF}"
