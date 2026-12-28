@@ -183,6 +183,17 @@ if (existsSync(armRigTestPath)) {
     (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\n").slice(0, 3).join(" | ") + ")"));
 }
 check(mainPage.includes("await import('./scripts/arm-rig.mjs')"), "main anatomy viewer loads arm pivot resolver");
+const runningLimbHelperPath = join(root, "scripts", "running-limb-rig.mjs");
+const runningLimbTestPath = join(root, "scripts", "test-running-limb-rig.mjs");
+check(existsSync(runningLimbHelperPath), "running leg pivot resolver exists");
+check(existsSync(runningLimbTestPath), "running leg atlas coverage tests exist");
+if (existsSync(runningLimbTestPath)) {
+  const test = spawnSync(process.execPath, [runningLimbTestPath], { encoding: "utf8" });
+  check(test.status === 0, "running leg muscles and vessels are assigned to pivots" +
+    (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\n").slice(0, 3).join(" | ") + ")"));
+}
+check(mainPage.includes("await import('./scripts/running-limb-rig.mjs')"), "main anatomy viewer loads running leg pivot resolver");
+check(mainPage.includes("resolveRunningLegTarget(mesh.userData.part)"), "running leg parts are selected from atlas bounds and anatomy");
 check(mainPage.includes("resolveArmRigTarget(mesh.userData.part,side.name)"), "arm anatomy is assigned to the matching joint pivot");
 check(mainPage.includes("foodTrackingCamera.layers.enable(1)"), "fixed tracking camera renders its separate food-marker layer");
 check(mainPage.includes("getAverageFoodColor(sourceModel)"), "food marker color is calculated from the selected 3D food model");
