@@ -18,16 +18,20 @@ export function blendRigidPoint(x, y, z, poses, armWeights, armOffset, headWeigh
   const w6 = Math.max(0, armWeights[armOffset + 5]);
   const w7 = Math.max(0, headWeight);
 
-  let total = w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
+  const total = w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
+  if (total <= 1e-10) {
+    out[0] = x; out[1] = y; out[2] = z;
+    return out;
+  }
   let referenceIndex = 0;
   let referenceWeight = w0;
-  const candidates = [w1, w2, w3, w4, w5, w6, w7];
-  for (let i = 0; i < candidates.length; i++) {
-    if (candidates[i] > referenceWeight) {
-      referenceWeight = candidates[i];
-      referenceIndex = i + 1;
-    }
-  }
+  if (w1 > referenceWeight) { referenceWeight = w1; referenceIndex = 1; }
+  if (w2 > referenceWeight) { referenceWeight = w2; referenceIndex = 2; }
+  if (w3 > referenceWeight) { referenceWeight = w3; referenceIndex = 3; }
+  if (w4 > referenceWeight) { referenceWeight = w4; referenceIndex = 4; }
+  if (w5 > referenceWeight) { referenceWeight = w5; referenceIndex = 5; }
+  if (w6 > referenceWeight) { referenceWeight = w6; referenceIndex = 6; }
+  if (w7 > referenceWeight) { referenceWeight = w7; referenceIndex = 7; }
   const referenceOffset = referenceIndex * 7;
   const rx = poses[referenceOffset];
   const ry = poses[referenceOffset + 1];
