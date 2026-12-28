@@ -107,7 +107,7 @@ export function blendRigidPoint(
   // Recover the blended translation: 2 * qDual * conjugate(qReal).
   const tx = 2 * (dualX * realW - dualY * realZ
     + dualZ * realY - dualW * realX);
-  const ty = 2 * (-dualX * realZ + dualY * realW
+  const ty = 2 * (dualX * realZ + dualY * realW
     - dualZ * realX - dualW * realY);
   const tz = 2 * (-dualX * realY + dualY * realX
     + dualZ * realW - dualW * realZ);
