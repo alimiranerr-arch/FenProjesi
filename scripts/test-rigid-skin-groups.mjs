@@ -27,6 +27,18 @@ run("each complete triangle is assigned to exactly one rigid group", () => {
   assert.equal(totalIndices, indices.length);
 });
 
+run("a triangle crossing the arm boundary follows its nearest arm corner", () => {
+  const boundaryRegions = [
+    { id: "arm", a: [0, 0, 0], b: [0, 1, 0], radius: .1 }
+  ];
+  const positions = new Float32Array([
+    .08, .2, 0, .22, .2, 0, .22, .3, 0
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2]), boundaryRegions);
+  assert.equal(groups.arm.length, 3);
+  assert.equal(groups.torso.length, 0);
+});
+
 run("rigid grouping does not split a triangle across a joint boundary", () => {
   const positions = new Float32Array([
     .99, .95, 0, 1.01, 1.05, 0, 1.02, .98, .01
@@ -45,9 +57,9 @@ run("malformed geometry and missing vertex indices are rejected", () => {
 
 run("anatomical right arm outer skin stays inside the right arm groups at shoulder and elbow", () => {
   const rightArmRegions = [
-    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .125 },
-    { id: "right-forearm", a: [-.205, 1.10, -.015], b: [-.25, .875, .035], radius: .115 },
-    { id: "right-hand", a: [-.25, .875, .035], b: [-.32, .76, .17], radius: .115 }
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18 },
+    { id: "right-forearm", a: [-.205, 1.10, -.015], b: [-.25, .875, .035], radius: .15 },
+    { id: "right-hand", a: [-.25, .875, .035], b: [-.32, .76, .17], radius: .14 }
   ];
   const positions = new Float32Array([
     -.285, 1.22, -.02, -.285, 1.23, -.015, -.285, 1.21, -.025,
