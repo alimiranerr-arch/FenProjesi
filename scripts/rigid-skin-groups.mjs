@@ -54,10 +54,21 @@ export function partitionSkinTriangles(worldPositions, indices, regions, headThr
     } else {
       let closest = Infinity;
       for (let j = 0; j < regions.length; j++) {
-        const distance = distanceToSegmentSquared(x, y, z, regions[j]);
+        const region = regions[j];
+        const centerDistance = distanceToSegmentSquared(x, y, z, region);
+        // A triangle can straddle the arm/torso boundary: its centroid may
+        // fall on the torso side even while one corner belongs to the arm.
+        // Use the closest corner as a small, conservative correction while
+        // keeping the whole triangle in exactly one rigid region.
+        const cornerDistance = Math.min(
+          distanceToSegmentSquared(worldPositions[ia * 3], worldPositions[ia * 3 + 1], worldPositions[ia * 3 + 2], region),
+          distanceToSegmentSquared(worldPositions[ib * 3], worldPositions[ib * 3 + 1], worldPositions[ib * 3 + 2], region),
+          distanceToSegmentSquared(worldPositions[ic * 3], worldPositions[ic * 3 + 1], worldPositions[ic * 3 + 2], region)
+        );
+        const distance = Math.min(centerDistance, cornerDistance);
         if (distance < closest && distance <= radiusSquared[j]) {
           closest = distance;
-          target = regions[j].id;
+          target = region.id;
         }
       }
     }
