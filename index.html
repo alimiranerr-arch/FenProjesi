@@ -101,6 +101,21 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:850px){#stage{height:62vh;min-height:420px}}
 
 .food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:10px;min-width:0}.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
+.food-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.food-live-card{min-width:0;border:1px solid #294657;border-radius:9px;background:#0d202c;padding:10px}.food-live-label{display:block;font-size:9px;letter-spacing:.9px;font-weight:900;color:#80dce5;margin-bottom:7px}.food-live-card strong{display:block;color:#f0fbff;font-size:13px;line-height:1.35}.food-live-card p{font-size:10px;line-height:1.55;color:#b8cbd3;margin:6px 0 0}@media(max-width:430px){.food-live-grid{grid-template-columns:1fr}}
+/* Sabit sindirim takip kamerası */
+#foodTrackingCamera{position:absolute;top:13px;right:13px;z-index:3;width:218px;padding:8px;border:1px solid #4c7588;border-radius:13px;background:#071722ed;box-shadow:0 12px 34px #0008;backdrop-filter:blur(8px);pointer-events:none}
+.food-camera-toggle{pointer-events:auto}
+#foodTrackingCamera[hidden],#foodCameraReopen[hidden]{display:none}
+.food-camera-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
+.food-camera-head strong{font-size:9px;letter-spacing:1px;color:#9deaf0}
+.food-camera-toggle{border:1px solid #3b667a;border-radius:7px;background:#123448;color:#dff8fa;padding:6px 8px;font:700 9px system-ui;cursor:pointer}
+#foodCameraViewport{position:relative;width:100%;height:254px;overflow:hidden;border:1px solid #34576a;border-radius:9px;background:#102331}
+.food-camera-hud{position:absolute;left:6px;right:6px;bottom:6px;padding:8px;border:1px solid #57748688;border-radius:8px;background:#06131de8;pointer-events:none}
+.food-camera-hud span{display:block;font-size:8px;letter-spacing:.8px;font-weight:900;color:#79dce6}
+.food-camera-hud strong{display:block;margin-top:3px;font-size:11px;line-height:1.25;color:#f1fbff}
+.food-camera-hud p{margin:4px 0 0;font-size:9px;line-height:1.35;color:#bcd0d8}
+#foodCameraReopen{position:absolute;top:13px;right:13px;z-index:3;border:1px solid #4c8799;border-radius:9px;background:#123448;color:#e8fbff;padding:9px 11px;font-size:10px;font-weight:800;cursor:pointer}
+@media(max-width:850px){#foodTrackingCamera{top:9px;right:9px;width:166px;padding:6px}#foodCameraViewport{height:205px}.food-camera-head strong{font-size:8px}.food-camera-toggle{padding:7px 8px;min-height:36px}#foodCameraReopen{top:9px;right:9px;min-height:40px}}
 /* Running simulation */
 #runLab .run-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 #runLab .run-metric{background:#091923;border:1px solid #294657;border-radius:10px;padding:10px;min-width:0}
@@ -141,7 +156,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 </script>
 <header><div class="brand"><div class="mark">+</div><div><h1>HUMAN ECOSYSTEM · 3D ANATOMİ LAB</h1><p>2.234 seçilebilir anatomik yapı · 15 anatomik sistem</p></div></div><nav class="header-links" aria-label="Proje bağlantıları"><a class="home" href="./lab.html">← Eğitim laboratuvarı</a><a class="home" href="https://github.com/alimiranerr-arch/FenProjesi" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></header>
 <main>
-<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tık: organı seç</div><section id="organInfoPanel" aria-live="polite" aria-label="Seçili anatomik yapı" hidden><div class="organInfoEyebrow">ANATOMİK İNCELEME</div><h3 id="organInfoName">Henüz yapı seçilmedi</h3><div id="organInfoMeta"></div><p id="organInfoCopy">Bir organa sağ tıklayarak adını ve görevini görüntüle.</p></section><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
+<section id="stage"><canvas id="view"></canvas><div class="hint">Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tık: organı seç</div><section id="organInfoPanel" aria-live="polite" aria-label="Seçili anatomik yapı" hidden><div class="organInfoEyebrow">ANATOMİK İNCELEME</div><h3 id="organInfoName">Henüz yapı seçilmedi</h3><div id="organInfoMeta"></div><p id="organInfoCopy">Bir organa sağ tıklayarak adını ve görevini görüntüle.</p></section><section id="foodTrackingCamera" aria-label="Sabit sindirim takip kamerası"><div class="food-camera-head"><strong>SABİT TAKİP KAMERASI</strong><button id="foodCameraToggle" class="food-camera-toggle" type="button" aria-expanded="true">Kamerayı kapat</button></div><div id="foodCameraViewport" aria-label="Besinin vücuttaki konumunu gösteren sabit kamera"><div class="food-camera-hud"><span>BESİNİN KONUMU</span><strong id="foodCameraLocation">Beklemede</strong><span style="margin-top:6px">GERÇEKLEŞEN OLAY</span><strong id="foodCameraEvent">Besin seçilmedi</strong><p id="foodCameraDetail">Simülasyon başladığında olaylar burada canlı gösterilecek.</p></div></div></section><button id="foodCameraReopen" type="button" hidden>Takip kamerasını aç</button><div id="loading"><div class="loadbox"><div class="loadtitle">3D anatomi yükleniyor</div><div class="loadcopy" id="loadcopy">Anatomi kataloğu hazırlanıyor… İlk yükleme, model paketlerinin boyutu nedeniyle biraz sürebilir.</div><div class="bar"><span id="progress"></span></div><div class="loadpct" id="loadpct">0%</div></div></div></section>
 <aside class="sidebar">
 <section class="card"><h2>Anatomik yapıda ara</h2><input id="search" class="search" placeholder="Organ, eş anlamlı, görev veya tarif yaz… Örn. kan pompalayan organ" autocomplete="off"><div id="results"></div><p class="muted">Türkçe ve İngilizce adlar, eş anlamlılar, yaygın adlar, görev ve tariflerle ara. Yazım hataları da tolere edilir.</p></section>
 <section class="card" id="foodLab">
@@ -157,10 +172,14 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <option value="carb">Ekmek / pilav</option><option value="protein">Yumurta</option><option value="fat">Avokadolu tost</option><option value="mixed">Karışık öğün</option>
 </select>
 <div class="food-monitor">
-<div class="food-watch" style="grid-column:1/-1"><div class="food-watch-title">3D sindirim takibi</div>
+<div class="food-watch" style="grid-column:1/-1">
+<div class="food-watch-title">CANLI SİNDİRİM TAKİBİ</div>
 <div class="range-row"><span id="foodStage">Henüz besin verilmedi</span><output id="foodProgress">0%</output></div>
 <div class="bar" style="margin:8px 0"><span id="foodBar" style="width:0%"></span></div>
-<p id="foodExplanation" class="muted" aria-live="polite">Bir besin seçip başlattığında gerçek 3D model, anatomik sindirim yolu boyunca ilerleyecek.</p>
+<div class="food-live-grid">
+ <article class="food-live-card"><span class="food-live-label">BESİNİN KONUMU</span><strong id="foodLocation" aria-live="polite">Henüz başlamadı</strong><p id="foodLocationDetail">Besin seçilip simülasyon başlatıldığında bulunduğu organ burada gösterilecek.</p></article>
+ <article class="food-live-card"><span class="food-live-label">GERÇEKLEŞEN OLAY</span><strong id="foodEvent" aria-live="polite">Beklemede</strong><p id="foodExplanation" aria-live="polite">Çiğneme, yutma, sindirim ve emilim gibi olaylar aşama aşama burada açıklanacak.</p></article>
+</div>
 </div></div>
 <div class="actions"><button class="btn primary" id="feedFood" type="button">Seçili besini ver</button><button class="btn" id="pauseFood" type="button" disabled>Duraklat</button></div>
 <p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
@@ -274,6 +293,7 @@ try{
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
 const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
+const {resolveArmRigTarget}=await import('./scripts/arm-rig.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -337,6 +357,19 @@ const loading=document.getElementById('loading'),progress=document.getElementByI
 const scene=new THREE.Scene();scene.background=new THREE.Color('#102331');
 const camera=new THREE.PerspectiveCamera(35,1,.001,100);
 camera.position.set(1.25,1.12,3.8);
+const foodTrackingCamera=new THREE.PerspectiveCamera(27,1,.01,100);
+foodTrackingCamera.position.set(0,.91,4.5);
+foodTrackingCamera.lookAt(0,.86,0);
+foodTrackingCamera.layers.enable(1);
+const foodTrackingMarker=new THREE.Mesh(
+ new THREE.SphereGeometry(.014,16,12),
+ new THREE.MeshBasicMaterial({color:0xd7a76d,depthTest:false,depthWrite:false,toneMapped:false})
+);
+foodTrackingMarker.name='Food location marker for fixed tracking camera';
+foodTrackingMarker.layers.set(1);
+foodTrackingMarker.renderOrder=1001;
+foodTrackingMarker.visible=false;
+scene.add(foodTrackingMarker);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 scene.add(new THREE.HemisphereLight(0xffffff,0x88939b,1.4));
@@ -797,27 +830,28 @@ function setupEatingRig(){
   for(const part of mandibleParts)part.userData.motionRigged=true;
  }
 
- const armPattern=/(hand|finger|thumb|wrist|carpal|metacarp|phalanx|humerus|radius|ulna|brachial|antebrachial|deltoid|biceps|triceps|brachialis|pronator|flexor carpi|extensor carpi|scapular|radial|ulnar|forearm|artery|vein|vascular|palmar|digital|cephalic|basilic)/i;
+ // Kas, damar, sinir ve kemik parçalarını yalnızca adlarına göre değil,
+ // anatomik konumlarına göre ilgili omuz-dirsek-bilek pivotuna bağla.
+ const armRigAssignments={left:{shoulder:0,elbow:0,wrist:0},right:{shoulder:0,elbow:0,wrist:0}};
  for(const side of [
   {name:'left',shoulder:shoulderPivot,elbow:elbowPivot,wrist:wristPivot,base:shoulder},
   {name:'right',shoulder:rightShoulder,elbow:rightElbow,wrist:rightWrist,base:new THREE.Vector3(-.17,1.39,-.02)}
  ]){
   for(const mesh of [...meshes]){
    if(mesh===skin||eyeMeshes.has(mesh)||mandibleParts.includes(mesh)||mesh.userData.motionRigged)continue;
-   const part=mesh.userData.part,bounds=part?.bounds,name=part?.name||'';
-   if(!bounds)continue;
-   const vascular=part.system==='arterial'||part.system==='venous';
-   if(!vascular&&!armPattern.test(name))continue;
-   const cx=(bounds[0][0]+bounds[1][0])*.5,cy=(bounds[0][1]+bounds[1][1])*.5;
-   if(Math.abs(cx)<.09||Math.abs(cx)>.36||cy<.70||cy>1.47)continue;
-   const sideLabel=name.match(/\b(left|right)\b/i)?.[1]?.toLowerCase();
-   if(sideLabel&&sideLabel!==side.name)continue;
-   if(!sideLabel&&(side.name==='left'?cx<=0:cx>=0))continue;
-   const parent=cy>=1.10?side.shoulder:cy<.91?side.wrist:side.elbow;
-   const absolutePivot=parent===side.shoulder?side.base:parent===side.elbow?side.base.clone().add(side.elbow.position):side.base.clone().add(side.elbow.position).add(side.wrist.position);
+   const joint=resolveArmRigTarget(mesh.userData.part,side.name);
+   if(!joint)continue;
+   const parent=side[joint];
+   const absolutePivot=joint==='shoulder'
+    ?side.base
+    :joint==='elbow'
+     ?side.base.clone().add(side.elbow.position)
+     :side.base.clone().add(side.elbow.position).add(side.wrist.position);
    moveMeshToPivot(mesh,parent,absolutePivot);
+   armRigAssignments[side.name][joint]++;
   }
  }
+ console.info('Eating arm anatomy attached to moving pivots:',armRigAssignments);
  eatingRig={
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
   shoulderBase:shoulder.clone(),elbowBase:elbow.clone(),handBase:palm.clone(),
@@ -1144,24 +1178,60 @@ function buildFoodPath(){
  if(!points.some(item=>item.key==='analCanal'))throw new Error('Anal kanal modeli bulunamadı; boşaltımın son aşaması güvenli biçimde konumlandırılamadı.');
  return points;
 }
+function updateFoodCameraHud(){
+ const location=document.getElementById('foodLocation')?.textContent||'Beklemede';
+ const event=document.getElementById('foodEvent')?.textContent||'Beklemede';
+ const detail=document.getElementById('foodExplanation')?.textContent||'';
+ const cameraLocation=document.getElementById('foodCameraLocation');
+ const cameraEvent=document.getElementById('foodCameraEvent');
+ const cameraDetail=document.getElementById('foodCameraDetail');
+ if(cameraLocation)cameraLocation.textContent=location;
+ if(cameraEvent)cameraEvent.textContent=event;
+ if(cameraDetail)cameraDetail.textContent=detail;
+}
 function updateFoodMap(key){
  const stage=foodStages.find(x=>x.key===key);
- const label=document.getElementById('foodExplanation');
- if(stage && label) label.dataset.currentStage='3D konum: '+stage.label;
+ if(stage){
+  const location=document.getElementById('foodLocation');
+  const detail=document.getElementById('foodLocationDetail');
+  if(location)location.textContent=stage.label;
+  if(detail)detail.textContent='Besin şu anda '+stage.label.toLocaleLowerCase('tr-TR')+' bölümünde ilerliyor.';
+  updateFoodCameraHud();
+ }
 }
+function setFoodEvent(title,detail){
+ const event=document.getElementById('foodEvent');
+ const explanation=document.getElementById('foodExplanation');
+ if(event)event.textContent=title;
+ if(explanation)explanation.textContent=detail;
+ updateFoodCameraHud();
+}
+const foodTrackingCameraPanel=document.getElementById('foodTrackingCamera');
+const foodCameraViewport=document.getElementById('foodCameraViewport');
+function setFoodTrackingCameraVisible(visible){
+ foodTrackingCameraPanel.hidden=!visible;
+ document.getElementById('foodCameraReopen').hidden=visible;
+ document.getElementById('foodCameraToggle').setAttribute('aria-expanded',String(visible));
+ if(visible){
+  const rect=foodCameraViewport.getBoundingClientRect();
+  if(rect.width&&rect.height){foodTrackingCamera.aspect=rect.width/rect.height;foodTrackingCamera.updateProjectionMatrix();}
+ }
+}
+document.getElementById('foodCameraToggle').addEventListener('click',()=>setFoodTrackingCameraVisible(false));
+document.getElementById('foodCameraReopen').addEventListener('click',()=>setFoodTrackingCameraVisible(true));
 function setFoodStage(index,food){
  const stage=foodPath[index];if(!stage)return;
  document.getElementById('foodStage').textContent=stage.label;
  const detail=typeof stage.explain==='string'?stage.explain:stage.explain[food];
- document.getElementById('foodExplanation').textContent=detail;
  updateFoodMap(stage.key);
+ setFoodEvent(stage.label+' aşaması',detail);
  if(index!==foodStageIndex)foodStageIndex=index;
 }
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
- foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);
- document.getElementById('foodExplanation').textContent='Yeni 3D besin seçildi. Sindirim yolculuğunu başlatabilirsin.';
+ foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);if(foodParticle)foodParticle.visible=false;foodTrackingMarker.visible=false;
+ document.getElementById('foodLocation').textContent='Henüz başlamadı';document.getElementById('foodLocationDetail').textContent='Besin seçildi; simülasyonu başlat.';setFoodEvent('Başlamaya hazır','Seçilen besin henüz sindirim yoluna girmedi.');
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
 });
@@ -1252,6 +1322,61 @@ async function createFoodFragments(sourceModel,count=7){
  }
  return pieces;
 }
+function averageFoodTextureColor(texture){
+ const image=texture?.image||texture?.source?.data;
+ if(!image||typeof document==='undefined')return null;
+ const width=image.videoWidth||image.naturalWidth||image.width||0;
+ const height=image.videoHeight||image.naturalHeight||image.height||0;
+ if(!width||!height)return null;
+ try{
+  const sampleCanvas=document.createElement('canvas');sampleCanvas.width=8;sampleCanvas.height=8;
+  const context=sampleCanvas.getContext('2d',{willReadFrequently:true});if(!context)return null;
+  context.drawImage(image,0,0,8,8);
+  const pixels=context.getImageData(0,0,8,8).data;
+  let red=0,green=0,blue=0,count=0;
+  for(let i=0;i<pixels.length;i+=4){
+   if(pixels[i+3]<16)continue;
+   red+=pixels[i];green+=pixels[i+1];blue+=pixels[i+2];count++;
+  }
+  if(!count)return null;
+  return new THREE.Color().setRGB(red/count/255,green/count/255,blue/count/255,THREE.SRGBColorSpace);
+ }catch(error){
+  console.warn('Besin dokusu okunamadı; malzeme renk ortalaması kullanılacak.',error);
+  return null;
+ }
+}
+function getAverageFoodColor(root){
+ let red=0,green=0,blue=0,totalWeight=0;
+ root.traverse(node=>{
+  if(!node.isMesh||!node.geometry?.getAttribute('position'))return;
+  const position=node.geometry.getAttribute('position');
+  const vertexColors=node.geometry.getAttribute('color');
+  let vertexColor=null;
+  if(vertexColors&&vertexColors.itemSize>=3){
+   const stride=Math.max(1,Math.floor(vertexColors.count/96));
+   let vr=0,vg=0,vb=0,count=0;
+   for(let i=0;i<vertexColors.count;i+=stride){vr+=vertexColors.getX(i);vg+=vertexColors.getY(i);vb+=vertexColors.getZ(i);count++;}
+   if(count)vertexColor=new THREE.Color(vr/count,vg/count,vb/count);
+  }
+  const sourceMaterials=Array.isArray(node.material)?node.material:[node.material];
+  const weight=Math.max(1,position.count)/Math.max(1,sourceMaterials.length);
+  for(const material of sourceMaterials){
+   let color=material?.color?.clone()||new THREE.Color(0xd7a76d);
+   const textureColor=averageFoodTextureColor(material?.map);
+   if(textureColor)color.multiply(textureColor);
+   if(vertexColor)color.multiply(vertexColor);
+   red+=color.r*weight;green+=color.g*weight;blue+=color.b*weight;totalWeight+=weight;
+  }
+ });
+ if(!totalWeight)return new THREE.Color(0xd7a76d);
+ return new THREE.Color(red/totalWeight,green/totalWeight,blue/totalWeight);
+}
+function updateFoodTrackingMarker(){
+ if(!foodParticle||!foodParticle.visible){foodTrackingMarker.visible=false;return;}
+ scene.updateMatrixWorld(true);
+ foodParticle.getWorldPosition(foodTrackingMarker.position);
+ foodTrackingMarker.visible=true;
+}
 async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
@@ -1261,14 +1386,15 @@ async function feedFood(){
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
   if(foodParticle){foodParticle.parent?.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
-  foodParticle=null;foodCurve=null;
-  document.getElementById('foodExplanation').textContent='Gerçek 3D besin modeli yükleniyor…';
+  foodParticle=null;foodCurve=null;foodTrackingMarker.visible=false;
+  document.getElementById('foodLocation').textContent='Ağız';document.getElementById('foodLocationDetail').textContent='Besin modeli hazırlanıyor.';setFoodEvent('3D besin hazırlanıyor','Seçilen besinin modeli yükleniyor.');
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('feedFood').disabled=true;
   const foodModelLoader=await getFoodModelLoader();
   const gltf=await foodModelLoader.loadAsync(foodModelUrls[food]);
   const sourceModel=gltf.scene;
   if(loadToken!==foodLoadToken)return;
+  const foodAverageColor=getAverageFoodColor(sourceModel);
   const bounds=new THREE.Box3().setFromObject(sourceModel);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
@@ -1293,6 +1419,7 @@ async function feedFood(){
    foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone(),direction});
   }
   foodParticle=model;
+  foodTrackingMarker.material.color.copy(foodAverageColor);
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   if(eatingRig?.handAnchor){
@@ -1305,6 +1432,7 @@ async function feedFood(){
   const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
   foodClock=0;foodRunning=true;foodPaused=false;
+  updateFoodTrackingMarker();
   // Keep the torso and the complete digestive route in view while the food travels.
   controls.target.set(0,.82,0);
   camera.position.set(1.25,1.12,3.8);
@@ -1324,6 +1452,20 @@ document.getElementById('pauseFood').addEventListener('click',()=>{
  if(!foodRunning)return;foodPaused=!foodPaused;
  document.getElementById('pauseFood').textContent=foodPaused?'Devam et':'Duraklat';
 });
+function setFoodXrayVisibility(){
+ if(!foodParticle)return;
+ foodParticle.traverse(node=>{
+  if(!node.isMesh)return;
+  node.renderOrder=1000;
+  const materials=Array.isArray(node.material)?node.material:[node.material];
+  materials.forEach(material=>{
+   if(!material)return;
+   material.depthTest=false;
+   material.depthWrite=false;
+   material.needsUpdate=true;
+  });
+ });
+}
 function updateFoodSimulation(delta){
  if(!foodRunning||foodPaused||!foodCurve)return;
  const totalDuration=foodApproachDuration+foodChewDuration+foodLowerDuration+foodDuration;
@@ -1340,7 +1482,7 @@ function updateFoodSimulation(delta){
   if(foodWholePiece)foodWholePiece.visible=true;
   foodPieces.forEach(piece=>piece.visible=false);
   setJawMotion(0);
-  document.getElementById('foodExplanation').textContent='Elindeki besin yavaşça ağza yaklaşıyor.';
+  setFoodEvent('Besin ağza yaklaşıyor','El, seçilen besini ağza doğru taşıyor.');
  }else if(foodClock<foodApproachDuration+foodChewDuration){
   // Çiğneme boyunca el ağız hizasında SABİT kalır; kol erkenden aşağı inmez.
   setEatingPose(1);
@@ -1366,7 +1508,7 @@ function updateFoodSimulation(delta){
    piece.scale.copy(rest.scale);
   });
   setJawMotion(cycle);
-  document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: besin küçük lokmalara ayrılıyor.':'Besin yumuşayıp tek bir lokma hâlinde birleşiyor.';
+  setFoodEvent(mashProgress<.65?'Çiğneme':'Lokma hazırlanıyor',mashProgress<.65?'Dişler besini mekanik olarak küçük parçalara ayırıyor; tükürük besini ıslatıyor.':'Çiğnenen besin yumuşak bir lokma hâline geliyor ve yutmaya hazırlanıyor.');
  }else if(foodClock<foodApproachDuration+foodChewDuration+foodLowerDuration){
   // Çiğneme bittikten sonra el ve baş birlikte, yumuşakça başlangıç konumuna döner.
   const lowerTime=foodClock-foodApproachDuration-foodChewDuration;
@@ -1382,13 +1524,15 @@ function updateFoodSimulation(delta){
    piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.18);
    piece.scale.copy(rest.scale);
   });
-  document.getElementById('foodExplanation').textContent='El yavaşça aşağı inerken baş ve gözler yeniden karşıya yöneliyor.';
+  setFoodEvent('Yutmaya hazırlanıyor','Çiğneme tamamlandı; lokma ağızdan yutağa aktarılmaya hazırlanıyor.');
  }else{
   if(!foodSwallowStarted){
    foodSwallowStarted=true;
    // El ağza ulaştı ve çiğneme tamamlandı: besini elden ayırıp sindirim yoluna aktar.
    if(foodParticle.parent===eatingRig?.handAnchor)scene.attach(foodParticle);
-   document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';
+   // Sindirim yolculuğunda besin, dış deri ve organların arkasında kaybolmasın.
+   setFoodXrayVisibility();
+   setFoodEvent('Yutma','Lokma yutaktan yemek borusuna geçiyor; solunum yolu korunur.');
   }
   setEatingPose(0);
   setJawMotion(0);
@@ -1409,6 +1553,7 @@ function updateFoodSimulation(delta){
   const stageIndex=Math.min(foodPath.length-1,Math.floor(travelProgress*foodPath.length));
   if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
  }
+ updateFoodTrackingMarker();
  const overallProgress=foodClock/totalDuration;
  const percent=Math.round(overallProgress*100);
  document.getElementById('foodProgress').textContent=percent+'%';
@@ -1420,7 +1565,7 @@ function updateFoodSimulation(delta){
   document.getElementById('toiletExplanation').textContent='Sindirim yolculuğu tamamlandı. Şimdi tuvalet simülasyonunu açabilirsin. Bu hızlandırılmış eğitim akışıdır; gerçek sindirim daha uzun sürer.';
   document.getElementById('pauseFood').disabled=true;
   setFoodStage(foodPath.length-1,document.getElementById('foodType').value);
-  document.getElementById('foodExplanation').textContent='Sindirilemeyen artıklar rektumdan anal kanala ve anüse ilerleyerek vücut dışına çıktı. Gerçek sindirim ve bağırsak geçişi çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
+  setFoodEvent('Atılım tamamlandı','Sindirilemeyen artıklar anüs yoluyla vücut dışına çıkar. Bu eğitim animasyonu gerçek süreci hızlandırılmış gösterir.');
  }
 }
 
@@ -1593,7 +1738,7 @@ async function setRunningMode(active){
   runningState.active=true;
   runningState.phase=0;
   runningState.previousVisible=new Set(visible);
-  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;
+  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;foodTrackingMarker.visible=false;
   document.getElementById('feedFood').disabled=true;document.getElementById('pauseFood').disabled=true;
   setEatingPose(0);setJawMotion(0);
   // Deri, gözler ve diğer mevcut katmanları gizleme; yalnızca koşu için gerekli sistemleri ekle.
@@ -1733,7 +1878,32 @@ function updateBodyMotion(elapsed,delta){
  }
 }
 
-function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){
+ const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const cameraRect=foodCameraViewport.getBoundingClientRect();
+ if(cameraRect.width&&cameraRect.height){foodTrackingCamera.aspect=cameraRect.width/cameraRect.height;foodTrackingCamera.updateProjectionMatrix();}
+}
+function renderSceneViews(){
+ const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+ renderer.setScissorTest(false);
+ renderer.setViewport(0,0,width,height);
+ renderer.render(scene,camera);
+ if(foodTrackingCameraPanel.hidden)return;
+ const viewRect=foodCameraViewport.getBoundingClientRect();
+ const canvasRect=canvas.getBoundingClientRect();
+ const x=viewRect.left-canvasRect.left;
+ const y=canvasRect.bottom-viewRect.bottom;
+ const w=viewRect.width,h=viewRect.height;
+ if(w<1||h<1)return;
+ foodTrackingCamera.aspect=w/h;foodTrackingCamera.updateProjectionMatrix();
+ renderer.setScissorTest(true);
+ renderer.setViewport(x,y,w,h);
+ renderer.setScissor(x,y,w,h);
+ renderer.render(scene,foodTrackingCamera);
+ renderer.setScissorTest(false);
+ renderer.setViewport(0,0,width,height);
+}
 const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};
 observer.observe(stage);resize();
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -1816,7 +1986,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
