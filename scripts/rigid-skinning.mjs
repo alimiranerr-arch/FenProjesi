@@ -9,32 +9,26 @@ export function blendRigidPoint(x, y, z, poses, armWeights, armOffset, headWeigh
 
   let armTotal = 0;
   for (let i = 0; i < 6; i++) armTotal += Math.max(0, armWeights[armOffset + i]);
-  const weights = [
-    Math.max(0, 1 - armTotal - Math.max(0, headWeight)),
-    Math.max(0, armWeights[armOffset]),
-    Math.max(0, armWeights[armOffset + 1]),
-    Math.max(0, armWeights[armOffset + 2]),
-    Math.max(0, armWeights[armOffset + 3]),
-    Math.max(0, armWeights[armOffset + 4]),
-    Math.max(0, armWeights[armOffset + 5]),
-    Math.max(0, headWeight),
-  ];
+  const w0 = Math.max(0, 1 - armTotal - Math.max(0, headWeight));
+  const w1 = Math.max(0, armWeights[armOffset]);
+  const w2 = Math.max(0, armWeights[armOffset + 1]);
+  const w3 = Math.max(0, armWeights[armOffset + 2]);
+  const w4 = Math.max(0, armWeights[armOffset + 3]);
+  const w5 = Math.max(0, armWeights[armOffset + 4]);
+  const w6 = Math.max(0, armWeights[armOffset + 5]);
+  const w7 = Math.max(0, headWeight);
 
-  let total = 0;
-  let referenceOffset = 0;
-  let referenceWeight = -1;
-  for (let i = 0; i < weights.length; i++) {
-    total += weights[i];
-    if (weights[i] > referenceWeight) {
-      referenceWeight = weights[i];
-      referenceOffset = i * 7;
+  let total = w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
+  let referenceIndex = 0;
+  let referenceWeight = w0;
+  const candidates = [w1, w2, w3, w4, w5, w6, w7];
+  for (let i = 0; i < candidates.length; i++) {
+    if (candidates[i] > referenceWeight) {
+      referenceWeight = candidates[i];
+      referenceIndex = i + 1;
     }
   }
-  if (total <= 1e-10) {
-    out[0] = x; out[1] = y; out[2] = z;
-    return out;
-  }
-
+  const referenceOffset = referenceIndex * 7;
   const rx = poses[referenceOffset];
   const ry = poses[referenceOffset + 1];
   const rz = poses[referenceOffset + 2];
@@ -42,8 +36,18 @@ export function blendRigidPoint(x, y, z, poses, armWeights, armOffset, headWeigh
   let qx = 0, qy = 0, qz = 0, qw = 0;
   let tx = 0, ty = 0, tz = 0;
 
-  for (let i = 0; i < weights.length; i++) {
-    const weight = weights[i];
+  for (let i = 0; i < 8; i++) {
+    let weight;
+    switch (i) {
+      case 0: weight = w0; break;
+      case 1: weight = w1; break;
+      case 2: weight = w2; break;
+      case 3: weight = w3; break;
+      case 4: weight = w4; break;
+      case 5: weight = w5; break;
+      case 6: weight = w6; break;
+      default: weight = w7;
+    }
     if (weight <= 1e-10) continue;
     const offset = i * 7;
     const dot = poses[offset] * rx + poses[offset + 1] * ry
