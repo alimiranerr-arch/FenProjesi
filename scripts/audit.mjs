@@ -152,20 +152,22 @@ console.log("\nQuality audit: " + passed + " passed, " + errors.length + " faile
 if (errors.length) process.exitCode = 1;
 
 
-const rigidSkinningPath = join(root, "scripts", "rigid-skinning.mjs");
-check(existsSync(rigidSkinningPath), "rigid quaternion skinning helper exists");
-if (existsSync(rigidSkinningPath)) {
-  const syntax = spawnSync(process.execPath, ["--check", rigidSkinningPath], { encoding: "utf8" });
-  check(syntax.status === 0, "rigid skinning helper has valid JavaScript module syntax");
-  const rigidSource = readFileSync(rigidSkinningPath, "utf8");
-  check(rigidSource.includes("export function blendRigidPoint"), "skin deformation blends rigid rotations rather than vertex positions");
+const rigidSkinGroupsPath = join(root, "scripts", "rigid-skin-groups.mjs");
+check(existsSync(rigidSkinGroupsPath), "rigid anatomical skin grouping helper exists");
+if (existsSync(rigidSkinGroupsPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", rigidSkinGroupsPath], { encoding: "utf8" });
+  check(syntax.status === 0, "rigid skin grouping helper has valid JavaScript module syntax");
+  const groupSource = readFileSync(rigidSkinGroupsPath, "utf8");
+  check(groupSource.includes("export function partitionSkinTriangles"), "skin triangles are assigned to complete rigid anatomical regions");
 }
-check(mainPage.includes("await import('./scripts/rigid-skinning.mjs')"), "main anatomy viewer loads the rigid skinning helper");
-check(mainPage.includes("blendRigidPoint(skinRestWorld"), "continuous skin uses rigid-pose blending");
-check(mainPage.includes("skinJointWeights,i*13,13"), "outer skin includes six leg joints and a torso driver");
-check(mainPage.includes("runningRig?.legs?.length===2"), "outer skin reads both running leg rigs");
-check(mainPage.includes("leg.skinRestInverses"), "outer skin stores each running leg's rest transforms");
-check(mainPage.includes("runningRig.bodyPivot.rotation.x=.012*Math.sin(phase*2)"), "outer torso skin receives the running bounce");
+check(mainPage.includes("await import('./scripts/rigid-skin-groups.mjs')"), "main anatomy viewer loads rigid skin grouping");
+check(mainPage.includes("partitionSkinTriangles(worldSkinPositions"), "outer skin is partitioned once into anatomical mesh groups");
+check(mainPage.includes("parent.attach(segment)"), "complete skin regions are attached to their anatomical pivots");
+check(mainPage.includes("skinSegment:segmentId,motionRigged:true"), "all skin regions are protected from exploded-view offsets before attachment");
+check(mainPage.includes("side.name+'-thigh'"), "both thigh skin groups follow the running hip pivots");
+check(mainPage.includes("side.name+'-lower-leg'"), "both lower-leg skin groups follow the knee pivots");
+check(mainPage.includes("side.name+'-foot'"), "both foot skin groups follow the ankle pivots");
+check(!mainPage.includes("updateSkinArmPose") && !mainPage.includes("skinJointWeights") && !mainPage.includes("blendRigidPoint"), "per-vertex skin deformation is removed from the animation loop");
 check(mainPage.includes("piece.scale.copy(rest.scale)"), "food fragments keep their original rigid scale during chewing");
 check(!mainPage.includes("multiplyScalar(mashScale)") && !mainPage.includes("multiplyScalar(.48)"), "food fragments are not individually squeezed during eating");
 check(mainPage.includes("coordinate(a.center,axes[0])-coordinate(b.center,axes[0])"), "food fragments are partitioned into contiguous spatial pieces");
