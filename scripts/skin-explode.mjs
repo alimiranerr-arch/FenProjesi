@@ -19,5 +19,5 @@ export function getSkinExplodeOffset(segmentId, amount) {
   const profile = offsets[segmentId];
   if (!profile) return [0, 0, 0];
   const progress = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : 0;
-  return profile.map(value => value * progress);
+  return profile.map(value => value === 0 || progress === 0 ? 0 : value * progress);
 }
