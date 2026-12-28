@@ -713,9 +713,12 @@ function setupEatingRig(){
   {id:'left-upper-arm',a:[.17,1.39,-.02],b:[.205,1.10,-.015],radius:.105},
   {id:'left-forearm',a:[.205,1.10,-.015],b:[.25,.875,.035],radius:.09},
   {id:'left-hand',a:[.25,.875,.035],b:[.32,.76,.17],radius:.095},
-  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.105},
-  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.09},
-  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.095},
+  // The anatomical right arm is on negative X in this front-facing model.
+  // Slightly broader capture envelopes keep the outer skin shell continuous
+  // around the shoulder and elbow instead of leaving narrow torso-assigned gaps.
+  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.125},
+  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.115},
+  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.115},
   {id:'left-thigh',a:[.085,.92,-.012],b:[.085,.46,-.012],radius:.105},
   {id:'left-lower-leg',a:[.085,.46,-.012],b:[.085,.10,-.012],radius:.095},
   {id:'left-foot',a:[.085,.10,-.012],b:[.085,.035,.075],radius:.105},
