@@ -710,16 +710,16 @@ function setupEatingRig(){
   worldSkinPositions[offset+2]=worldPoint.z;
  }
  const skinRegions=[
-  {id:'left-upper-arm',a:[.17,1.39,-.02],b:[.205,1.10,-.015],radius:.105,side:'left',sideBoundary:.20},
-  {id:'left-forearm',a:[.205,1.10,-.015],b:[.25,.875,.035],radius:.09,side:'left',sideBoundary:.20},
-  {id:'left-hand',a:[.25,.875,.035],b:[.32,.76,.17],radius:.095,side:'left',sideBoundary:.20},
+  {id:'left-upper-arm',a:[.17,1.39,-.02],b:[.205,1.10,-.015],radius:.105,side:'left',sideBoundary:.12},
+  {id:'left-forearm',a:[.205,1.10,-.015],b:[.25,.875,.035],radius:.09,side:'left',sideBoundary:.12},
+  {id:'left-hand',a:[.25,.875,.035],b:[.32,.76,.17],radius:.095,side:'left',sideBoundary:.12},
   // The anatomical right arm is on negative X in this front-facing model.
   // Its outer shoulder contour sits farther from the centerline than the old
   // envelope allowed; keep the complete shell with a measured wider shoulder
   // and forearm capture radius, paired with vertex-aware triangle assignment.
-  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.18,side:'right',sideBoundary:.20},
-  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.15,side:'right',sideBoundary:.20},
-  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.14,side:'right',sideBoundary:.20},
+  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.18,side:'right',sideBoundary:.12},
+  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.15,side:'right',sideBoundary:.12},
+  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.14,side:'right',sideBoundary:.12},
   {id:'left-thigh',a:[.085,.92,-.012],b:[.085,.46,-.012],radius:.105},
   {id:'left-lower-leg',a:[.085,.46,-.012],b:[.085,.10,-.012],radius:.095},
   {id:'left-foot',a:[.085,.10,-.012],b:[.085,.035,.075],radius:.105},
