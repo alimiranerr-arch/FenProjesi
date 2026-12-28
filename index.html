@@ -273,6 +273,7 @@ try{
  });
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
+const {blendRigidPoint}=await import('./scripts/rigid-skinning.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -673,16 +674,16 @@ function setupEatingRig(){
   const t=THREE.MathUtils.clamp((distance-inner)/(outer-inner),0,1);
   return 1-t*t*(3-2*t);
  };
+ const rightElbowPoint=rightShoulder.position.clone().add(rightElbow.position);
+ const rightWristPoint=rightElbowPoint.clone().add(rightWrist.position);
+ const segments=[
+  [shoulder,elbow,.045,.105],[elbow,wrist,.042,.095],[wrist,new THREE.Vector3(.32,.76,.17),.025,.085],
+  [rightShoulder.position,rightElbowPoint,.045,.105],[rightElbowPoint,rightWristPoint,.042,.095],[rightWristPoint,new THREE.Vector3(-.32,.76,.17),.025,.085]
+ ];
  for(let i=0;i<skinPosition.count;i++){
   restPoint.set(skinPosition.getX(i),skinPosition.getY(i),skinPosition.getZ(i)).applyMatrix4(skinLocalToWorld);
   const k=i*3;
   skinRestWorld[k]=restPoint.x;skinRestWorld[k+1]=restPoint.y;skinRestWorld[k+2]=restPoint.z;
-  const rightElbowPoint=rightShoulder.position.clone().add(rightElbow.position);
-  const rightWristPoint=rightElbowPoint.clone().add(rightWrist.position);
-  const segments=[
-   [shoulder,elbow,.045,.105],[elbow,wrist,.042,.095],[wrist,new THREE.Vector3(.32,.76,.17),.025,.085],
-   [rightShoulder.position,rightElbowPoint,.045,.105],[rightElbowPoint,rightWristPoint,.042,.095],[rightWristPoint,new THREE.Vector3(-.32,.76,.17),.025,.085]
-  ];
   const headWeight=smoothWeight(Math.max(0,1.55-restPoint.y),0,.07);
   const raw=segments.map(([a,b,inner,outer])=>smoothWeight(segmentDistance(restPoint,a,b),inner,outer));
   const total=raw.reduce((sum,value)=>sum+value,0),available=Math.max(0,1-headWeight);
@@ -690,7 +691,17 @@ function setupEatingRig(){
   for(let j=0;j<6;j++)skinArmWeights[i*6+j]=raw[j]*factor;
   skinHeadWeights[i]=headWeight;
  }
- const skinArmPoint=new THREE.Vector3(),upperPoint=new THREE.Vector3(),lowerPoint=new THREE.Vector3(),headPoint=new THREE.Vector3();
+ const skinArmPoint=new THREE.Vector3();
+ const skinPoseData=new Float64Array(8*7);
+ const skinBlendOut=new Float64Array(3);
+ const posePosition=new THREE.Vector3(),poseQuaternion=new THREE.Quaternion(),poseScale=new THREE.Vector3();
+ const writeRigidPose=(matrix,index)=>{
+  matrix.decompose(posePosition,poseQuaternion,poseScale);
+  const offset=index*7;
+  skinPoseData[offset]=poseQuaternion.x;skinPoseData[offset+1]=poseQuaternion.y;
+  skinPoseData[offset+2]=poseQuaternion.z;skinPoseData[offset+3]=poseQuaternion.w;
+  skinPoseData[offset+4]=posePosition.x;skinPoseData[offset+5]=posePosition.y;skinPoseData[offset+6]=posePosition.z;
+ };
  const updateSkinArmPose=()=>{
   scene.updateMatrixWorld(true);
   skin.updateMatrixWorld(true);
@@ -703,21 +714,15 @@ function setupEatingRig(){
    rightWrist.matrixWorld.clone().multiply(rightWristRestInverse)
   ];
   const headMap=headPivot.matrixWorld.clone().multiply(headRestInverse);
+  skinPoseData.fill(0);
+  skinPoseData[3]=1; // Identity is the unweighted/rest skin pose.
+  maps.forEach((matrix,index)=>writeRigidPose(matrix,index+1));
+  writeRigidPose(headMap,7);
   for(let i=0;i<skinPosition.count;i++){
-   const k=i*3,hw=skinHeadWeights[i];
-   let weightTotal=hw;
-   for(let j=0;j<6;j++)weightTotal+=skinArmWeights[i*6+j];
-   if(weightTotal<.0001)continue;
-   skinArmPoint.fromArray(skinRestWorld,k);
-   skinArmPoint.multiplyScalar(Math.max(0,1-weightTotal));
-   for(let j=0;j<6;j++){
-    const weight=skinArmWeights[i*6+j];
-    if(weight<=.0001)continue;
-    upperPoint.fromArray(skinRestWorld,k).applyMatrix4(maps[j]);
-    skinArmPoint.addScaledVector(upperPoint,weight);
-   }
-   if(hw>.0001){headPoint.fromArray(skinRestWorld,k).applyMatrix4(headMap);skinArmPoint.addScaledVector(headPoint,hw);}
-   skinArmPoint.applyMatrix4(skinWorldToLocal);
+   const k=i*3;
+   const point=blendRigidPoint(skinRestWorld[k],skinRestWorld[k+1],skinRestWorld[k+2],
+    skinPoseData,skinArmWeights,i*6,skinHeadWeights[i],skinBlendOut);
+   skinArmPoint.set(point[0],point[1],point[2]).applyMatrix4(skinWorldToLocal);
    skinPosition.setXYZ(i,skinArmPoint.x,skinArmPoint.y,skinArmPoint.z);
   }
   skinPosition.needsUpdate=true;
@@ -1199,17 +1204,9 @@ async function createFoodFragments(sourceModel,count=7){
  const dimensions=[size.x,size.y,size.z].map(v=>Math.max(v,1e-6));
  const axes=[0,1,2].sort((a,b)=>dimensions[b]-dimensions[a]);
  const coordinate=(point,axis)=>axis===0?point.x:axis===1?point.y:point.z;
- // En uzun eksen boyunca eşit sayıda üçgeni 7 ayrı parçaya dağıt.
- // Böylece ekmek modelinde bazı lokmaların hiç oluşmaması önlenir.
- records.sort((a,b)=>{
-  const score=record=>{
-   const p=record.center.clone().sub(min);
-   return coordinate(p,axes[0])/dimensions[axes[0]]
-    +.22*coordinate(p,axes[1])/dimensions[axes[1]]
-    +.12*coordinate(p,axes[2])/dimensions[axes[2]];
-  };
-  return score(a)-score(b);
- });
+ // Sort only along the dominant axis so each rigid bite stays spatially contiguous.
+ // Equal triangle counts keep all seven pieces populated without mixing distant surfaces.
+ records.sort((a,b)=>coordinate(a.center,axes[0])-coordinate(b.center,axes[0]));
  const buckets=Array.from({length:count},()=>new Map());
  const centers=Array.from({length:count},()=>new THREE.Vector3());
  const totals=Array(count).fill(0);
@@ -1279,9 +1276,12 @@ async function feedFood(){
   // Gerçek parçalanma: her lokma, orijinal GLB modelinin farklı üçgenlerinden oluşturulur.
   foodPieces=await createFoodFragments(sourceModel,7);
   foodPieceRest=[];
-  for(const piece of foodPieces){
+  for(let i=0;i<foodPieces.length;i++){
+   const piece=foodPieces[i];
    piece.visible=false;model.add(piece);
-   const direction=piece.position.clone().normalize();
+   const direction=piece.position.lengthSq()>1e-8
+    ?piece.position.clone().normalize()
+    :new THREE.Vector3(Math.cos(i*2.399),Math.sin(i*2.399),.35).normalize();
    foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone(),direction});
   }
   foodParticle=model;
@@ -1342,18 +1342,20 @@ function updateFoodSimulation(delta){
   if(foodWholePiece)foodWholePiece.visible=false;
   foodPieces.forEach(piece=>piece.visible=true);
   const mashProgress=THREE.MathUtils.smoothstep(chewTime,foodChewDuration*.12,foodChewDuration*.92);
-  const mashScale=THREE.MathUtils.lerp(1,.48,mashProgress);
-  const pureeCenter=new THREE.Vector3(0,0,0);
+  // Each bite moves and rotates as one rigid chunk. Never squeeze individual
+  // fragments: per-piece scaling made the original triangles look like stretchy cheese.
   foodPieces.forEach((piece,i)=>{
    const rest=foodPieceRest[i],phase=chewTime*8+i*1.7;
-   const spread=longestFoodScale*.035*(1+.45*cycle)*(1-mashProgress);
-   const target=rest.position.clone().lerp(pureeCenter,mashProgress);
-   piece.position.copy(target).addScaledVector(rest.direction,spread*cycle);
-   piece.position.x+=Math.sin(phase)*spread*.12;
-   piece.position.y+=Math.cos(phase*1.13)*spread*.12;
-   piece.position.z+=Math.sin(phase*.8)*spread*.12;
+   const gather=rest.position.clone().multiplyScalar(1-.12*mashProgress);
+   const spread=longestFoodScale*.095*(1+.35*cycle)*(1-.35*mashProgress);
+   piece.position.copy(gather).addScaledVector(rest.direction,spread*cycle);
+   piece.position.x+=Math.sin(phase)*spread*.18;
+   piece.position.y+=Math.cos(phase*1.13)*spread*.18;
+   piece.position.z+=Math.sin(phase*.8)*spread*.18;
    piece.rotation.copy(rest.rotation);
-   piece.scale.copy(rest.scale).multiplyScalar(mashScale);
+   piece.rotation.x+=Math.sin(phase*.7)*.10*(1-.35*mashProgress);
+   piece.rotation.y+=Math.cos(phase*.6)*.08*(1-.35*mashProgress);
+   piece.scale.copy(rest.scale);
   });
   setJawMotion(cycle);
   document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: besin küçük lokmalara ayrılıyor.':'Besin yumuşayıp tek bir lokma hâlinde birleşiyor.';
@@ -1364,10 +1366,13 @@ function updateFoodSimulation(delta){
   const eased=lowerProgress*lowerProgress*(3-2*lowerProgress);
   setEatingPose(1-eased);
   setJawMotion(0);
-  const pureeCenter=new THREE.Vector3(0,0,0);
   foodPieces.forEach((piece,i)=>{
-   piece.position.lerp(pureeCenter,.18);
-   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.18);
+   const rest=foodPieceRest[i];
+   piece.position.lerp(rest.position.clone().multiplyScalar(.78),.18);
+   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,rest.rotation.x,.18);
+   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,rest.rotation.y,.18);
+   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.18);
+   piece.scale.copy(rest.scale);
   });
   document.getElementById('foodExplanation').textContent='El yavaşça aşağı inerken baş ve gözler yeniden karşıya yöneliyor.';
  }else{
@@ -1384,11 +1389,12 @@ function updateFoodSimulation(delta){
   foodPieces.forEach(piece=>piece.visible=true);
   // Yutma başlarken lokmalar tekrar ayrılmaz; püre kütlesi birlikte ilerler.
   foodPieces.forEach((piece,i)=>{
-   piece.position.lerp(new THREE.Vector3(0,0,0),.12);
-   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,0,.12);
-   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,0,.12);
-   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,0,.12);
-   piece.scale.lerp(foodPieceRest[i].scale.clone().multiplyScalar(.48),.12);
+   const rest=foodPieceRest[i];
+   piece.position.lerp(rest.position.clone().multiplyScalar(.38),.12);
+   piece.rotation.x=THREE.MathUtils.lerp(piece.rotation.x,rest.rotation.x,.12);
+   piece.rotation.y=THREE.MathUtils.lerp(piece.rotation.y,rest.rotation.y,.12);
+   piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.12);
+   piece.scale.copy(rest.scale);
   });
   travelProgress=Math.min(1,(foodClock-foodApproachDuration-foodChewDuration-foodLowerDuration)/foodDuration);
   foodParticle.position.copy(foodCurve.getPointAt(travelProgress));
