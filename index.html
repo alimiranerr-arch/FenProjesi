@@ -1524,6 +1524,7 @@ function updateFoodTrackingMarker(){
 }
 async function feedFood(){
  try{
+  if(toiletMode)closeToiletSimulation();
   const food=document.getElementById('foodType').value;
   const loadToken=++foodLoadToken;
   foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);foodPath=buildFoodPath();foodClock=0;foodStageIndex=-1;updateEatingArmTarget(foodPath[0]?.point);
