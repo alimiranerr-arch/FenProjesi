@@ -101,6 +101,7 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:850px){#stage{height:62vh;min-height:420px}}
 
 .food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:10px;min-width:0}.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
+.food-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.food-live-card{min-width:0;border:1px solid #294657;border-radius:9px;background:#0d202c;padding:10px}.food-live-label{display:block;font-size:9px;letter-spacing:.9px;font-weight:900;color:#80dce5;margin-bottom:7px}.food-live-card strong{display:block;color:#f0fbff;font-size:13px;line-height:1.35}.food-live-card p{font-size:10px;line-height:1.55;color:#b8cbd3;margin:6px 0 0}@media(max-width:430px){.food-live-grid{grid-template-columns:1fr}}
 /* Running simulation */
 #runLab .run-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 #runLab .run-metric{background:#091923;border:1px solid #294657;border-radius:10px;padding:10px;min-width:0}
@@ -157,10 +158,14 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 <option value="carb">Ekmek / pilav</option><option value="protein">Yumurta</option><option value="fat">Avokadolu tost</option><option value="mixed">Karışık öğün</option>
 </select>
 <div class="food-monitor">
-<div class="food-watch" style="grid-column:1/-1"><div class="food-watch-title">3D sindirim takibi</div>
+<div class="food-watch" style="grid-column:1/-1">
+<div class="food-watch-title">CANLI SİNDİRİM TAKİBİ</div>
 <div class="range-row"><span id="foodStage">Henüz besin verilmedi</span><output id="foodProgress">0%</output></div>
 <div class="bar" style="margin:8px 0"><span id="foodBar" style="width:0%"></span></div>
-<p id="foodExplanation" class="muted" aria-live="polite">Bir besin seçip başlattığında gerçek 3D model, anatomik sindirim yolu boyunca ilerleyecek.</p>
+<div class="food-live-grid">
+ <article class="food-live-card"><span class="food-live-label">BESİNİN KONUMU</span><strong id="foodLocation" aria-live="polite">Henüz başlamadı</strong><p id="foodLocationDetail">Besin seçilip simülasyon başlatıldığında bulunduğu organ burada gösterilecek.</p></article>
+ <article class="food-live-card"><span class="food-live-label">GERÇEKLEŞEN OLAY</span><strong id="foodEvent" aria-live="polite">Beklemede</strong><p id="foodExplanation" aria-live="polite">Çiğneme, yutma, sindirim ve emilim gibi olaylar aşama aşama burada açıklanacak.</p></article>
+</div>
 </div></div>
 <div class="actions"><button class="btn primary" id="feedFood" type="button">Seçili besini ver</button><button class="btn" id="pauseFood" type="button" disabled>Duraklat</button></div>
 <p class="license">3D besin modelleri: Kenney Food Kit, CC0 1.0. <a href="https://github.com/Hidencod/tge-assets" target="_blank" rel="noreferrer">Model deposu</a> · <a href="https://kenney.nl/assets/food-kit" target="_blank" rel="noreferrer">Orijinal paket</a>.</p>
@@ -1146,22 +1151,32 @@ function buildFoodPath(){
 }
 function updateFoodMap(key){
  const stage=foodStages.find(x=>x.key===key);
- const label=document.getElementById('foodExplanation');
- if(stage && label) label.dataset.currentStage='3D konum: '+stage.label;
+ if(stage){
+  const location=document.getElementById('foodLocation');
+  const detail=document.getElementById('foodLocationDetail');
+  if(location)location.textContent=stage.label;
+  if(detail)detail.textContent='Besin şu anda '+stage.label.toLocaleLowerCase('tr-TR')+' bölümünde ilerliyor.';
+ }
+}
+function setFoodEvent(title,detail){
+ const event=document.getElementById('foodEvent');
+ const explanation=document.getElementById('foodExplanation');
+ if(event)event.textContent=title;
+ if(explanation)explanation.textContent=detail;
 }
 function setFoodStage(index,food){
  const stage=foodPath[index];if(!stage)return;
  document.getElementById('foodStage').textContent=stage.label;
  const detail=typeof stage.explain==='string'?stage.explain:stage.explain[food];
- document.getElementById('foodExplanation').textContent=detail;
  updateFoodMap(stage.key);
+ setFoodEvent(stage.label+' aşaması',detail);
  if(index!==foodStageIndex)foodStageIndex=index;
 }
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
  foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);
- document.getElementById('foodExplanation').textContent='Yeni 3D besin seçildi. Sindirim yolculuğunu başlatabilirsin.';
+ document.getElementById('foodLocation').textContent='Henüz başlamadı';document.getElementById('foodLocationDetail').textContent='Besin seçildi; simülasyonu başlat.';setFoodEvent('Başlamaya hazır','Seçilen besin henüz sindirim yoluna girmedi.');
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
 });
@@ -1262,7 +1277,7 @@ async function feedFood(){
   isolate=false;updateVisibility();
   if(foodParticle){foodParticle.parent?.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
   foodParticle=null;foodCurve=null;
-  document.getElementById('foodExplanation').textContent='Gerçek 3D besin modeli yükleniyor…';
+  document.getElementById('foodLocation').textContent='Ağız';document.getElementById('foodLocationDetail').textContent='Besin modeli hazırlanıyor.';setFoodEvent('3D besin hazırlanıyor','Seçilen besinin modeli yükleniyor.');
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('feedFood').disabled=true;
   const foodModelLoader=await getFoodModelLoader();
@@ -1354,7 +1369,7 @@ function updateFoodSimulation(delta){
   if(foodWholePiece)foodWholePiece.visible=true;
   foodPieces.forEach(piece=>piece.visible=false);
   setJawMotion(0);
-  document.getElementById('foodExplanation').textContent='Elindeki besin yavaşça ağza yaklaşıyor.';
+  setFoodEvent('Besin ağza yaklaşıyor','El, seçilen besini ağza doğru taşıyor.');
  }else if(foodClock<foodApproachDuration+foodChewDuration){
   // Çiğneme boyunca el ağız hizasında SABİT kalır; kol erkenden aşağı inmez.
   setEatingPose(1);
@@ -1380,7 +1395,7 @@ function updateFoodSimulation(delta){
    piece.scale.copy(rest.scale);
   });
   setJawMotion(cycle);
-  document.getElementById('foodExplanation').textContent=mashProgress<.65?'Çiğneme: besin küçük lokmalara ayrılıyor.':'Besin yumuşayıp tek bir lokma hâlinde birleşiyor.';
+  setFoodEvent(mashProgress<.65?'Çiğneme':'Lokma hazırlanıyor',mashProgress<.65?'Dişler besini mekanik olarak küçük parçalara ayırıyor; tükürük besini ıslatıyor.':'Çiğnenen besin yumuşak bir lokma hâline geliyor ve yutmaya hazırlanıyor.');
  }else if(foodClock<foodApproachDuration+foodChewDuration+foodLowerDuration){
   // Çiğneme bittikten sonra el ve baş birlikte, yumuşakça başlangıç konumuna döner.
   const lowerTime=foodClock-foodApproachDuration-foodChewDuration;
@@ -1396,7 +1411,7 @@ function updateFoodSimulation(delta){
    piece.rotation.z=THREE.MathUtils.lerp(piece.rotation.z,rest.rotation.z,.18);
    piece.scale.copy(rest.scale);
   });
-  document.getElementById('foodExplanation').textContent='El yavaşça aşağı inerken baş ve gözler yeniden karşıya yöneliyor.';
+  setFoodEvent('Yutmaya hazırlanıyor','Çiğneme tamamlandı; lokma ağızdan yutağa aktarılmaya hazırlanıyor.');
  }else{
   if(!foodSwallowStarted){
    foodSwallowStarted=true;
@@ -1404,7 +1419,7 @@ function updateFoodSimulation(delta){
    if(foodParticle.parent===eatingRig?.handAnchor)scene.attach(foodParticle);
    // Sindirim yolculuğunda besin, dış deri ve organların arkasında kaybolmasın.
    setFoodXrayVisibility();
-   document.getElementById('foodExplanation').textContent='Yutma: besin ağızdan yutağa ve yemek borusuna doğru ilerliyor.';
+   setFoodEvent('Yutma','Lokma yutaktan yemek borusuna geçiyor; solunum yolu korunur.');
   }
   setEatingPose(0);
   setJawMotion(0);
@@ -1436,7 +1451,7 @@ function updateFoodSimulation(delta){
   document.getElementById('toiletExplanation').textContent='Sindirim yolculuğu tamamlandı. Şimdi tuvalet simülasyonunu açabilirsin. Bu hızlandırılmış eğitim akışıdır; gerçek sindirim daha uzun sürer.';
   document.getElementById('pauseFood').disabled=true;
   setFoodStage(foodPath.length-1,document.getElementById('foodType').value);
-  document.getElementById('foodExplanation').textContent='Sindirilemeyen artıklar rektumdan anal kanala ve anüse ilerleyerek vücut dışına çıktı. Gerçek sindirim ve bağırsak geçişi çok daha uzun sürer; bu gösterim eğitim amacıyla hızlandırılmıştır.';
+  setFoodEvent('Atılım tamamlandı','Sindirilemeyen artıklar anüs yoluyla vücut dışına çıkar. Bu eğitim animasyonu gerçek süreci hızlandırılmış gösterir.');
  }
 }
 
