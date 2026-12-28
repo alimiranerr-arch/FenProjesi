@@ -702,7 +702,7 @@ function setupEatingRig(){
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const segment=new THREE.Mesh(geometry,skin.material);
   segment.name='Skin · '+segmentId;
-  segment.userData={...skin.userData,part:skin.userData.part,skinSegment:segmentId};
+  segment.userData={...skin.userData,part:skin.userData.part,skinSegment:segmentId,motionRigged:true};
   segment.castShadow=skin.castShadow;segment.receiveShadow=skin.receiveShadow;
   segment.frustumCulled=false;
   segment.position.copy(skin.position);
