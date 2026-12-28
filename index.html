@@ -872,8 +872,8 @@ function setupEatingRig(){
  // Move both complete arm chains slightly in front of the chest surface.
  // This preserves rigid skin/muscle/vessel groups while preventing the hand
  // from travelling through the torso during the reach-to-mouth animation.
- shoulderPivot.position.z+=.09;
- rightShoulder.position.z+=.09;
+ shoulderPivot.position.z+=.17;
+ rightShoulder.position.z+=.17;
  console.info('Eating arm anatomy attached to moving pivots:',armRigAssignments);
  eatingRig={
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
@@ -887,7 +887,7 @@ function setupEatingRig(){
 function updateEatingArmTarget(mouthPoint){
  if(!eatingRig||!mouthPoint)return;
  const s=eatingRig.shoulderBase,e=eatingRig.elbowBase,h=eatingRig.handBase;
- const target=mouthPoint.clone().add(new THREE.Vector3(.035,-.025,.105));
+ const target=mouthPoint.clone().add(new THREE.Vector3(.025,-.02,.17));
  const upperLength=s.distanceTo(e),lowerLength=e.distanceTo(h);
  const reach=target.clone().sub(s);
  const rawDistance=reach.length();
