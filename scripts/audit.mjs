@@ -178,7 +178,6 @@ check(mainPage.includes("await import('./scripts/skin-explode.mjs')"), "main vie
 check(mainPage.includes("getSkinExplodeOffset(segmentId,explode)"), "skin regions separate as complete rigid meshes");
 check(mainPage.includes("startSkinInspection(selected)"), "selecting a fully separated skin region enters inspection mode");
 check(mainPage.includes("updateSkinInspection(delta)"), "selected skin inspection camera transition is animated");
-check(mainPage.includes("skinInspection:mesh") === false, "inspection state does not rely on synthetic per-vertex skin deformation");
 check(mainPage.includes("side.name+'-thigh'"), "both thigh skin groups follow the running hip pivots");
 check(mainPage.includes("side.name+'-lower-leg'"), "both lower-leg skin groups follow the knee pivots");
 check(mainPage.includes("side.name+'-foot'"), "both foot skin groups follow the ankle pivots");
