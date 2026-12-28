@@ -1651,17 +1651,17 @@ function updateRunningMotion(delta){
     leg.ankle.position.y=leg.ankleBaseY+gait.footLift;
    }
    // Arms counter-swing against the legs; the head has a visible two-step bounce.
-   const armSwing=Math.sin(phase+Math.PI)*.56;
+   const armSwing=Math.sin(phase+Math.PI)*.30;
    if(eatingRig){
     eatingRig.shoulderPivot.rotation.x=armSwing;
-    eatingRig.elbowPivot.rotation.x=-.38-Math.max(0,Math.sin(phase+Math.PI+1.05))*.34;
-    eatingRig.wristPivot.rotation.x=-armSwing*.22;
+    eatingRig.elbowPivot.rotation.x=-.16-Math.max(0,Math.sin(phase+Math.PI+1.05))*.15;
+    eatingRig.wristPivot.rotation.x=-armSwing*.12;
     eatingRig.headPivot.position.y=runningRig.headBaseY+.004+(.5+.5*Math.cos(phase*2))*.008;
     eatingRig.headPivot.rotation.x=.025+.035*Math.sin(phase*2);
    }
    runningRig.rightShoulder.rotation.x=-armSwing;
-   runningRig.rightElbow.rotation.x=-.38-Math.max(0,Math.sin(phase+1.05))*.34;
-   runningRig.rightWrist.rotation.x=armSwing*.22;
+   runningRig.rightElbow.rotation.x=-.16-Math.max(0,Math.sin(phase+1.05))*.15;
+   runningRig.rightWrist.rotation.x=armSwing*.12;
   }else{
    for(const leg of runningRig.legs){
     leg.hip.rotation.x=THREE.MathUtils.damp(leg.hip.rotation.x,0,5,delta);
