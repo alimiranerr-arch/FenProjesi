@@ -162,6 +162,10 @@ if (existsSync(rigidSkinningPath)) {
 }
 check(mainPage.includes("await import('./scripts/rigid-skinning.mjs')"), "main anatomy viewer loads the rigid skinning helper");
 check(mainPage.includes("blendRigidPoint(skinRestWorld"), "continuous skin uses rigid-pose blending");
+check(mainPage.includes("skinJointWeights,i*13,13"), "outer skin includes six leg joints and a torso driver");
+check(mainPage.includes("runningRig?.legs?.length===2"), "outer skin reads both running leg rigs");
+check(mainPage.includes("leg.skinRestInverses"), "outer skin stores each running leg's rest transforms");
+check(mainPage.includes("runningRig.bodyPivot.rotation.x=.012*Math.sin(phase*2)"), "outer torso skin receives the running bounce");
 check(mainPage.includes("piece.scale.copy(rest.scale)"), "food fragments keep their original rigid scale during chewing");
 check(!mainPage.includes("multiplyScalar(mashScale)") && !mainPage.includes("multiplyScalar(.48)"), "food fragments are not individually squeezed during eating");
 check(mainPage.includes("coordinate(a.center,axes[0])-coordinate(b.center,axes[0])"), "food fragments are partitioned into contiguous spatial pieces");
