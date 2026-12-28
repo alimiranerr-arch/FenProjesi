@@ -75,4 +75,16 @@ run("anatomical right arm outer skin stays inside the right arm groups at should
   assert.equal(groups.torso.length, 0);
 });
 
-console.log("\nRigid skin grouping tests: 4 passed, 0 failed.");
+run("nearby centerline torso skin is not captured by the wide right-arm radius", () => {
+  const wideRightArm = [
+    { id: "right-upper-arm", a: [-.17, 1.39, -.02], b: [-.205, 1.10, -.015], radius: .18, side: "right", sideBoundary: .14 }
+  ];
+  const positions = new Float32Array([
+    -.12, 1.22, -.02, -.08, 1.23, -.015, -.06, 1.21, -.025
+  ]);
+  const groups = partitionSkinTriangles(positions, Uint16Array.from([0, 1, 2]), wideRightArm);
+  assert.equal(groups["right-upper-arm"].length, 0);
+  assert.equal(groups.torso.length, 3);
+});
+
+console.log("\nRigid skin grouping tests: 5 passed, 0 failed.");
