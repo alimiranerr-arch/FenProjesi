@@ -273,7 +273,7 @@ try{
  });
  const THREE=await loadModule('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js','Three.js');
 const {sampleRunningGait,runningCadenceForPace}=await import('./scripts/running-gait.mjs');
-const {blendRigidPoint}=await import('./scripts/rigid-skinning.mjs');
+const {partitionSkinTriangles}=await import('./scripts/rigid-skin-groups.mjs');
 
 const systems=[
 {id:'skeletal',name:'İskelet',color:'#e2d9ba'},
@@ -646,117 +646,97 @@ function setupEatingRig(){
   const t=length2?THREE.MathUtils.clamp(((px-a.x)*dx+(py-a.y)*dy)/length2,0,1):0;
   return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy));
  };
- // Keep one continuous skin surface, but deform its arm vertices with smooth
- // distance-based weights so the shoulder, upper arm and forearm follow the rig.
+ // The atlas supplies the entire outer body as one mesh. Split it into
+ // complete anatomical surface regions, then attach each region as a rigid
+ // mesh to its matching pivot. No individual skin vertex is pulled or blended.
  const skinPosition=skin.geometry.getAttribute('position');
+ const skinNormal=skin.geometry.getAttribute('normal');
  scene.updateMatrixWorld(true);
  skin.updateMatrixWorld(true);
- const skinRestWorld=new Float32Array(skinPosition.count*3);
- const skinJointWeights=new Float32Array(skinPosition.count*13);
- const skinHeadWeights=new Float32Array(skinPosition.count);
- const skinLocalToWorld=skin.matrixWorld.clone();
- const skinWorldToLocal=skin.matrixWorld.clone().invert();
- const shoulderRestInverse=shoulderPivot.matrixWorld.clone().invert();
- const elbowRestInverse=elbowPivot.matrixWorld.clone().invert();
- const headRestInverse=headPivot.matrixWorld.clone().invert();
- const wristRestInverse=wristPivot.matrixWorld.clone().invert();
- const rightShoulderRestInverse=rightShoulder.matrixWorld.clone().invert();
- const rightElbowRestInverse=rightElbow.matrixWorld.clone().invert();
- const rightWristRestInverse=rightWrist.matrixWorld.clone().invert();
- const restPoint=new THREE.Vector3();
- const segmentDistance=(point,a,b)=>{
-  const abx=b.x-a.x,aby=b.y-a.y,abz=b.z-a.z;
-  const denom=abx*abx+aby*aby+abz*abz;
-  const t=denom?THREE.MathUtils.clamp(((point.x-a.x)*abx+(point.y-a.y)*aby+(point.z-a.z)*abz)/denom,0,1):0;
-  return Math.hypot(point.x-a.x-t*abx,point.y-a.y-t*aby,point.z-a.z-t*abz);
- };
- const smoothWeight=(distance,inner,outer)=>{
-  const t=THREE.MathUtils.clamp((distance-inner)/(outer-inner),0,1);
-  return 1-t*t*(3-2*t);
- };
- const rightElbowPoint=rightShoulder.position.clone().add(rightElbow.position);
- const rightWristPoint=rightElbowPoint.clone().add(rightWrist.position);
- const armSegments=[
-  [shoulder,elbow,.045,.105],[elbow,wrist,.042,.095],[wrist,new THREE.Vector3(.32,.76,.17),.025,.085],
-  [rightShoulder.position,rightElbowPoint,.045,.105],[rightElbowPoint,rightWristPoint,.042,.095],[rightWristPoint,new THREE.Vector3(-.32,.76,.17),.025,.085]
- ];
- // The outer skin is one continuous mesh, so bind its lower-body vertices to
- // the same hip, knee and ankle pivots used by the running anatomy structures.
- const legSegments=[
-  [new THREE.Vector3(.085,.92,-.012),new THREE.Vector3(.085,.46,-.012),.045,.115],
-  [new THREE.Vector3(.085,.46,-.012),new THREE.Vector3(.085,.10,-.012),.04,.105],
-  [new THREE.Vector3(.085,.10,-.012),new THREE.Vector3(.085,.035,.075),.035,.11],
-  [new THREE.Vector3(-.085,.92,-.012),new THREE.Vector3(-.085,.46,-.012),.045,.115],
-  [new THREE.Vector3(-.085,.46,-.012),new THREE.Vector3(-.085,.10,-.012),.04,.105],
-  [new THREE.Vector3(-.085,.10,-.012),new THREE.Vector3(-.085,.035,.075),.035,.11]
- ];
- // A subtle torso driver adds the same small vertical bounce as the running cycle.
- const torsoSegment=[new THREE.Vector3(0,.55,-.012),new THREE.Vector3(0,1.46,-.012),.085,.205];
- const segments=[...armSegments,...legSegments,torsoSegment];
+ const worldSkinPositions=new Float32Array(skinPosition.count*3);
+ const worldPoint=new THREE.Vector3();
  for(let i=0;i<skinPosition.count;i++){
-  restPoint.set(skinPosition.getX(i),skinPosition.getY(i),skinPosition.getZ(i)).applyMatrix4(skinLocalToWorld);
-  const k=i*3;
-  skinRestWorld[k]=restPoint.x;skinRestWorld[k+1]=restPoint.y;skinRestWorld[k+2]=restPoint.z;
-  const headWeight=smoothWeight(Math.max(0,1.55-restPoint.y),0,.07);
-  const raw=segments.map(([a,b,inner,outer])=>smoothWeight(segmentDistance(restPoint,a,b),inner,outer));
-  const total=raw.reduce((sum,value)=>sum+value,0),available=Math.max(0,1-headWeight);
-  const factor=total>available&&total>0?available/total:1;
-  for(let j=0;j<13;j++)skinJointWeights[i*13+j]=raw[j]*factor;
-  skinHeadWeights[i]=headWeight;
+  worldPoint.set(skinPosition.getX(i),skinPosition.getY(i),skinPosition.getZ(i)).applyMatrix4(skin.matrixWorld);
+  const offset=i*3;
+  worldSkinPositions[offset]=worldPoint.x;
+  worldSkinPositions[offset+1]=worldPoint.y;
+  worldSkinPositions[offset+2]=worldPoint.z;
  }
- const skinArmPoint=new THREE.Vector3();
- // Base + 13 joints (6 arms, 6 legs, torso) + head.
- const skinPoseData=new Float64Array(15*7);
- const skinBlendOut=new Float64Array(3);
- const posePosition=new THREE.Vector3(),poseQuaternion=new THREE.Quaternion(),poseScale=new THREE.Vector3();
- const writeRigidPose=(matrix,index)=>{
-  matrix.decompose(posePosition,poseQuaternion,poseScale);
-  const offset=index*7;
-  skinPoseData[offset]=poseQuaternion.x;skinPoseData[offset+1]=poseQuaternion.y;
-  skinPoseData[offset+2]=poseQuaternion.z;skinPoseData[offset+3]=poseQuaternion.w;
-  skinPoseData[offset+4]=posePosition.x;skinPoseData[offset+5]=posePosition.y;skinPoseData[offset+6]=posePosition.z;
- };
- const updateSkinArmPose=()=>{
-  scene.updateMatrixWorld(true);
-  skin.updateMatrixWorld(true);
-  const maps=[
-   shoulderPivot.matrixWorld.clone().multiply(shoulderRestInverse),
-   elbowPivot.matrixWorld.clone().multiply(elbowRestInverse),
-   wristPivot.matrixWorld.clone().multiply(wristRestInverse),
-   rightShoulder.matrixWorld.clone().multiply(rightShoulderRestInverse),
-   rightElbow.matrixWorld.clone().multiply(rightElbowRestInverse),
-   rightWrist.matrixWorld.clone().multiply(rightWristRestInverse)
-  ];
-  const jointMaps=[...maps];
-  // The running rig is created immediately after this eating rig. Its saved
-  // rest inverses let the same skin mesh follow both legs without stretching.
-  if(runningRig?.legs?.length===2&&runningRig.bodyRestInverse){
-   for(const leg of runningRig.legs){
-    jointMaps.push(
-     leg.hip.matrixWorld.clone().multiply(leg.skinRestInverses[0]),
-     leg.knee.matrixWorld.clone().multiply(leg.skinRestInverses[1]),
-     leg.ankle.matrixWorld.clone().multiply(leg.skinRestInverses[2])
-    );
+ const skinRegions=[
+  {id:'left-upper-arm',a:[.17,1.39,-.02],b:[.205,1.10,-.015],radius:.105},
+  {id:'left-forearm',a:[.205,1.10,-.015],b:[.25,.875,.035],radius:.09},
+  {id:'left-hand',a:[.25,.875,.035],b:[.32,.76,.17],radius:.095},
+  {id:'right-upper-arm',a:[-.17,1.39,-.02],b:[-.205,1.10,-.015],radius:.105},
+  {id:'right-forearm',a:[-.205,1.10,-.015],b:[-.25,.875,.035],radius:.09},
+  {id:'right-hand',a:[-.25,.875,.035],b:[-.32,.76,.17],radius:.095},
+  {id:'left-thigh',a:[.085,.92,-.012],b:[.085,.46,-.012],radius:.105},
+  {id:'left-lower-leg',a:[.085,.46,-.012],b:[.085,.10,-.012],radius:.095},
+  {id:'left-foot',a:[.085,.10,-.012],b:[.085,.035,.075],radius:.105},
+  {id:'right-thigh',a:[-.085,.92,-.012],b:[-.085,.46,-.012],radius:.105},
+  {id:'right-lower-leg',a:[-.085,.46,-.012],b:[-.085,.10,-.012],radius:.095},
+  {id:'right-foot',a:[-.085,.10,-.012],b:[-.085,.035,.075],radius:.105}
+ ];
+ const sourceIndices=skin.geometry.index?.array
+  ||Uint32Array.from({length:skinPosition.count},(_,i)=>i);
+ const triangleGroups=partitionSkinTriangles(worldSkinPositions,sourceIndices,skinRegions,1.47);
+ const skinSegments=Object.create(null);
+ for(const [segmentId,vertexIndices] of Object.entries(triangleGroups)){
+  if(!vertexIndices.length)continue;
+  const geometry=new THREE.BufferGeometry();
+  const positions=new Float32Array(vertexIndices.length*3);
+  const normals=skinNormal?new Float32Array(vertexIndices.length*3):null;
+  for(let i=0;i<vertexIndices.length;i++){
+   const sourceIndex=vertexIndices[i],targetOffset=i*3;
+   positions[targetOffset]=skinPosition.getX(sourceIndex);
+   positions[targetOffset+1]=skinPosition.getY(sourceIndex);
+   positions[targetOffset+2]=skinPosition.getZ(sourceIndex);
+   if(normals){
+    normals[targetOffset]=skinNormal.getX(sourceIndex);
+    normals[targetOffset+1]=skinNormal.getY(sourceIndex);
+    normals[targetOffset+2]=skinNormal.getZ(sourceIndex);
    }
-   jointMaps.push(runningRig.bodyPivot.matrixWorld.clone().multiply(runningRig.bodyRestInverse));
-  }else{
-   for(let i=0;i<7;i++)jointMaps.push(new THREE.Matrix4());
   }
-  const headMap=headPivot.matrixWorld.clone().multiply(headRestInverse);
-  skinPoseData.fill(0);
-  skinPoseData[3]=1; // Identity is the unweighted/rest skin pose.
-  jointMaps.forEach((matrix,index)=>writeRigidPose(matrix,index+1));
-  writeRigidPose(headMap,14);
-  for(let i=0;i<skinPosition.count;i++){
-   const k=i*3;
-   const point=blendRigidPoint(skinRestWorld[k],skinRestWorld[k+1],skinRestWorld[k+2],
-    skinPoseData,skinJointWeights,i*13,13,skinHeadWeights[i],skinBlendOut);
-   skinArmPoint.set(point[0],point[1],point[2]).applyMatrix4(skinWorldToLocal);
-   skinPosition.setXYZ(i,skinArmPoint.x,skinArmPoint.y,skinArmPoint.z);
-  }
-  skinPosition.needsUpdate=true;
-  skin.geometry.computeVertexNormals();
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  if(normals)geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+  else geometry.computeVertexNormals();
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const segment=new THREE.Mesh(geometry,skin.material);
+  segment.name='Skin · '+segmentId;
+  segment.userData={...skin.userData,part:skin.userData.part,skinSegment:segmentId};
+  segment.castShadow=skin.castShadow;segment.receiveShadow=skin.receiveShadow;
+  segment.frustumCulled=false;
+  segment.position.copy(skin.position);
+  segment.quaternion.copy(skin.quaternion);
+  segment.scale.copy(skin.scale);
+  scene.add(segment);
+  skinSegments[segmentId]=segment;
+  meshes.push(segment);
+  bySystem.get('integumentary').push(segment);
+ }
+ // Replace the original monolithic mesh after all rigid regions are built.
+ scene.remove(skin);
+ const originalSkinIndex=meshes.indexOf(skin);
+ if(originalSkinIndex>=0)meshes.splice(originalSkinIndex,1);
+ const integumentaryMeshes=bySystem.get('integumentary');
+ const originalSystemIndex=integumentaryMeshes.indexOf(skin);
+ if(originalSystemIndex>=0)integumentaryMeshes.splice(originalSystemIndex,1);
+ skin.geometry.dispose();
+
+ const attachSkinSegment=(segmentId,parent)=>{
+  const segment=skinSegments[segmentId];
+  if(!segment)return;
+  scene.updateMatrixWorld(true);
+  parent.attach(segment);
+  segment.userData.motionRigged=true;
  };
+ // Head, arms and hands are complete mesh groups, not vertex-weighted patches.
+ attachSkinSegment('head',headPivot);
+ attachSkinSegment('left-upper-arm',shoulderPivot);
+ attachSkinSegment('left-forearm',elbowPivot);
+ attachSkinSegment('left-hand',wristPivot);
+ attachSkinSegment('right-upper-arm',rightShoulder);
+ attachSkinSegment('right-forearm',rightElbow);
+ attachSkinSegment('right-hand',rightWrist);
  const moveMeshToPivot=(mesh,parent,pivotPosition)=>{
   const localPosition=mesh.position.clone().sub(pivotPosition);
   if(mesh.parent)mesh.parent.remove(mesh);
@@ -842,7 +822,7 @@ function setupEatingRig(){
   headPivot,shoulderPivot,elbowPivot,wristPivot,rightShoulder,rightElbow,rightWrist,handAnchor,eyePivots,
   shoulderBase:shoulder.clone(),elbowBase:elbow.clone(),handBase:palm.clone(),
   shoulderPart:atlas?.parts?.find(part=>part.id==='FJ3262')||null,
-  shoulderAngle:0,elbowAngle:0,updateSkinArmPose
+  skinSegments,shoulderAngle:0,elbowAngle:0
  };
  updateMandiblePivotPosition();
  applyExplode();
@@ -893,8 +873,7 @@ function setEatingPose(raise){
   eyePivot.rotation.y=THREE.MathUtils.clamp(yaw,-.32,.32)*eased;
   eyePivot.rotation.x=THREE.MathUtils.clamp(pitch,-.22,.28)*eased;
  }
- // Deform the continuous outer skin with the same shoulder/elbow pose.
- eatingRig.updateSkinArmPose?.();
+ // Complete rigid skin regions follow the same pivots as the anatomy.
 }
 
 function triggerEyeResponse(){
@@ -1540,6 +1519,12 @@ function setupRunningRig(){
  bodyPivot.name='running torso skin driver';
  bodyPivot.position.set(0,.92,-.012);
  scene.add(bodyPivot);
+ // The torso surface follows the body's single rigid bounce transform.
+ if(eatingRig?.skinSegments?.torso){
+  scene.updateMatrixWorld(true);
+  bodyPivot.attach(eatingRig.skinSegments.torso);
+  eatingRig.skinSegments.torso.userData.motionRigged=true;
+ }
  for(const side of [{name:'left',sign:1,phase:0},{name:'right',sign:-1,phase:Math.PI}]){
   const hip=new THREE.Group();hip.name=side.name+' running hip';hip.position.set(side.sign*.085,.92,-.012);scene.add(hip);
   const knee=new THREE.Group();knee.name=side.name+' running knee';knee.position.set(0,-.46,0);hip.add(knee);
@@ -1562,6 +1547,18 @@ function setupRunningRig(){
    const parent=isFootPart?ankle:cy>=.46?hip:cy>=.105?knee:ankle;
    parent.attach(mesh);mesh.userData.motionRigged=true;attached++;
   }
+  // Thigh, lower-leg and foot skin move as whole meshes with their own pivots.
+  const sideSkin=eatingRig?.skinSegments;
+  for(const [segmentId,parent] of [
+   [side.name+'-thigh',hip],[side.name+'-lower-leg',knee],[side.name+'-foot',ankle]
+  ]){
+   const segment=sideSkin?.[segmentId];
+   if(segment){
+    scene.updateMatrixWorld(true);
+    parent.attach(segment);
+    segment.userData.motionRigged=true;
+   }
+  }
   legs.push({name:side.name,hip,knee,ankle,phase:side.phase,ankleBaseY:ankle.position.y,attached});
  }
  scene.updateMatrixWorld(true);
@@ -1573,9 +1570,7 @@ function setupRunningRig(){
  }
  bodyPivot.updateMatrixWorld(true);
  const bodyRestInverse=bodyPivot.matrixWorld.clone().invert();
- runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47,skinReturnActive:false};
- // Re-evaluate skin once all leg rest matrices exist, before the first animation frame.
- eatingRig?.updateSkinArmPose?.();
+ runningRig={rightShoulder,rightElbow,rightWrist,legs,bodyPivot,bodyRestInverse,bodyBaseY:bodyPivot.position.y,headBaseY:eatingRig?.headPivot.position.y||1.47};
  console.info('Koşu eklemleri hazır:',legs.map(leg=>({side:leg.name,parts:leg.attached})));
 }
 async function setRunningMode(active){
@@ -1611,7 +1606,6 @@ async function setRunningMode(active){
   button.disabled=false;
  }else{
   runningState.active=false;
-  if(runningRig)runningRig.skinReturnActive=true;
   if(treadmillRoot)treadmillRoot.visible=false;
   if(runningState.previousVisible){
    visible.clear();runningState.previousVisible.forEach(id=>visible.add(id));
@@ -1679,23 +1673,7 @@ function updateRunningMotion(delta){
    }
   }
  }
- // Recompute the continuous outer skin only during running or while returning
- // to rest. Eating poses update it from setEatingPose(), so idle frames stay cheap.
- if(runningState.active||runningRig?.skinReturnActive){
-  eatingRig?.updateSkinArmPose?.();
-  if(!runningState.active&&runningRig){
-   const legsSettled=runningRig.legs.every(leg=>
-    Math.abs(leg.hip.rotation.x)<.001&&Math.abs(leg.knee.rotation.x)<.001&&
-    Math.abs(leg.ankle.rotation.x)<.001&&Math.abs(leg.ankle.position.y-leg.ankleBaseY)<.0005
-   );
-   const armsSettled=[runningRig.rightShoulder,runningRig.rightElbow,runningRig.rightWrist,
-    eatingRig?.shoulderPivot,eatingRig?.elbowPivot,eatingRig?.wristPivot].filter(Boolean)
-    .every(pivot=>Math.abs(pivot.rotation.x)<.001);
-   const torsoSettled=Math.abs(runningRig.bodyPivot.position.y-runningRig.bodyBaseY)<.0005&&
-    Math.abs(runningRig.bodyPivot.rotation.x)<.001;
-   if(legsSettled&&armsSettled&&torsoSettled)runningRig.skinReturnActive=false;
-  }
- }
+ // Skin sections are rigid children of their anatomical pivots; no vertex deformation runs per frame.
  if(runningState.active&&treadmillBeltMaps.length){
   const beltMetresPerSecond=[0,1.55,2.8,4.0][runningState.pace]||2.8;
   const beltDelta=beltMetresPerSecond*delta/.55;
