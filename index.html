@@ -103,7 +103,8 @@ main{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1fr)
 .food-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}.food-choice{min-width:0;border:1px solid #294657;border-radius:10px;background:#0b1b27;color:#dcebf0;padding:6px;text-align:left;cursor:pointer}.food-choice.active{border-color:#69dce8;box-shadow:0 0 0 1px #69dce855}.food-choice img{display:block;width:100%;height:76px;object-fit:cover;border-radius:6px;background:#142b38}.food-choice span,.food-choice small{display:block;margin:5px 2px 0}.food-choice span{font-size:11px;font-weight:800}.food-choice small{font-size:9px;color:#9bb3c0}.food-monitor{display:grid;grid-template-columns:minmax(115px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;margin:10px 0}.food-watch{border:1px solid #294657;border-radius:10px;background:#091923;padding:10px;min-width:0}.food-watch-title{font-size:10px;font-weight:800;color:#9edee5;margin-bottom:5px}.food-watch p{font-size:10px;line-height:1.5;margin-bottom:0}
 .food-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.food-live-card{min-width:0;border:1px solid #294657;border-radius:9px;background:#0d202c;padding:10px}.food-live-label{display:block;font-size:9px;letter-spacing:.9px;font-weight:900;color:#80dce5;margin-bottom:7px}.food-live-card strong{display:block;color:#f0fbff;font-size:13px;line-height:1.35}.food-live-card p{font-size:10px;line-height:1.55;color:#b8cbd3;margin:6px 0 0}@media(max-width:430px){.food-live-grid{grid-template-columns:1fr}}
 /* Sabit sindirim takip kamerası */
-#foodTrackingCamera{position:absolute;top:13px;right:13px;z-index:3;width:218px;padding:8px;border:1px solid #4c7588;border-radius:13px;background:#071722ed;box-shadow:0 12px 34px #0008;backdrop-filter:blur(8px)}
+#foodTrackingCamera{position:absolute;top:13px;right:13px;z-index:3;width:218px;padding:8px;border:1px solid #4c7588;border-radius:13px;background:#071722ed;box-shadow:0 12px 34px #0008;backdrop-filter:blur(8px);pointer-events:none}
+.food-camera-toggle{pointer-events:auto}
 #foodTrackingCamera[hidden],#foodCameraReopen[hidden]{display:none}
 .food-camera-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
 .food-camera-head strong{font-size:9px;letter-spacing:1px;color:#9deaf0}
@@ -1205,6 +1206,19 @@ function setFoodEvent(title,detail){
  if(explanation)explanation.textContent=detail;
  updateFoodCameraHud();
 }
+const foodTrackingCameraPanel=document.getElementById('foodTrackingCamera');
+const foodCameraViewport=document.getElementById('foodCameraViewport');
+function setFoodTrackingCameraVisible(visible){
+ foodTrackingCameraPanel.hidden=!visible;
+ document.getElementById('foodCameraReopen').hidden=visible;
+ document.getElementById('foodCameraToggle').setAttribute('aria-expanded',String(visible));
+ if(visible){
+  const rect=foodCameraViewport.getBoundingClientRect();
+  if(rect.width&&rect.height){foodTrackingCamera.aspect=rect.width/rect.height;foodTrackingCamera.updateProjectionMatrix();}
+ }
+}
+document.getElementById('foodCameraToggle').addEventListener('click',()=>setFoodTrackingCameraVisible(false));
+document.getElementById('foodCameraReopen').addEventListener('click',()=>setFoodTrackingCameraVisible(true));
 function setFoodStage(index,food){
  const stage=foodPath[index];if(!stage)return;
  document.getElementById('foodStage').textContent=stage.label;
@@ -1216,7 +1230,7 @@ function setFoodStage(index,food){
 document.getElementById('foodChoices').addEventListener('click',event=>{
  const choice=event.target.closest('[data-food]');if(!choice)return;
  const food=choice.dataset.food;document.getElementById('foodType').value=food;
- foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);
+ foodLoadToken++;foodRunning=false;foodPaused=false;foodSwallowStarted=false;setJawMotion(0);setEatingPose(0);if(foodParticle)foodParticle.visible=false;foodTrackingMarker.visible=false;
  document.getElementById('foodLocation').textContent='Henüz başlamadı';document.getElementById('foodLocationDetail').textContent='Besin seçildi; simülasyonu başlat.';setFoodEvent('Başlamaya hazır','Seçilen besin henüz sindirim yoluna girmedi.');
  document.getElementById('pauseFood').disabled=true;
  document.querySelectorAll('.food-choice').forEach(button=>button.classList.toggle('active',button===choice));
@@ -1308,6 +1322,61 @@ async function createFoodFragments(sourceModel,count=7){
  }
  return pieces;
 }
+function averageFoodTextureColor(texture){
+ const image=texture?.image||texture?.source?.data;
+ if(!image||typeof document==='undefined')return null;
+ const width=image.videoWidth||image.naturalWidth||image.width||0;
+ const height=image.videoHeight||image.naturalHeight||image.height||0;
+ if(!width||!height)return null;
+ try{
+  const sampleCanvas=document.createElement('canvas');sampleCanvas.width=8;sampleCanvas.height=8;
+  const context=sampleCanvas.getContext('2d',{willReadFrequently:true});if(!context)return null;
+  context.drawImage(image,0,0,8,8);
+  const pixels=context.getImageData(0,0,8,8).data;
+  let red=0,green=0,blue=0,count=0;
+  for(let i=0;i<pixels.length;i+=4){
+   if(pixels[i+3]<16)continue;
+   red+=pixels[i];green+=pixels[i+1];blue+=pixels[i+2];count++;
+  }
+  if(!count)return null;
+  return new THREE.Color().setRGB(red/count/255,green/count/255,blue/count/255,THREE.SRGBColorSpace);
+ }catch(error){
+  console.warn('Besin dokusu okunamadı; malzeme renk ortalaması kullanılacak.',error);
+  return null;
+ }
+}
+function getAverageFoodColor(root){
+ let red=0,green=0,blue=0,totalWeight=0;
+ root.traverse(node=>{
+  if(!node.isMesh||!node.geometry?.getAttribute('position'))return;
+  const position=node.geometry.getAttribute('position');
+  const vertexColors=node.geometry.getAttribute('color');
+  let vertexColor=null;
+  if(vertexColors&&vertexColors.itemSize>=3){
+   const stride=Math.max(1,Math.floor(vertexColors.count/96));
+   let vr=0,vg=0,vb=0,count=0;
+   for(let i=0;i<vertexColors.count;i+=stride){vr+=vertexColors.getX(i);vg+=vertexColors.getY(i);vb+=vertexColors.getZ(i);count++;}
+   if(count)vertexColor=new THREE.Color(vr/count,vg/count,vb/count);
+  }
+  const sourceMaterials=Array.isArray(node.material)?node.material:[node.material];
+  const weight=Math.max(1,position.count)/Math.max(1,sourceMaterials.length);
+  for(const material of sourceMaterials){
+   let color=material?.color?.clone()||new THREE.Color(0xd7a76d);
+   const textureColor=averageFoodTextureColor(material?.map);
+   if(textureColor)color.multiply(textureColor);
+   if(vertexColor)color.multiply(vertexColor);
+   red+=color.r*weight;green+=color.g*weight;blue+=color.b*weight;totalWeight+=weight;
+  }
+ });
+ if(!totalWeight)return new THREE.Color(0xd7a76d);
+ return new THREE.Color(red/totalWeight,green/totalWeight,blue/totalWeight);
+}
+function updateFoodTrackingMarker(){
+ if(!foodParticle||!foodParticle.visible){foodTrackingMarker.visible=false;return;}
+ scene.updateMatrixWorld(true);
+ foodParticle.getWorldPosition(foodTrackingMarker.position);
+ foodTrackingMarker.visible=true;
+}
 async function feedFood(){
  try{
   const food=document.getElementById('foodType').value;
@@ -1317,7 +1386,7 @@ async function feedFood(){
   document.querySelectorAll('input[data-system]').forEach(input=>{if(visible.has(input.dataset.system))input.checked=true;});
   isolate=false;updateVisibility();
   if(foodParticle){foodParticle.parent?.remove(foodParticle);foodParticle.traverse?.(node=>{if(node.geometry)node.geometry.dispose();if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat.map)mat.map.dispose();mat.dispose();});}});}
-  foodParticle=null;foodCurve=null;
+  foodParticle=null;foodCurve=null;foodTrackingMarker.visible=false;
   document.getElementById('foodLocation').textContent='Ağız';document.getElementById('foodLocationDetail').textContent='Besin modeli hazırlanıyor.';setFoodEvent('3D besin hazırlanıyor','Seçilen besinin modeli yükleniyor.');
   document.getElementById('pauseFood').disabled=true;
   document.getElementById('feedFood').disabled=true;
@@ -1325,6 +1394,7 @@ async function feedFood(){
   const gltf=await foodModelLoader.loadAsync(foodModelUrls[food]);
   const sourceModel=gltf.scene;
   if(loadToken!==foodLoadToken)return;
+  const foodAverageColor=getAverageFoodColor(sourceModel);
   const bounds=new THREE.Box3().setFromObject(sourceModel);
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
@@ -1349,6 +1419,7 @@ async function feedFood(){
    foodPieceRest.push({position:piece.position.clone(),rotation:piece.rotation.clone(),scale:piece.scale.clone(),direction});
   }
   foodParticle=model;
+  foodTrackingMarker.material.color.copy(foodAverageColor);
   const mouth=foodPath[0].point.clone();
   const entry=mouth.clone().add(new THREE.Vector3(0,.035,.2));
   if(eatingRig?.handAnchor){
@@ -1361,6 +1432,7 @@ async function feedFood(){
   const route=foodPath.map(x=>x.point.clone());
   foodCurve=new THREE.CatmullRomCurve3(route,false,'centripetal');
   foodClock=0;foodRunning=true;foodPaused=false;
+  updateFoodTrackingMarker();
   // Keep the torso and the complete digestive route in view while the food travels.
   controls.target.set(0,.82,0);
   camera.position.set(1.25,1.12,3.8);
@@ -1481,6 +1553,7 @@ function updateFoodSimulation(delta){
   const stageIndex=Math.min(foodPath.length-1,Math.floor(travelProgress*foodPath.length));
   if(stageIndex!==foodStageIndex)setFoodStage(stageIndex,document.getElementById('foodType').value);
  }
+ updateFoodTrackingMarker();
  const overallProgress=foodClock/totalDuration;
  const percent=Math.round(overallProgress*100);
  document.getElementById('foodProgress').textContent=percent+'%';
@@ -1665,7 +1738,7 @@ async function setRunningMode(active){
   runningState.active=true;
   runningState.phase=0;
   runningState.previousVisible=new Set(visible);
-  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;
+  foodRunning=false;foodPaused=false;if(foodParticle)foodParticle.visible=false;foodTrackingMarker.visible=false;
   document.getElementById('feedFood').disabled=true;document.getElementById('pauseFood').disabled=true;
   setEatingPose(0);setJawMotion(0);
   // Deri, gözler ve diğer mevcut katmanları gizleme; yalnızca koşu için gerekli sistemleri ekle.
@@ -1805,7 +1878,32 @@ function updateBodyMotion(elapsed,delta){
  }
 }
 
-function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){
+ const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const cameraRect=foodCameraViewport.getBoundingClientRect();
+ if(cameraRect.width&&cameraRect.height){foodTrackingCamera.aspect=cameraRect.width/cameraRect.height;foodTrackingCamera.updateProjectionMatrix();}
+}
+function renderSceneViews(){
+ const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+ renderer.setScissorTest(false);
+ renderer.setViewport(0,0,width,height);
+ renderer.render(scene,camera);
+ if(foodTrackingCameraPanel.hidden)return;
+ const viewRect=foodCameraViewport.getBoundingClientRect();
+ const canvasRect=canvas.getBoundingClientRect();
+ const x=viewRect.left-canvasRect.left;
+ const y=canvasRect.bottom-viewRect.bottom;
+ const w=viewRect.width,h=viewRect.height;
+ if(w<1||h<1)return;
+ foodTrackingCamera.aspect=w/h;foodTrackingCamera.updateProjectionMatrix();
+ renderer.setScissorTest(true);
+ renderer.setViewport(x,y,w,h);
+ renderer.setScissor(x,y,w,h);
+ renderer.render(scene,foodTrackingCamera);
+ renderer.setScissorTest(false);
+ renderer.setViewport(0,0,width,height);
+}
 const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):{observe(){window.addEventListener('resize',resize,{passive:true});},disconnect(){window.removeEventListener('resize',resize);}};
 observer.observe(stage);resize();
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -1888,7 +1986,7 @@ function showSystemExplorer(id){
 renderSystemExplorer();
 
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);updateRunningMotion(delta);updateBodyMotion(clock.elapsedTime,delta);updateEyeAnimation(clock.elapsedTime);updateFoodSimulation(delta);updateToiletSimulation(delta);controls.update();renderSceneViews();}
 animate();
 try{
  setStatus('Anatomi kataloğu yükleniyor…');loadpct.textContent='1%';progress.style.width='1%';const response=await fetch('./models/atlas.json');if(!response.ok)throw new Error('Anatomi kataloğu bulunamadı.');atlas=await response.json();prepareExplodeLayers();
