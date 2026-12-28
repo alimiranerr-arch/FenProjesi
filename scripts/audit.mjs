@@ -102,11 +102,12 @@ if (existsSync(gaitHelperPath)) {
 const mainPage = readFileSync(join(root, "index.html"), "utf8");
 const labPage = readFileSync(join(root, "lab.html"), "utf8");
 check(mainPage.includes("sampleRunningGait(phase+leg.phase)"), "main anatomy viewer animates opposing leg phases");
+check(mainPage.includes("sampleWalkingGait(phase+leg.phase)"), "main anatomy viewer uses a separate natural walking profile");
 check(mainPage.includes("runningCadenceForPace(runningState.pace)"), "main anatomy viewer scales gait cadence with pace");
 check(mainPage.includes("model.rotation.y=Math.PI"), "main treadmill console faces the runner");
-check(mainPage.includes("texture.offset.y+=beltDelta"), "main treadmill belt scroll direction matches its corrected orientation");
+check(mainPage.includes("texture.offset.y-=beltDelta"), "main treadmill belt scrolls opposite the runner after model reversal");
 check(labPage.includes("treadmillGltf.scene.rotation.y=Math.PI"), "learning-lab treadmill console faces the runner");
-check(labPage.includes("texture.offset.y+=distance/.55"), "learning-lab belt scroll direction matches its corrected orientation");
+check(labPage.includes("texture.offset.y-=distance/.55"), "learning-lab treadmill belt scrolls opposite the runner");
 check(labPage.includes("clip.name?.trim().toLowerCase()===name"), "learning lab selects exact Idle, Walk, and Run clips");
 
 const requiredLocalModels = [
@@ -193,6 +194,16 @@ if (existsSync(runningLimbTestPath)) {
     (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\n").slice(0, 3).join(" | ") + ")"));
 }
 check(mainPage.includes("await import('./scripts/running-limb-rig.mjs')"), "main anatomy viewer loads running leg pivot resolver");
+const simulationModeHelperPath = join(root, "scripts", "simulation-mode.mjs");
+const simulationModeTestPath = join(root, "scripts", "test-simulation-mode.mjs");
+check(existsSync(simulationModeHelperPath), "food pause/resume coordinator exists");
+check(existsSync(simulationModeTestPath), "food progress-preservation tests exist");
+if (existsSync(simulationModeTestPath)) {
+  const test = spawnSync(process.execPath, [simulationModeTestPath], { encoding: "utf8" });
+  check(test.status === 0, "food progress is preserved when another simulation opens");
+}
+check(mainPage.includes("await import('./scripts/simulation-mode.mjs')"), "main anatomy viewer loads simulation-mode coordinator");
+check(mainPage.includes("suspendFoodForExternalSimulation()") && mainPage.includes("resumeFoodAfterExternalSimulation()"), "food pauses and resumes without resetting stage or clock");
 check(mainPage.includes("resolveRunningLegTarget(mesh.userData.part)"), "running leg parts are selected from atlas bounds and anatomy");
 check(mainPage.includes("resolveArmRigTarget(mesh.userData.part,side.name)"), "arm anatomy is assigned to the matching joint pivot");
 check(mainPage.includes("foodTrackingCamera.layers.enable(1)"), "fixed tracking camera renders its separate food-marker layer");
@@ -202,6 +213,15 @@ check(mainPage.includes("foodParticle.getWorldPosition(foodTrackingMarker.positi
 check(mainPage.includes("renderSceneViews();"), "main anatomy and fixed tracking camera are rendered together");
 check(mainPage.includes("setFoodTrackingCameraVisible(false)") && mainPage.includes("setFoodTrackingCameraVisible(true)"), "tracking camera can be hidden and reopened by buttons");
 check(mainPage.includes("updateFoodCameraHud()"), "live digestion location and event are mirrored into the camera HUD");
+check(mainPage.includes("#foodCameraViewport") && mainPage.includes("background:transparent"), "X-ray viewport background is transparent so the render is visible");
+check(mainPage.includes("setFoodXrayVisibility();"), "food is X-ray visible from the hand-to-mouth phase");
+check(!mainPage.includes("eyePivot.position.z+=.025"), "eyes remain at atlas facial depth instead of protruding");
+check(mainPage.includes("shoulderPivot.position.z+=.09") && mainPage.includes("rightShoulder.position.z+=.09"), "eating arm chains sit in front of the torso");
+check(mainPage.includes("if(toiletMode)closeToiletSimulation()"), "opening running simulation automatically closes toilet mode");
+check(mainPage.includes("if(toiletMode)closeToiletSimulation();"), "starting food simulation automatically closes toilet mode");
+check(mainPage.includes("primeToiletAudio()") && mainPage.includes("playToiletFlushSound()"), "toilet mode primes and plays the flush sound");
+check(mainPage.includes("Kişi yavaşça öne eğilip oturuyor") && mainPage.includes("Sifon çekiliyor"), "toilet mode includes a slow sit pose and flush sequence");
+check(mainPage.includes("Dışkıyı at"), "toilet action label describes the educational elimination activity");
 
 
 const topDownCameraHelperPath = join(root, "scripts", "top-down-camera.mjs");
