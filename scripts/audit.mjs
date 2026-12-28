@@ -161,6 +161,24 @@ check(mainPage.includes("await import('./scripts/rigid-skin-groups.mjs')"), "mai
 check(mainPage.includes("partitionSkinTriangles(worldSkinPositions"), "outer skin is partitioned once into anatomical mesh groups");
 check(mainPage.includes("parent.attach(segment)"), "complete skin regions are attached to their anatomical pivots");
 check(mainPage.includes("skinSegment:segmentId,motionRigged:true"), "all skin regions are protected from exploded-view offsets before attachment");
+const skinExplodeHelperPath = join(root, "scripts", "skin-explode.mjs");
+const skinExplodeTestPath = join(root, "scripts", "test-skin-explode.mjs");
+check(existsSync(skinExplodeHelperPath), "rigid skin separation profile exists");
+check(existsSync(skinExplodeTestPath), "rigid skin separation tests exist");
+if (existsSync(skinExplodeHelperPath)) {
+  const syntax = spawnSync(process.execPath, ["--check", skinExplodeHelperPath], { encoding: "utf8" });
+  check(syntax.status === 0, "rigid skin separation helper has valid JavaScript syntax");
+}
+if (existsSync(skinExplodeTestPath)) {
+  const test = spawnSync(process.execPath, [skinExplodeTestPath], { encoding: "utf8" });
+  check(test.status === 0, "all rigid skin regions separate along deterministic paths" +
+    (test.status === 0 ? "" : " (" + (test.stderr || test.stdout).trim().split("\\n").slice(0, 3).join(" | ") + ")"));
+}
+check(mainPage.includes("await import('./scripts/skin-explode.mjs')"), "main viewer loads rigid skin separation profiles");
+check(mainPage.includes("getSkinExplodeOffset(segmentId,explode)"), "skin regions separate as complete rigid meshes");
+check(mainPage.includes("startSkinInspection(selected)"), "selecting a fully separated skin region enters inspection mode");
+check(mainPage.includes("updateSkinInspection(delta)"), "selected skin inspection camera transition is animated");
+check(mainPage.includes("skinInspection:mesh") === false, "inspection state does not rely on synthetic per-vertex skin deformation");
 check(mainPage.includes("side.name+'-thigh'"), "both thigh skin groups follow the running hip pivots");
 check(mainPage.includes("side.name+'-lower-leg'"), "both lower-leg skin groups follow the knee pivots");
 check(mainPage.includes("side.name+'-foot'"), "both foot skin groups follow the ankle pivots");
