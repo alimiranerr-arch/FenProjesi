@@ -36,22 +36,38 @@ run("a single quarter-turn rotates a vertex rigidly", () => {
   near(out[0], 0); near(out[1], 1); near(out[2], 0);
 });
 
-run("blending two joint rotations preserves vertex radius", () => {
-  const p = poses(8), half = Math.SQRT1_2;
-  p[7] = 0; p[8] = 0; p[9] = half; p[10] = half;
-  const weights = new Float64Array([.5, .5, 0, 0, 0, 0]);
-  const out = blendRigidPoint(1, 0, 0, p, weights, 0, 6, 0);
-  near(Math.hypot(out[0], out[1], out[2]), 1);
-  near(out[0], Math.SQRT1_2); near(out[1], Math.SQRT1_2);
+run("dual-quaternion blend keeps a shared joint pivot fixed", () => {
+  const p = poses(5);
+  const pivot = { x: .8, y: -.2, z: .3 };
+  const setRotationAroundPivot = (index, angle) => {
+    const offset = index * 7;
+    const halfAngle = angle / 2;
+    const qz = Math.sin(halfAngle), qw = Math.cos(halfAngle);
+    const cosine = Math.cos(angle), sine = Math.sin(angle);
+    p[offset + 2] = qz;
+    p[offset + 3] = qw;
+    p[offset + 4] = pivot.x - (cosine * pivot.x - sine * pivot.y);
+    p[offset + 5] = pivot.y - (sine * pivot.x + cosine * pivot.y);
+  };
+  setRotationAroundPivot(1, Math.PI / 3);
+  setRotationAroundPivot(2, -Math.PI / 3);
+  const weights = new Float64Array([.5, .5]);
+  const out = blendRigidPoint(pivot.x, pivot.y, pivot.z, p, weights, 0, 2, 0);
+  near(out[0], pivot.x, 1e-5);
+  near(out[1], pivot.y, 1e-5);
+  near(out[2], pivot.z, 1e-5);
 });
 
-run("opposite quaternion signs represent the same rotation", () => {
+run("opposite quaternion signs represent the same rigid transform", () => {
   const p = poses(8), half = Math.SQRT1_2;
   p[7] = 0; p[8] = 0; p[9] = half; p[10] = half;
   p[14] = 0; p[15] = 0; p[16] = -half; p[17] = -half;
+  p[11] = 2; p[18] = 2;
   const weights = new Float64Array([.5, .5, 0, 0, 0, 0]);
   const out = blendRigidPoint(1, 0, 0, p, weights, 0, 6, 0);
-  near(out[0], 0); near(out[1], 1); near(out[2], 0);
+  near(out[0], 2 / Math.SQRT2, 1e-5);
+  near(out[1], 1 / Math.SQRT2, 1e-5);
+  near(out[2], 0);
 });
 
 run("head and arm weights remain finite together", () => {
